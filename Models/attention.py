@@ -214,3 +214,46 @@ class EfficientAttention(nn.Module):
         attention = reprojected_value + input_
 
         return attention
+
+
+class MultiHeadAttention(nn.Module): 
+    def __init__(self, d_hidden, num_heads, attention_dropout):
+        super(MultiHeadAttention, self).__init__()
+        assert d_hidden % num_heads == 0, "d_hidden must be divisible by num_heads"
+        
+        self.d_hidden = d_hidden
+        self.num_heads = num_heads
+        self.d_k = d_hidden // num_heads # dimension of each head
+        self.dropout = nn.Dropout(attention_dropout)
+        
+        self.W_q = nn.Linear(d_hidden, d_hidden, bias=False)
+        self.W_k = nn.Linear(d_hidden, d_hidden, bias=False)
+        self.W_v = nn.Linear(d_hidden, d_hidden, bias=False)
+        self.W_o = nn.Linear(d_hidden, d_hidden, bias=False)        
+    
+    def scaled_dot_product_attention(self, Q, K, V, mask=None):
+        attn_scores = torch.matmul(Q, K.transpose(-2, -1)) / np.sqrt(self.d_k)
+        
+        if mask is not None:
+            attn_scores = attn_scores.masked_fill(mask == 0, -1e9)
+        
+        attn_probs = self.dropout(torch.softmax(attn_scores, dim=-1))
+        output = torch.matmul(attn_probs, V)
+        return output, attn_probs
+    
+    def split_head(self, x): 
+        batch_size, seq_length, d_hidden = x.size()
+        return x.view(batch_size, seq_length, self.num_heads, self.d_k).transpose(1, 2) # (B, num_heads, seq_length, d_k)
+        
+    def combine_heads(self, x): 
+        batch_size, _, seq_length, d_k = x.size()
+        return x.transpose(1, 2).contiguous().view(batch_size, seq_length, self.d_hidden) 
+    
+    def forward(self, x, mask=None):
+        q = self.split_head(self.W_q(x)) # (B, num_heads, seq_length, d_k)
+        k = self.split_head(self.W_k(x))
+        v = self.split_head(self.W_v(x))
+        
+        attn_output, _ = self.scaled_dot_product_attention(q, k, v, mask) # (B, num_heads, seq_length, d_k)
+        output = self.W_o(self.combine_heads(attn_output)) # (B, seq_length, d_hidden)
+        return output
