@@ -1,201 +1,123 @@
-'''CIFAR100, CIFAR10, MNIST Datasets'''
-import torch 
-from torchvision import datasets, transforms
-from torch.utils.data import DataLoader
-import matplotlib.pyplot as plt 
-from PIL import Image
-import numpy as np 
+
+import sys
 import os 
-from pathlib import Path 
+import urllib.request 
+from PIL import Image
+import shutil
+import glob 
+import tarfile
+import numpy as np
 
-# Huggingface Datasets + GPT Tokenizer
-from datasets import load_dataset, load_from_disk
-from transformers import GPT2Tokenizer 
+from torch.utils.data import Dataset
+import torch 
 
+class CUB200(Dataset): 
+    def __init__(self, data_dir="/home/exouser/Dataset/", transform=(None, None), train=True):
+        self.image_transform = transform[0]
+        self.segmentation_transform = transform[1]
+        self.train = train
 
-'''Wikitext-103 Dataset Class'''
-class WikiText103:
-    def __init__(self, args):
-        self.max_seq_length = args.max_seq_length
-        self.block_size = self.max_seq_length
-        self.cache_dir = os.path.join(args.data_path, f"wikitext103_cache_{args.max_seq_length}")
+        # Data Directory Structure
+        os.makedirs(data_dir, exist_ok=True)
+        if not os.path.exists(os.path.join(data_dir, "CUB_200")):
+            self.download_dataset(data_dir)
+        self.data_dir = os.path.join(data_dir, "CUB_200")
+
+        # Image and Segmentation Paths
+        self.image_paths, self.segmentation_paths = self.fix_paths()
+
+    def __len__(self):
+        return len(self.image_paths)
+
+    def __getitem__(self, idx):
+        img = np.array(Image.open(self.image_paths[idx]).convert("RGB")) / 255
+        seg = np.array(Image.open(self.segmentation_paths[idx]).convert("L")) / 255
+
+        # Numpy -> Tensor
+        img_tensor = torch.from_numpy(img).permute(2, 0, 1).float()  # Convert to (C, H, W)
+        seg_tensor = torch.from_numpy(seg).unsqueeze(0).float()  # Convert
         
-        # Tokenizer 
-        self.tokenizer = GPT2Tokenizer.from_pretrained("gpt2")
-        self.tokenizer.pad_token = self.tokenizer.eos_token
-
-        if os.path.exists(self.cache_dir):
-            print(f"Loading preprocessed dataset from {self.cache_dir}")
-            self.lm_dataset = load_from_disk(self.cache_dir)
-        else: 
-            os.makedirs(self.cache_dir, exist_ok=True)
-
-            # Dataset
-            self.original_dataset = load_dataset("wikitext", "wikitext-103-v1")
-
-        
-            self.tokenized_dataset = self.original_dataset.map(
-                self.tokenize_function, 
-                batched=True, 
-                remove_columns=["text"]
-            )
+        if self.image_transform:
+            img_tensor = self.image_transform(img_tensor)
+        if self.segmentation_transform:
+            seg_tensor = self.segmentation_transform(seg_tensor)
             
-            self.lm_dataset = self.tokenized_dataset.map(
-                self.group_texts, 
-                batched=True
-            )
-            self.lm_dataset.set_format(type="torch", columns=["input_ids"])
-            self.lm_dataset.save_to_disk(self.cache_dir)
-            print(f"Preprocessed dataset saved to {self.cache_dir}")
+        return img_tensor, seg_tensor        
 
-        # Data Loaders 
-        self.train_loader = DataLoader(
-            dataset=self.lm_dataset["train"], 
-            batch_size=args.batch_size, 
-            shuffle=True, 
-            num_workers=2, 
-            pin_memory=True)
+    def download_dataset(self, data_dir):
+        # Original Images
+        urllib.request.urlretrieve(
+            "https://data.caltech.edu/records/65de6-vp158/files/CUB_200_2011.tgz?download=1",
+            f"{data_dir}/CUB_200_images.tgz"
+        )
+
+        # Segmentations
+        urllib.request.urlretrieve(
+            "https://data.caltech.edu/records/w9d68-gec53/files/segmentations.tgz?download=1",
+            f"{data_dir}/CUB_200_segmentations.tgz"
+        )
+
+        # Extract the downloaded tar files
+        with tarfile.open(f"{data_dir}/CUB_200_images.tgz", "r:gz") as tar:
+            tar.extractall(data_dir)
+        with tarfile.open(f"{data_dir}/CUB_200_segmentations.tgz", "r:gz") as tar:
+            tar.extractall(data_dir)
+
+        # Move the extracted directories to the desired structure
+        shutil.move(os.path.join(data_dir, "CUB_200_2011"), os.path.join(data_dir, "CUB_200"))
+        shutil.move(os.path.join(data_dir, "segmentations"), os.path.join(data_dir, "CUB_200/segmentations"))
+
+    def fix_paths(self):
+        # Gather Raw Paths
+        cub_dir = self.data_dir
+        image_dir = os.path.join(self.data_dir, "images")
+        segmentation_dir = os.path.join(self.data_dir, "segmentations")
+
+        # Images.txt contains the mapping of image IDs to their relative paths
+        with open(os.path.join(cub_dir, "images.txt"), "r") as f:
+            image_lines = [line.strip().split() for line in f.readlines()]
+
+
+        # Read train/test split
+        with open(os.path.join(cub_dir, "train_test_split.txt"), "r") as f:
+            split_lines = [line.strip().split() for line in f.readlines()]
+        split_map = {img_id: int(is_train) for img_id, is_train in split_lines}
+
+        # Full paths for images and segmentations based on the split
+        image_paths = [] 
+        segmentation_paths = []
+        for img_id, rel_path in image_lines:
         
-        self.test_loader = DataLoader(
-            dataset=self.lm_dataset["test"], 
-            batch_size=args.batch_size, 
-            shuffle=False, 
-            num_workers=2, 
-            pin_memory=True)
-        
-        self.val_loader = DataLoader(
-            dataset=self.lm_dataset["validation"], 
-            batch_size=args.batch_size, 
-            shuffle=False, 
-            num_workers=2, 
-            pin_memory=True)
+            img_path = os.path.join(image_dir, rel_path)
+            seg_path = os.path.join(segmentation_dir, rel_path.replace(".jpg", ".png"))
 
-    def group_texts(self, examples): 
-        concatenated = {k: sum(examples[k], []) for k in examples.keys()}
-        total_length = len(concatenated[list(examples.keys())[0]])
-        total_length = (total_length // self.block_size) * self.block_size
-        result = {
-            k: [t[i : i + self.block_size] for i in range(0, total_length, self.block_size)]
-            for k, t in concatenated.items()
-        }
-        result["labels"] = result["input_ids"].copy()
-        return result
+            if os.path.exists(img_path) and os.path.exists(seg_path):
+                if self.train and split_map[img_id] == 1:
+                    image_paths.append(img_path)
+                    segmentation_paths.append(seg_path)
+                elif not self.train and split_map[img_id] == 0:
+                    image_paths.append(img_path)
+                    segmentation_paths.append(seg_path)
 
-    def tokenize_function(self, examples):
-        return self.tokenizer(examples["text"])
+        return image_paths, segmentation_paths
 
-'''CIFAR-10 and CIFAR-100 Dataset Classes'''
-class AddGaussianNoise(object):
-    def __init__(self, mean=0., std=0.1):
-        self.mean = mean
-        self.std = std
-        
-    def __call__(self, tensor):
-        return tensor + torch.randn(tensor.size()) * self.std + self.mean
 
-class CIFAR100(datasets.CIFAR100): 
-    def __init__(self, args): 
+### Visualization Functions ### 
+"""
+[3, H, W] Tensors -> images[0].permute(1, 2, 0).numpy() for visualization
+[1, H, W] Tensors -> images[0].squeeze(0).numpy() for visualization
 
-        self.CIFAR100_MEAN = (0.5071, 0.4867, 0.4408)
-        self.CIFAR100_STD = (0.2675, 0.2565, 0.2761)
+plt.figure(figsize=(10, 5))
+plt.subplot(1, 2, 1)
+plt.imshow(images[0].permute(1, 2, 0).numpy())  # Convert from (C, H, W) to (H, W, C)
+plt.title("Original Image")
+plt.axis("off")
 
-        # Train Transformations
-        self.train_transform_list = []
-        if args.resize: 
-            self.train_transform_list += [
-                transforms.Resize((args.resize, args.resize))
-                ]
-        if args.augment:
-            self.train_transform_list += [
-                transforms.RandomCrop(args.resize if args.resize else 32, padding=4),
-                transforms.RandomHorizontalFlip(),
-                transforms.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.2, hue=0.1),
-            ]
-            
-        self.train_transform_list += [
-            transforms.ToTensor(),
-            transforms.Normalize(mean=self.CIFAR100_MEAN, std=self.CIFAR100_STD),
-            ]
-        if args.noise > 0.0:
-            self.train_transform_list += [AddGaussianNoise(mean=0., std=args.noise)]
+plt.subplot(1, 2, 2)
+plt.imshow(segmentations[0].squeeze(0).numpy(), cmap="gray")
+plt.title("Segmentation")
+plt.axis("off")
 
-        # Test Transformations
-        self.test_transform_list = []
-        if args.resize: 
-            self.test_transform_list += [transforms.Resize((args.resize, args.resize))]
-        self.test_transform_list += [
-            transforms.ToTensor(),
-            transforms.Normalize(mean=self.CIFAR100_MEAN, std=self.CIFAR100_STD)
-        ]
-        
-        # Define transforms
-        train_transform = transforms.Compose(self.train_transform_list)
-        test_transform = transforms.Compose(self.test_transform_list)
+plt.show()
+"""
 
-        # Load Datasets
-        self.train_data = datasets.CIFAR100(root=args.data_path, train=True, download=True, transform=train_transform)
-        self.test_data = datasets.CIFAR100(root=args.data_path, train=False, download=True, transform=test_transform)
-
-        # Data Loaders
-        self.train_loader = DataLoader(dataset=self.train_data, batch_size=args.batch_size, shuffle=True, num_workers=2, pin_memory=True)
-        self.test_loader = DataLoader(dataset=self.test_data, batch_size=args.batch_size, shuffle=False, num_workers=2, pin_memory=True)
-
-        # Set image size and number of classes
-        self.img_size = (3, args.resize, args.resize) if args.resize else (3, 32, 32)
-        self.num_classes = 100
-
-    def shape(self):
-        return self.train_data[0][0].shape
-        
-class CIFAR10(datasets.CIFAR10): 
-    def __init__(self, args):
-
-        self.CIFAR10_MEAN = (0.4914, 0.4822, 0.4465)
-        self.CIFAR10_STD = (0.2470, 0.2435, 0.2616)
-
-        # Transformations
-        # Train Transformations
-        self.train_transform_list = []
-        if args.resize: 
-            self.train_transform_list += [transforms.Resize((args.resize, args.resize))]
-        if args.augment:
-            self.train_transform_list += [
-                transforms.RandomCrop(args.resize if args.resize else 32, padding=4),
-                transforms.RandomHorizontalFlip(),
-                transforms.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.2, hue=0.1),
-            ]
-        self.train_transform_list += [
-            transforms.ToTensor(),
-            transforms.Normalize(mean=self.CIFAR10_MEAN, std=self.CIFAR10_STD),
-            ]
-        if args.noise > 0.0:
-            self.train_transform_list += [AddGaussianNoise(mean=0., std=args.noise)]
-
-        # Test Transformations
-        self.test_transform_list = []
-        if args.resize: 
-            self.test_transform_list += [transforms.Resize((args.resize, args.resize))]
-        self.test_transform_list += [
-            transforms.ToTensor(),
-            transforms.Normalize(mean=self.CIFAR10_MEAN, std=self.CIFAR10_STD)
-        ]
-        
-        # Define transforms
-        train_transform = transforms.Compose(self.train_transform_list)
-        test_transform = transforms.Compose(self.test_transform_list)
-
-        # Load Datasets
-        self.train_data = datasets.CIFAR10(root=args.data_path, train=True, download=True, transform=train_transform)
-        self.test_data = datasets.CIFAR10(root=args.data_path, train=False, download=True, transform=test_transform)
-
-        # Data Loaders
-        self.train_loader = DataLoader(dataset=self.train_data, batch_size=args.batch_size, shuffle=True, num_workers=2, pin_memory=True)
-        self.test_loader = DataLoader(dataset=self.test_data, batch_size=args.batch_size, shuffle=False, num_workers=2, pin_memory=True)
-
-        # Set image size and number of classes
-        self.img_size = (3, args.resize, args.resize) if args.resize else (3, 32, 32)
-        self.num_classes = 10
-
-    def shape(self): 
-        return self.train_data[0][0].shape
-    
