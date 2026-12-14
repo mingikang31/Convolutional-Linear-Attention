@@ -1,19 +1,10 @@
 #!/usr/bin/env bash
-#SBATCH --job-name=unet-test-run
-#SBATCH --gres=gpu:1
-#SBATCH --cpus-per-task=8
-#SBATCH --mem=32G
-#SBATCH --time=01:00:00
-#SBATCH --output=unet_test_run_%j.log
-#
 # Short test run of a plain U-Net (no attention) on one GPU: checks the environment, downloads the dataset
 # if needed, trains for a few epochs, evaluates on the test split, and prints a summary. Use it to confirm a
 # node works (data, CUDA, memory, speed) before launching seg_script_1.sh.
 #
-# Plain server node (e.g. Jetstream), inside tmux:
+# Run on the GPU node inside tmux, then detach with Ctrl+b d:
 #   bash ~/Convolutional-Linear-Attention/Segmentation/test_run/unet_test_run.sh 2>&1 | tee ~/unet_test_run.log
-# SLURM cluster (the #SBATCH lines above are ignored by plain bash):
-#   sbatch ~/Convolutional-Linear-Attention/Segmentation/test_run/unet_test_run.sh
 #
 # Settings can be overridden from the environment, e.g.
 #   DATASET=pets EPOCHS=10 BATCH=32 bash unet_test_run.sh

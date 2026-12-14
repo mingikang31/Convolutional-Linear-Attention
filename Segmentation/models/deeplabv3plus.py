@@ -1,10 +1,14 @@
-"""DeepLabV3+ (Chen et al. 2018): dilated ResNet (output stride 16) + ASPP + a decoder with stride-4 features."""
+"""DeepLabV3+ (Chen et al. 2018): dilated ResNet (output stride 16) + ASPP + a decoder with stride-4 features.
+
+attn.mode "replace" puts an AttentionStage in place of ASPP: attention instead of atrous convolutions and image
+pooling as the context module.
+"""
 
 import torch
 import torch.nn as nn
 
 from .backbones import ResNetFeatures
-from .blocks import AttentionConfig, ConvBNReLU, context_block, resize_to
+from .blocks import AttentionConfig, AttentionStage, ConvBNReLU, context_block, resize_to
 
 
 class ASPP(nn.Module):
@@ -26,7 +30,7 @@ class DeepLabV3Plus(nn.Module):
         super().__init__()
         self.backbone = ResNetFeatures(backbone, pretrained_backbone, output_stride=16)
         c1, _, _, c4 = ResNetFeatures.channels
-        self.aspp = ASPP(c4)
+        self.aspp = AttentionStage(c4, 256, attn) if attn.mode == "replace" else ASPP(c4)
         self.context = context_block(256, attn)
         self.low_level = ConvBNReLU(c1, 48, 1)
         self.decoder = nn.Sequential(ConvBNReLU(256 + 48, 256), ConvBNReLU(256, 256))

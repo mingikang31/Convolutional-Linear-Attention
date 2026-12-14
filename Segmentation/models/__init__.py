@@ -7,9 +7,13 @@
     deeplabv3plus   DeepLabV3+ (Chen et al. 2018), dilated ResNet backbone
     segformer-b0/b1/b2  SegFormer (Xie et al. 2021), channel-first, from scratch
 
---attention adds attention to the CNNs at their lowest-resolution features (U-Net: also --attn-levels decoder
-stages) and selects the attention inside SegFormer: none | mha | cla | mhla | kvt | convnn | convnn-sampled |
-convnn-fast. See models/blocks.py.
+--attention selects the attention: none | mha | cla | mhla | kvt | convnn | convnn-sampled | convnn-fast.
+--attn-mode says where it goes in the CNNs (SegFormer is all attention and ignores it):
+    insert   (default) transformer blocks after the lowest-resolution features (U-Net: also --attn-levels decoder
+             stages); attention none = the plain CNN
+    replace  attention instead of convolutions: U-Net's DoubleConvs at the lowest --attn-levels resolutions,
+             DeepLabV3+'s ASPP, PSPNet's pyramid pooling; attention none = the same stage without spatial mixing
+See models/blocks.py.
 """
 
 import argparse
@@ -31,6 +35,7 @@ from .segnet import SegNet  # noqa: E402
 from .unet import UNet  # noqa: E402
 
 MODELS = ("unet", "fcn8s", "segnet", "pspnet", "deeplabv3plus", "segformer-b0", "segformer-b1", "segformer-b2")
+REPLACE_MODELS = ("unet", "pspnet", "deeplabv3plus")   # models with a conv stage --attn-mode replace can swap out
 _RESNET_MODELS = {"fcn8s": FCN8s, "pspnet": PSPNet, "deeplabv3plus": DeepLabV3Plus}
 
 
@@ -45,10 +50,16 @@ def add_model_args(parser):
     g.add_argument("--attention", choices=ATTENTIONS, default=None,
                    help="none | mha (softmax) | cla (convolutional linear) | mhla (multi-head linear) | kvt (top-k "
                         "softmax) | convnn | convnn-sampled | convnn-fast (Triton). Default: none, or cla for segformer")
+    g.add_argument("--attn-mode", choices=["insert", "replace"], default="insert",
+                   help="insert: attention blocks after the convs; replace: attention stages instead of the convs "
+                        f"({', '.join(REPLACE_MODELS)})")
     g.add_argument("--attn-head-dim", type=int, default=64, help="heads = channels // head-dim (not segformer)")
-    g.add_argument("--attn-depth", type=int, default=1, help="transformer blocks per insertion point (not segformer)")
+    g.add_argument("--attn-depth", type=int, default=None,
+                   help="transformer blocks per insertion point or replaced stage (not segformer). "
+                        "Default: 1 for insert, 2 for replace (a DoubleConv has two 3x3 convs)")
     g.add_argument("--attn-levels", type=int, default=1,
-                   help="unet: attention at the bottleneck (1) and also at the next n-1 decoder stages")
+                   help="unet: lowest resolution levels that get attention (1 = bottleneck, 2 = also 1/8, ...). "
+                        "insert: bottleneck and decoder stages; replace: encoder, bottleneck and decoder stages")
     g.add_argument("--attn-feature-map", choices=["elu", "relu", "softmax", "focused"], default="elu",
                    help="mhla / cla")
     g.add_argument("--attn-backend", choices=["einsum", "conv"], default="einsum",
@@ -70,16 +81,23 @@ def add_model_args(parser):
 _ATTN_FIELDS = {
     "head_dim": "attn_head_dim", "feature_map": "attn_feature_map", "backend": "attn_backend",
     "num_blocks": "attn_num_blocks", "local_kernel": "attn_local_kernel", "kv_stride": "attn_kv_stride",
-    "depth": "attn_depth", "topk": "attn_topk", "convnn_k": "attn_convnn_k", "convnn_type": "attn_convnn_type",
+    "mode": "attn_mode", "topk": "attn_topk", "convnn_k": "attn_convnn_k", "convnn_type": "attn_convnn_type",
     "num_samples": "attn_num_samples", "sampling": "attn_sampling", "sample_padding": "attn_sample_padding",
 }
 
 
 def attention_config(args):
     """Options missing from args (a checkpoint that predates them) keep AttentionConfig's defaults."""
-    attention = args.attention or ("cla" if args.model.startswith("segformer") else "none")
-    return AttentionConfig(attention=attention, **{field: getattr(args, dest) for field, dest in _ATTN_FIELDS.items()
-                                                   if hasattr(args, dest)})
+    segformer = args.model.startswith("segformer")
+    attention = args.attention or ("cla" if segformer else "none")
+    fields = {field: getattr(args, dest) for field, dest in _ATTN_FIELDS.items() if hasattr(args, dest)}
+    if segformer:
+        fields["mode"] = "insert"
+    elif fields.get("mode") == "replace" and args.model not in REPLACE_MODELS:
+        raise ValueError(f"--attn-mode replace works with {', '.join(REPLACE_MODELS)}, not {args.model}")
+    depth = getattr(args, "attn_depth", None)
+    fields["depth"] = depth if depth is not None else (2 if fields.get("mode") == "replace" else 1)
+    return AttentionConfig(attention=attention, **fields)
 
 
 def build_model(args, num_classes, pretrained_backbone=None):
@@ -108,17 +126,24 @@ def backbone_parameters(model):
 def describe(args):
     attn = attention_config(args)
     tag = attn.attention
+    if attn.mode == "replace":
+        tag = f"rep-{tag}"
     if attn.attention in ("mhla", "cla") and attn.feature_map != "elu":
         tag += f"-{attn.feature_map}"
     if attn.attention == "cla":
         tag += f"-blk{attn.num_blocks}" if attn.num_blocks else ""
         tag += f"-loc{attn.local_kernel}" if attn.local_kernel else ""
+        tag += "-convbk" if attn.backend == "conv" else ""
     if attn.attention == "kvt":
         tag += f"-top{attn.topk}"
     if attn.attention.startswith("convnn"):
         tag += f"-k{attn.convnn_k}-{attn.convnn_type}"
     if attn.attention == "convnn-sampled":
         tag += f"-{attn.sampling}{attn.num_samples}"
-    if args.model == "unet" and attn.attention != "none" and args.attn_levels > 1:
+    if attn.mode == "replace" or attn.attention != "none":
+        tag += f"-d{attn.depth}" if attn.depth != (2 if attn.mode == "replace" else 1) else ""
+        tag += f"-hd{attn.head_dim}" if attn.head_dim != 64 and attn.attention != "none" else ""
+        tag += f"-kv{attn.kv_stride}" if attn.kv_stride != 1 else ""
+    if args.model == "unet" and (attn.attention != "none" or attn.mode == "replace") and args.attn_levels > 1:
         tag += f"-lv{args.attn_levels}"
     return tag

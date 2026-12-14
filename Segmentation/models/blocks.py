@@ -11,6 +11,12 @@ Every model takes an AttentionConfig. Its `attention` field selects the layer:
     convnn-sampled  ConvNN over a sampled subset of keys
     convnn-fast     ConvNN with fused Triton kernels (needs triton and a CUDA GPU)
 kvt and the convnn layers build the full N x N score matrix: use them at low-resolution feature maps.
+
+Two ways a CNN gets attention (AttentionConfig.mode):
+    insert   context_block: transformer blocks added after the model's own convolutions
+    replace  AttentionStage: a 1x1 projection and transformer blocks with a pointwise FFN take the place of a
+             stack of 3x3 convolutions, so the attention is the stage's only spatial mixing. With attention
+             "none" the stage is pointwise only: the control that shows what the spatial mixing contributes.
 """
 
 from dataclasses import dataclass
@@ -28,13 +34,14 @@ ATTENTIONS = ("none", "mha", "cla") + TOKEN_ATTENTIONS
 @dataclass
 class AttentionConfig:
     attention: str = "none"
+    mode: str = "insert"        # insert: after the convs (context_block) | replace: instead of them (AttentionStage)
     head_dim: int = 64          # heads = channels // head_dim, unless a model fixes the head count
     feature_map: str = "elu"    # mhla / cla
     backend: str = "einsum"     # cla: "einsum" (bmm) or "conv" (grouped 1x1 conv)
     num_blocks: int = 0         # cla: block-mixed context on an n x n grid (0 = global)
     local_kernel: int = 0       # cla: depthwise-conv local branch on V (0 = off)
     kv_stride: int = 1          # mha / cla: strided K/V projection
-    depth: int = 1              # transformer blocks at each place a model inserts attention
+    depth: int = 1              # transformer blocks per insertion point / per replaced conv stage
     topk: int = 100             # kvt: keys kept per query
     convnn_k: int = 9           # convnn*: neighbors per query (= conv kernel size)
     convnn_type: str = "depthwise"  # convnn*: standard | depthwise | depthwise-separable
@@ -104,24 +111,48 @@ class MixFFN(nn.Module):
         return self.fc2(F.gelu(self.dw(self.fc1(x))))
 
 
+class PointwiseFFN(nn.Sequential):
+    """Transformer feed-forward as 1x1 convs: no spatial mixing."""
+    def __init__(self, dim, mlp_ratio=4.0):
+        hidden = int(dim * mlp_ratio)
+        super().__init__(nn.Conv2d(dim, hidden, 1), nn.GELU(), nn.Conv2d(hidden, dim, 1))
+
+
 class TransformerBlock2d(nn.Module):
-    """Pre-norm transformer block on a feature map: x + attn(LN(x)), then x + MixFFN(LN(x))."""
-    def __init__(self, dim, cfg: AttentionConfig, num_heads=None, kv_stride=None, mlp_ratio=4.0, drop_path=0.0):
+    """Pre-norm transformer block on a feature map: x + attn(LN(x)), then x + FFN(LN(x)).
+
+    ffn: "mix" (SegFormer's MixFFN, has a 3x3 depthwise conv) or "pointwise" (1x1 convs only).
+    attention "none" drops the attention half, leaving x + FFN(LN(x)).
+    """
+    def __init__(self, dim, cfg: AttentionConfig, num_heads=None, kv_stride=None, mlp_ratio=4.0, drop_path=0.0,
+                 ffn="mix"):
         super().__init__()
-        self.norm1 = LayerNorm2d(dim, eps=1e-6)
-        self.attn = build_attention2d(cfg, dim, num_heads, kv_stride)
+        self.norm1 = LayerNorm2d(dim, eps=1e-6) if cfg.attention != "none" else None
+        self.attn = build_attention2d(cfg, dim, num_heads, kv_stride) if cfg.attention != "none" else None
         self.norm2 = LayerNorm2d(dim, eps=1e-6)
-        self.mlp = MixFFN(dim, mlp_ratio)
+        self.mlp = {"mix": MixFFN, "pointwise": PointwiseFFN}[ffn](dim, mlp_ratio)
         self.drop_path = DropPath(drop_path) if drop_path > 0 else nn.Identity()
 
     def forward(self, x):
-        x = x + self.drop_path(self.attn(self.norm1(x)))
+        if self.attn is not None:
+            x = x + self.drop_path(self.attn(self.norm1(x)))
         return x + self.drop_path(self.mlp(self.norm2(x)))
 
 
+class AttentionStage(nn.Sequential):
+    """Conv-free stand-in for a stack of 3x3 convs (cin -> cout channels, same resolution): a 1x1 projection,
+    cfg.depth transformer blocks with a pointwise FFN, and a final LayerNorm. Its only spatial mixing is the
+    attention; with attention "none" it has none at all. With mlp_ratio 2, two blocks hold about 16 C^2
+    parameters, close to the 18 C^2 of the two 3x3 convs of a U-Net DoubleConv."""
+    def __init__(self, cin, cout, cfg: AttentionConfig, mlp_ratio=2.0):
+        blocks = [TransformerBlock2d(cout, cfg, mlp_ratio=mlp_ratio, ffn="pointwise") for _ in range(cfg.depth)]
+        super().__init__(nn.Conv2d(cin, cout, 1), *blocks, LayerNorm2d(cout, eps=1e-6))
+
+
 def context_block(dim, cfg: AttentionConfig):
-    """Attention inserted into a CNN: cfg.depth transformer blocks, or nothing for attention='none'."""
-    if cfg.attention == "none":
+    """Attention inserted into a CNN: cfg.depth transformer blocks, or nothing for attention="none" or in
+    replace mode (there the attention is in the AttentionStage that took the convs' place)."""
+    if cfg.attention == "none" or cfg.mode == "replace":
         return nn.Identity()
     return nn.Sequential(*[TransformerBlock2d(dim, cfg) for _ in range(cfg.depth)])
 

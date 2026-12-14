@@ -6,9 +6,11 @@ Train a segmentation model with interchangeable attention, single GPU.
 
 Each run gets a numbered folder, <results-dir>/<NNN>-<dataset>-<model>-<attention>/, holding:
     log.txt        training log
+    args.json      the command-line arguments
     history.json   validation metrics at every evaluation
-    best.pt        weights with the best validation mIoU (val = --val-fraction of the training split)
-    last.pt        final weights
+    best.pt        weights with the best validation mIoU (val = --val-fraction of the training split);
+                   not written with --no-save-best
+    last.pt        final weights, written once at the end
 Checkpoints store the args, so evaluate.py rebuilds the model from them. Test-split numbers come from
 evaluate.py, never from this script, so the test set plays no part in choosing the checkpoint.
 
@@ -86,6 +88,8 @@ def main(args):
     logger = create_logger(exp_dir)
     logger.info(f"Experiment directory: {exp_dir}")
     logger.info(f"Args: {vars(args)}")
+    with open(os.path.join(exp_dir, "args.json"), "w") as f:
+        json.dump(vars(args), f, indent=2)
 
     train_ds, val_ds, _ = build_datasets(args.dataset, args.data_root, args.image_size, args.val_fraction,
                                          args.seed, args.download)
@@ -113,6 +117,7 @@ def main(args):
     total_steps = args.epochs * len(train_loader)
     warmup_steps = args.warmup_epochs * len(train_loader)
     history, best_miou, step = [], -1.0, 0
+    train_seconds = 0.0   # training time without validation
     logger.info(f"Training for {args.epochs} epochs ({total_steps:,} steps)...")
     for epoch in range(args.epochs):
         model.train()
@@ -139,12 +144,16 @@ def main(args):
             running, n, step = running + loss.item(), n + 1, step + 1
             if step % args.log_every == 0:
                 logger.info(f"(step={step:07d}) loss {running / n:.4f}, lr {opt.param_groups[-1]['lr']:.2e}")
-        mem = f", peak GPU memory {torch.cuda.max_memory_allocated() / 2**30:.1f} GiB" if device.type == "cuda" else ""
-        logger.info(f"Epoch {epoch + 1}/{args.epochs}: loss {running / max(n, 1):.4f}, {time.time() - start:.0f}s{mem}")
+        epoch_seconds = time.time() - start
+        train_seconds += epoch_seconds
+        peak_mem = torch.cuda.max_memory_allocated() / 2**30 if device.type == "cuda" else None
+        mem = f", peak GPU memory {peak_mem:.1f} GiB" if peak_mem is not None else ""
+        logger.info(f"Epoch {epoch + 1}/{args.epochs}: loss {running / max(n, 1):.4f}, {epoch_seconds:.0f}s{mem}")
 
         if (epoch + 1) % args.eval_every == 0 or epoch + 1 == args.epochs:
             metrics = evaluate(model, val_loader, n_classes, device, amp_dtype, names)
-            metrics["epoch"] = epoch + 1
+            metrics.update(epoch=epoch + 1, train_loss=running / max(n, 1), train_seconds=train_seconds,
+                           peak_mem_gib=peak_mem)
             history.append(metrics)
             fg = f", fg IoU {metrics['fg_iou']:.4f}" if "fg_iou" in metrics else ""
             logger.info(f"Val epoch {epoch + 1}: mIoU {metrics['miou']:.4f}{fg}, pixel acc {metrics['pixel_acc']:.4f}")
@@ -152,13 +161,16 @@ def main(args):
                 json.dump(history, f, indent=2)
             if metrics["miou"] > best_miou:
                 best_miou = metrics["miou"]
-                torch.save({"model": model.state_dict(), "args": vars(args), "epoch": epoch + 1, "val": metrics},
-                           os.path.join(exp_dir, "best.pt"))
-                logger.info(f"New best val mIoU {best_miou:.4f}: saved best.pt")
+                if args.save_best:
+                    torch.save({"model": model.state_dict(), "args": vars(args), "epoch": epoch + 1, "val": metrics},
+                               os.path.join(exp_dir, "best.pt"))
+                    logger.info(f"New best val mIoU {best_miou:.4f}: saved best.pt")
 
     torch.save({"model": model.state_dict(), "args": vars(args), "epoch": args.epochs, "val": history[-1]},
                os.path.join(exp_dir, "last.pt"))
-    logger.info(f"Done. Best val mIoU {best_miou:.4f}. Checkpoints in {exp_dir}")
+    best_epoch = max(history, key=lambda h: h["miou"])["epoch"]
+    logger.info(f"Done. Best val mIoU {best_miou:.4f} (epoch {best_epoch}), final val mIoU {history[-1]['miou']:.4f}. "
+                f"Checkpoints in {exp_dir}")
 
 
 if __name__ == "__main__":
@@ -183,6 +195,8 @@ if __name__ == "__main__":
     g = parser.add_argument_group("run")
     g.add_argument("--results-dir", default="results")
     g.add_argument("--eval-every", type=int, default=5)
+    g.add_argument("--save-best", action=argparse.BooleanOptionalAction, default=True,
+                   help="also keep best.pt (best validation mIoU); --no-save-best keeps only last.pt to save disk")
     g.add_argument("--log-every", type=int, default=100)
     g.add_argument("--num-workers", type=int, default=4)
     g.add_argument("--seed", type=int, default=0)

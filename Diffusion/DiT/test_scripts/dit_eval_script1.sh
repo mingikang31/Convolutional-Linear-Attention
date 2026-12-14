@@ -27,7 +27,7 @@
 
 set -euo pipefail
 
-DIT_DIR=/home/exouser/DiT
+DIT_DIR=/home/exouser/Convolutional-Linear-Attention/Diffusion/DiT
 DIT_PY=/home/exouser/dit-venv/bin
 EVAL_PY=/home/exouser/dit-eval-venv/bin/python
 

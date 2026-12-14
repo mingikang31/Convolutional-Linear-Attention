@@ -14,7 +14,7 @@
 
 set -euo pipefail
 
-cd /home/exouser/DiT
+cd /home/exouser/Convolutional-Linear-Attention/Diffusion/DiT
 source /home/exouser/dit-venv/bin/activate
 
 # Without this, DiT-B/2 at batch 128 crashes with CUDA out-of-memory after ~40 steps:

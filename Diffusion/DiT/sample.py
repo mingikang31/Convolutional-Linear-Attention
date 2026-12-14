@@ -12,6 +12,8 @@ torch.backends.cuda.matmul.allow_tf32 = True
 torch.backends.cudnn.allow_tf32 = True
 from torchvision.utils import save_image
 from diffusion import create_diffusion
+from env import load_env
+load_env()  # HF_TOKEN from <repo>/.env (see env.py)
 from diffusers.models import AutoencoderKL
 from download import find_model
 from model_config import MODELS, add_attention_args, attention_summary, build_model, resolve_attention_args

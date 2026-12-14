@@ -29,6 +29,8 @@ import os
 
 from model_config import MODELS, add_attention_args, attention_summary, build_model, resolve_attention_args
 from diffusion import create_diffusion
+from env import load_env
+load_env()  # HF_TOKEN from <repo>/.env (see env.py)
 from diffusers.models import AutoencoderKL
 
 

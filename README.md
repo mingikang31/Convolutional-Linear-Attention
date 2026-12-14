@@ -370,14 +370,16 @@ from timm.models.vision_transformer import PatchEmbed
 |---|---|
 | [`models/`](Segmentation/models/) | U-Net, FCN-8s, SegNet, PSPNet, DeepLabV3+, SegFormer-B0/B1/B2 |
 | [`datasets.py`](Segmentation/datasets.py) | CUB-200-2011, Oxford-IIIT Pet, Pascal VOC 2012 (`--download`) |
-| [`train.py`](Segmentation/train.py) | Training; keeps the best checkpoint by validation mIoU |
-| [`evaluate.py`](Segmentation/evaluate.py) | Test-split metrics and visualizations |
+| [`train.py`](Segmentation/train.py) | Training; keeps the best checkpoint by validation mIoU and the final one (`--no-save-best`: final only) |
+| [`evaluate.py`](Segmentation/evaluate.py) | Test-split metrics and visualizations (`vis_test.png`: one column per image, holding the image, prediction and ground truth) |
 | [`metrics.py`](Segmentation/metrics.py) | Confusion-matrix metrics and the shared evaluation loop |
 | [`seg_script_1.sh`](Segmentation/seg_script_1.sh) | Trains and evaluates every configuration on CUB and Pets, then prints a summary table |
+| [`aggregate_results.py`](Segmentation/aggregate_results.py) | Collects every `metrics.json` (with each run's args and history) into `eval/report/`: `report.md` (rankings, attention × level tables, SegFormer, CLA variants, image size, VOC per-class IoU, failed runs, all visualizations), `all_results.csv` and `all_results.json` |
+| [`experiments/`](Segmentation/experiments/) | The full experiment suite on CUB, Pets and VOC: [`run_all.sh`](Segmentation/experiments/run_all.sh) runs scripts 01–06 in order, then writes `summary.md` / `summary.csv` |
 
 **Models**
 - **Backbones:** FCN-8s, PSPNet and DeepLabV3+ use ResNet-50/101; SegNet uses VGG16-BN. All start from ImageNet weights unless `--no-pretrained-backbone`. U-Net and SegFormer train from scratch.
-- **Where attention goes:** `--attention none|mha|cla|mhla|kvt|convnn|convnn-sampled|convnn-fast` adds a pre-norm transformer block to each CNN at its lowest-resolution features:
+- **Where attention goes (`--attn-mode insert`, the default):** `--attention none|mha|cla|mhla|kvt|convnn|convnn-sampled|convnn-fast` adds a pre-norm transformer block to each CNN at its lowest-resolution features:
 
   | Model | Insertion point |
   |---|---|
@@ -388,8 +390,17 @@ from timm.models.vision_transformer import PatchEmbed
   | DeepLabV3+ | after ASPP |
 
   The block is attention followed by a 1×1 → 3×3 depthwise → 1×1 feed-forward.
+- **Convolutions replaced by attention (`--attn-mode replace`):** an attention stage takes the place of the convolutions, so there the attention is the only spatial mixing. The stage is a 1×1 projection, then `--attn-depth` (default 2) transformer blocks with a pointwise (1×1-only) feed-forward, then a LayerNorm. Two blocks have about 16C² parameters; the two 3×3 convs they replace have 18C².
+
+  | Model | Replaced |
+  |---|---|
+  | U-Net | the DoubleConvs at the lowest `--attn-levels` resolutions, in the encoder, bottleneck and decoder (`--attn-levels 5`: every one, so no 3×3 conv is left) |
+  | PSPNet | the pyramid pooling module and its 3×3 conv |
+  | DeepLabV3+ | ASPP |
+
+  With `--attention none`, the stage keeps only its pointwise layers. That control shows what the spatial mixing contributes. Run names start with `rep-`, e.g. `rep-cla-lv2`.
 - **SegFormer** is written channel-first, so with `cla` it is a fully convolutional transformer. Its `mha` is SegFormer's own reduced attention: K/V are shrunk by each stage's ratio, which also adds parameters (15.1M vs 11.8M for B1). Compare attention types within one architecture.
-- **Attention options:** the same as DiT, plus `--attn-head-dim`, `--attn-depth`, `--attn-levels` and `--attn-kv-stride`.
+- **Attention options:** the same as DiT, plus `--attn-mode`, `--attn-head-dim`, `--attn-depth`, `--attn-levels` and `--attn-kv-stride`.
 
 **Datasets**
 - **CUB:** bird vs. background. A pixel is "bird" when at least 3 of the 5 annotators marked it.
@@ -401,7 +412,7 @@ from timm.models.vision_transformer import PatchEmbed
 - **Augmentation:** random resized crop, flip and color jitter.
 - **Evaluation:** the image is resized to `--image-size`. The logits are resized back to each mask's original resolution before scoring.
 - **Optimization:** AdamW, warmup then polynomial decay, cross-entropy with optional Dice loss, bf16 autocast on CUDA. Pretrained backbones train at 0.1× the learning rate.
-- **Reported:** mIoU, foreground IoU and Dice (2-class datasets), pixel accuracy, per-class IoU, parameter count, ms per image.
+- **Reported:** mIoU, foreground IoU and Dice (2-class datasets), pixel accuracy, per-class IoU, parameter count, ms per image. `history.json` also records training time and peak GPU memory.
 
 **Tested on a Mac:**
 - All model/attention pairs ran forward and backward.
@@ -409,6 +420,35 @@ from timm.models.vision_transformer import PatchEmbed
 - Image/mask alignment under augmentation was checked.
 
 **Fixed from the old code:** the old CUB loader never applied augmentation during training (`should_augment=False`).
+
+**Experiment suite (`Segmentation/experiments/`)**
+
+One command runs everything, in order, on all three datasets:
+
+```bash
+tmux new -s seg
+bash ~/Convolutional-Linear-Attention/Segmentation/experiments/run_all.sh 2>&1 | tee ~/seg_experiments.log
+```
+
+| Script | What it compares |
+|---|---|
+| `01_baselines.sh` | U-Net, FCN-8s, SegNet, PSPNet, DeepLabV3+ without attention; SegFormer-B1 with mha and cla |
+| `02_conv_replace.sh` | Convolutions replaced by attention. U-Net at levels 1, 2, 3 and 5 with none / mha / mhla / cla / kvt / convnn (kvt and convnn up to level 2). DeepLabV3+ and PSPNet context modules |
+| `03_attention_insert.sh` | Attention added after the convolutions. U-Net with every attention at the bottleneck, and mha / mhla / cla down to 1/4 resolution. DeepLabV3+ and PSPNet with mha and cla |
+| `04_segformer.sh` | SegFormer B0 / B1 / B2 with mha / mhla / cla; B0 with kvt and convnn last (heaviest) |
+| `05_cla_ablations.sh` | CLA feature map, block mixing, local branch, K/V stride, head dim, depth and conv backend, in SegFormer-B1 and U-Net with CLA stages |
+| `06_resolution.sh` | 512 px training: U-Net (plain, mha and cla stages) and SegFormer-B1 (mha, mhla, cla) |
+
+- **Run budget:** CUB 50 epochs, Pets 80 and VOC 100. Those are about the same number of steps for CUB and Pets. Every setting can be overridden from the environment (`common.sh`), e.g. `DATASETS="cub pets" EPOCHS=30 SCRIPTS="01_baselines 02_conv_replace" bash run_all.sh`.
+- **One checkpoint per run, to save disk:** only `last.pt`, written at the final epoch. The test metrics and `vis_test.png` come from it. The tables also show the best validation mIoU during training and its epoch.
+- **Shared runs:** results are keyed by dataset and configuration name. A configuration that appears in several scripts (e.g. the plain U-Net reference) is trained once and listed in each script's table.
+- **Restarts and failures:** rerunning skips finished runs and evaluations. A failed run (e.g. out of memory) is logged to `eval/experiments/failed.txt`, and the suite moves on.
+- **Outputs:**
+  - `results/experiments/<dataset>/<name>/`: training runs.
+  - `eval/experiments/<dataset>/<name>/`: `metrics.json` and `vis_test.png`.
+  - `eval/experiments/summary.md` and `summary.csv`: the tables.
+  - `eval/experiments/logs/`: one log per script.
+  - `eval/experiments/report/`: the final report from `aggregate_results.py`, written at the end of `run_all.sh`. Rerun it any time, also mid-suite: `python Segmentation/aggregate_results.py` (scans `eval/` and `results/`, writes `eval/report/`).
 
 ### KVT and ConvNN attentions (`Module/`)
 

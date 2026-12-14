@@ -16,7 +16,7 @@
 
 set -euo pipefail
 
-cd /home/exouser/DiT
+cd /home/exouser/Convolutional-Linear-Attention/Diffusion/DiT
 source /home/exouser/dit-venv/bin/activate
 
 EPOCHS=1400

@@ -1,10 +1,13 @@
-"""PSPNet (Zhao et al. 2017): dilated ResNet (output stride 8) + pyramid pooling module (bins 1, 2, 3, 6)."""
+"""PSPNet (Zhao et al. 2017): dilated ResNet (output stride 8) + pyramid pooling module (bins 1, 2, 3, 6).
+
+attn.mode "replace" puts an AttentionStage in place of the pyramid pooling module and its 3x3 bottleneck conv.
+"""
 
 import torch
 import torch.nn as nn
 
 from .backbones import ResNetFeatures
-from .blocks import AttentionConfig, ConvBNReLU, context_block, resize_to
+from .blocks import AttentionConfig, AttentionStage, ConvBNReLU, context_block, resize_to
 
 
 class PyramidPooling(nn.Module):
@@ -25,8 +28,12 @@ class PSPNet(nn.Module):
                  pretrained_backbone=True):
         super().__init__()
         self.backbone = ResNetFeatures(backbone, pretrained_backbone, output_stride=8)
-        self.ppm = PyramidPooling(ResNetFeatures.channels[-1])
-        self.bottleneck = nn.Sequential(ConvBNReLU(self.ppm.out_channels, 512), nn.Dropout(0.1))
+        if attn.mode == "replace":
+            self.ppm = nn.Identity()
+            self.bottleneck = nn.Sequential(AttentionStage(ResNetFeatures.channels[-1], 512, attn), nn.Dropout(0.1))
+        else:
+            self.ppm = PyramidPooling(ResNetFeatures.channels[-1])
+            self.bottleneck = nn.Sequential(ConvBNReLU(self.ppm.out_channels, 512), nn.Dropout(0.1))
         self.context = context_block(512, attn)
         self.classifier = nn.Conv2d(512, num_classes, 1)
 

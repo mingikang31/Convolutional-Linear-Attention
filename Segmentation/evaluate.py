@@ -2,7 +2,7 @@
 Evaluate a train.py checkpoint on a dataset split at each image's original resolution.
 
     python evaluate.py --ckpt results/000-cub-unet-cla/best.pt --out results/000-cub-unet-cla/test_metrics.json
-    python evaluate.py --ckpt .../best.pt --save-vis 16          # also save image | prediction | ground truth
+    python evaluate.py --ckpt .../best.pt --save-vis 16   # also vis_test.png: a column per image (image, prediction, truth)
 
 The model, dataset and image size come from the checkpoint's args. Reports mIoU, pixel accuracy, mean
 class accuracy, mean Dice, per-class IoU, foreground IoU/Dice for 2-class datasets, parameter count and
@@ -39,9 +39,10 @@ def colorize(mask):
 
 
 @torch.no_grad()
-def save_visualizations(model, dataset, n, device, path):
+def save_visualizations(model, dataset, n, device, path, tile=256):
+    """One column per image, side by side: the image on top, then the prediction, then the ground truth."""
     model.eval()
-    rows = []
+    columns = []
     for i in range(min(n, len(dataset))):
         image, mask = dataset[i]
         logits = model(image[None].to(device)).float()
@@ -49,9 +50,9 @@ def save_visualizations(model, dataset, n, device, path):
         pred = logits.argmax(1)[0].cpu()
         shown = torch.nn.functional.interpolate(image[None], size=mask.shape, mode="bilinear", align_corners=False)[0]
         shown = (shown * torch.tensor(STD)[:, None, None] + torch.tensor(MEAN)[:, None, None]).clamp(0, 1)
-        row = torch.cat([shown, colorize(pred), colorize(mask)], dim=2)
-        rows.append(torch.nn.functional.interpolate(row[None], size=(256, 768), mode="nearest")[0])
-    save_image(torch.stack(rows), path, nrow=1, padding=4)
+        column = torch.cat([shown, colorize(pred), colorize(mask)], dim=1)
+        columns.append(torch.nn.functional.interpolate(column[None], size=(3 * tile, tile), mode="nearest")[0])
+    save_image(torch.stack(columns), path, nrow=len(columns), padding=4)
 
 
 def main(args):
@@ -94,7 +95,7 @@ if __name__ == "__main__":
     parser.add_argument("--split", choices=["test", "train"], default="test")
     parser.add_argument("--data-root", default=None, help="default: the one used for training")
     parser.add_argument("--out", default=None, help="JSON file for the metrics")
-    parser.add_argument("--save-vis", type=int, default=0, help="save this many image | prediction | truth rows")
+    parser.add_argument("--save-vis", type=int, default=0, help="save this many images as columns (image / prediction / truth)")
     parser.add_argument("--amp", choices=["none", "bf16", "fp16"], default="none")
     parser.add_argument("--num-workers", type=int, default=4)
     parser.add_argument("--device", default=None)

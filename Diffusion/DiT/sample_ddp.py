@@ -16,6 +16,8 @@ import torch.distributed as dist
 from model_config import MODELS, add_attention_args, attention_summary, build_model, resolve_attention_args
 from download import find_model
 from diffusion import create_diffusion
+from env import load_env
+load_env()  # HF_TOKEN from <repo>/.env (see env.py)
 from diffusers.models import AutoencoderKL
 from tqdm import tqdm
 import os
