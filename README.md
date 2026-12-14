@@ -346,7 +346,27 @@ from timm.models.vision_transformer import PatchEmbed
 - **`sample_ddp.py` fixes:**
   - Added the `--weights {ema,model}` flag.
   - The null class for guidance is now `--num-classes` (it was hard-coded to 1000, ImageNet's).
-- **[`dit_attention_script.sh`](Diffusion/DiT/dit_attention_script.sh)** runs each configuration through:
+- **[`experiments/`](Diffusion/DiT/experiments/)**: one script per attention, run one at a time, each in the format of `dit_script_3.sh`. Each script trains DiT-B/2 or FCDiT-B/2 for 3000 epochs at batch 128 on Imagenette2, then saves sample grids, then scores 10K samples (FID, sFID, IS, Precision, Recall, cfg 1.5), then prints a summary table of every evaluated run:
+
+  | Script | Model | Attention |
+  |---|---|---|
+  | `01_dit_b2_mha.sh` | DiT-B/2 | softmax (the baseline, same as `dit_script_3.sh`) |
+  | `02_dit_b2_mhla.sh` | DiT-B/2 | multi-head linear attention |
+  | `03_dit_b2_cla.sh` | DiT-B/2 | CLA on the token grid |
+  | `04_fcdit_b2_cla.sh` | FCDiT-B/2 | CLA, fully convolutional (no flattening, no `nn.Linear`) |
+  | `05_fcdit_b2_mha.sh` | FCDiT-B/2 | softmax with 1×1-conv projections |
+  | `06_fcdit_b2_cla_blk_loc.sh` | FCDiT-B/2 | CLA + 2×2 block mixing + 3×3 local branch |
+  | `07_dit_b2_kvt.sh` | DiT-B/2 | KVT, top-64 of 256 tokens |
+  | `08_dit_b2_convnn.sh` | DiT-B/2 | ConvNN, k = 9 |
+  | `09_dit_b2_convnn_sampled.sh` | DiT-B/2 | ConvNN over 64 sampled keys |
+  | `10_dit_b2_convnn_fast.sh` | DiT-B/2 | ConvNN, Triton kernels (needs `triton`) |
+
+  - **Run:** `bash ~/Convolutional-Linear-Attention/Diffusion/DiT/experiments/03_dit_b2_cla.sh > ~/dit_03.log 2>&1 &` inside tmux.
+  - **Settings:** paths and settings are in `experiments/common.sh`. Any of them can be overridden from the environment, e.g. `EPOCHS=1000 BATCH=64`.
+  - **Disk:** only `final_save.pt` is kept (`CKPT_EVERY=0`), and the 10K-sample `.npz` is deleted after scoring (`KEEP_NPZ=1` keeps it).
+  - **Shared table:** metrics go to `~/DiT/eval/dit_eval_1/`, next to the `dit_script_3.sh` and `dit_eval_script1.sh` results, so `experiments/summarize.py` puts them all in one table. The table adds parameters, final loss, steps/s and training hours from each run's log.
+  - **Restarts:** rerunning a script skips finished training and existing metrics.
+- **[`dit_attention_script.sh`](Diffusion/DiT/test_scripts/dit_attention_script.sh)** (earlier, DiT-B/4, all configurations in one run) runs each configuration through:
   - training;
   - a 5×2 sample grid;
   - 10K samples scored with FID, sFID, IS, Precision and Recall, the same way as `dit_eval_script1.sh`;
