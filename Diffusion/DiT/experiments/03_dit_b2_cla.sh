@@ -13,9 +13,9 @@
 #   bash ~/Convolutional-Linear-Attention/Diffusion/DiT/experiments/03_dit_b2_cla.sh > ~/dit_03_dit_b2_cla.log 2>&1 &
 #   tail -f ~/dit_03_dit_b2_cla.log
 #
-# Budget: DiT-B/2 with mha measured ~1.08 steps/s on an A100 40GB at batch 128 (peak ~35.6 GB), so 3000
-# epochs (~219K steps) take ~56 hours. Not measured for this attention yet: at 256 tokens the attention is a
-# small part of DiT-B/2's compute, so expect a similar time; check steps/s in the log after ~1000 steps.
+# Budget: batch 64 (common.sh) -> 147 steps per epoch, ~441K steps for 3000 epochs. DiT-B/2 with mha took
+# ~56 hours at batch 128 (~1.08 steps/s, peak ~35.6 GB on an A100 40GB); at batch 64 expect a similar total
+# or somewhat more (twice the steps, each about half the work). Check steps/s in the log after ~1000 steps.
 # Disk: final_save.pt only (~2 GB); the 10K-sample .npz is deleted after the metrics (see common.sh).
 # Rerunning skips what is done: a finished training run (final_save.pt) and an existing metrics.json.
 

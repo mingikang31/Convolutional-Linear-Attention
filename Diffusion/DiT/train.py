@@ -8,6 +8,7 @@
 A minimal training script for DiT using PyTorch DDP.
 """
 import torch
+from contextlib import nullcontext
 # the first flag below was False when we tested this script but True makes A100 training a lot faster:
 torch.backends.cuda.matmul.allow_tf32 = True
 torch.backends.cudnn.allow_tf32 = True
@@ -150,6 +151,9 @@ def main(args):
     vae = AutoencoderKL.from_pretrained(f"stabilityai/sd-vae-ft-{args.vae}").to(device)
     logger.info(f"Model: {args.model}, attention: {attention_summary(args)}")
     logger.info(f"DiT Parameters: {sum(p.numel() for p in model.parameters()):,}")
+    if args.micro_batch_size:
+        logger.info(f"Micro-batches of {args.micro_batch_size} (gradient accumulation), "
+                    f"batch {args.global_batch_size // dist.get_world_size()} per GPU")
 
     # Setup optimizer (we used default Adam betas=(0.9, 0.999) and a constant learning rate of 1e-4 in our paper):
     opt = torch.optim.AdamW(model.parameters(), lr=1e-4, weight_decay=0)
@@ -198,20 +202,29 @@ def main(args):
         for x, y in loader:
             x = x.to(device)
             y = y.to(device)
-            with torch.no_grad():
-                # Map input images to latent space + normalize latents:
-                x = vae.encode(x).latent_dist.sample().mul_(0.18215)
-            t = torch.randint(0, diffusion.num_timesteps, (x.shape[0],), device=device)
-            model_kwargs = dict(y=y)
-            loss_dict = diffusion.training_losses(model, x, t, model_kwargs)
-            loss = loss_dict["loss"].mean()
+            # --micro-batch-size: gradient accumulation over chunks of the batch (VAE encoding included), each
+            # chunk's loss weighted by its share of the batch, so the update matches the full batch with less
+            # memory. DDP all-reduces the gradients once, after the last chunk. Off (one chunk) by default.
+            micro = args.micro_batch_size or x.shape[0]
+            chunks = list(zip(x.split(micro), y.split(micro)))
             opt.zero_grad()
-            loss.backward()
+            batch_loss = 0.0
+            for i, (x_chunk, y_chunk) in enumerate(chunks):
+                with torch.no_grad():
+                    # Map input images to latent space + normalize latents:
+                    x_chunk = vae.encode(x_chunk).latent_dist.sample().mul_(0.18215)
+                t = torch.randint(0, diffusion.num_timesteps, (x_chunk.shape[0],), device=device)
+                model_kwargs = dict(y=y_chunk)
+                with model.no_sync() if i < len(chunks) - 1 else nullcontext():
+                    loss_dict = diffusion.training_losses(model, x_chunk, t, model_kwargs)
+                    loss = loss_dict["loss"].mean() * (x_chunk.shape[0] / x.shape[0])
+                    loss.backward()
+                batch_loss += loss.item()
             opt.step()
             update_ema(ema, model.module)
 
             # Log loss values:
-            running_loss += loss.item()
+            running_loss += batch_loss
             log_steps += 1
             train_steps += 1
             if train_steps % args.log_every == 0:
@@ -276,6 +289,9 @@ if __name__ == "__main__":
     parser.add_argument("--num-workers", type=int, default=4)
     parser.add_argument("--log-every", type=int, default=100)
     parser.add_argument("--ckpt-every", type=int, default=50_000)
+    parser.add_argument("--micro-batch-size", type=int, default=0,
+                        help="split each per-GPU batch into chunks of this size and accumulate gradients: the same "
+                             "updates as the full batch with less GPU memory, a little slower. 0 = off")
     add_attention_args(parser)
     args = resolve_attention_args(parser.parse_args())
     main(args)

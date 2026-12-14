@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # 01 - DiT-B/2 with softmax attention (the original DiT): the baseline
 #
-# The same run as dit_script_3.sh. If that run is already evaluated (B2_3000ep_ema_cfg1.5 in the summary
-# table), this script is only needed for a fresh baseline in the new layout.
+# Like dit_script_3.sh, but at batch 64 like every experiment script, so it is the baseline the other
+# attentions are compared with (dit_script_3.sh trained at batch 128).
 #
 # Trains on Imagenette2 (10 classes, 9,469 train images), samples image grids, then computes the DiT paper
 # metrics (FID, sFID, Inception Score, Precision, Recall) like dit_eval_script1.sh and prints the summary table
@@ -12,9 +12,9 @@
 #   bash ~/Convolutional-Linear-Attention/Diffusion/DiT/experiments/01_dit_b2_mha.sh > ~/dit_01_dit_b2_mha.log 2>&1 &
 #   tail -f ~/dit_01_dit_b2_mha.log
 #
-# Budget: DiT-B/2 with mha measured ~1.08 steps/s on an A100 40GB at batch 128 (peak ~35.6 GB), so 3000
-# epochs (~219K steps) take ~56 hours. Not measured for this attention yet: at 256 tokens the attention is a
-# small part of DiT-B/2's compute, so expect a similar time; check steps/s in the log after ~1000 steps.
+# Budget: batch 64 (common.sh) -> 147 steps per epoch, ~441K steps for 3000 epochs. DiT-B/2 with mha took
+# ~56 hours at batch 128 (~1.08 steps/s, peak ~35.6 GB on an A100 40GB); at batch 64 expect a similar total
+# or somewhat more (twice the steps, each about half the work). Check steps/s in the log after ~1000 steps.
 # Disk: final_save.pt only (~2 GB); the 10K-sample .npz is deleted after the metrics (see common.sh).
 # Rerunning skips what is done: a finished training run (final_save.pt) and an existing metrics.json.
 

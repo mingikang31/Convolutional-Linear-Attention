@@ -346,11 +346,11 @@ from timm.models.vision_transformer import PatchEmbed
 - **`sample_ddp.py` fixes:**
   - Added the `--weights {ema,model}` flag.
   - The null class for guidance is now `--num-classes` (it was hard-coded to 1000, ImageNet's).
-- **[`experiments/`](Diffusion/DiT/experiments/)**: one script per attention, run one at a time, each in the format of `dit_script_3.sh`. Each script trains DiT-B/2 or FCDiT-B/2 for 3000 epochs at batch 128 on Imagenette2, then saves sample grids, then scores 10K samples (FID, sFID, IS, Precision, Recall, cfg 1.5), then prints a summary table of every evaluated run:
+- **[`experiments/`](Diffusion/DiT/experiments/)**: one script per attention, run one at a time, each in the format of `dit_script_3.sh`. Each script trains DiT-B/2 or FCDiT-B/2 for 3000 epochs at batch 64 on Imagenette2, then saves sample grids, then scores 10K samples (FID, sFID, IS, Precision, Recall, cfg 1.5), then prints a summary table of every evaluated run:
 
   | Script | Model | Attention |
   |---|---|---|
-  | `01_dit_b2_mha.sh` | DiT-B/2 | softmax (the baseline, same as `dit_script_3.sh`) |
+  | `01_dit_b2_mha.sh` | DiT-B/2 | softmax (the baseline; `dit_script_3.sh` at batch 64) |
   | `02_dit_b2_mhla.sh` | DiT-B/2 | multi-head linear attention |
   | `03_dit_b2_cla.sh` | DiT-B/2 | CLA on the token grid |
   | `04_fcdit_b2_cla.sh` | FCDiT-B/2 | CLA, fully convolutional (no flattening, no `nn.Linear`) |
@@ -366,6 +366,8 @@ from timm.models.vision_transformer import PatchEmbed
   - **Disk:** only `final_save.pt` is kept (`CKPT_EVERY=0`), and the 10K-sample `.npz` is deleted after scoring (`KEEP_NPZ=1` keeps it).
   - **Shared table:** metrics go to `~/DiT/eval/dit_eval_1/`, next to the `dit_script_3.sh` and `dit_eval_script1.sh` results, so `experiments/summarize.py` puts them all in one table. The table adds parameters, final loss, steps/s and training hours from each run's log.
   - **Restarts:** rerunning a script skips finished training and existing metrics.
+  - **Batch 64:** MHLA at batch 128 ran out of memory on an A100 40GB (softmax already peaks at ~35.6 GB), so every script trains at batch 64. `01_dit_b2_mha.sh` is therefore the baseline to compare against, not `dit_script_3.sh`, which used batch 128.
+  - **Not used by the scripts:** `train.py --micro-batch-size N` is available but off by default. It splits each batch into micro-batches of N (VAE encoding included) and accumulates their gradients. The updates stay the same as the full batch (gradients agreed to ~1e-7 in a CPU check) and use less memory, but steps are slower.
 - **[`dit_attention_script.sh`](Diffusion/DiT/test_scripts/dit_attention_script.sh)** (earlier, DiT-B/4, all configurations in one run) runs each configuration through:
   - training;
   - a 5×2 sample grid;

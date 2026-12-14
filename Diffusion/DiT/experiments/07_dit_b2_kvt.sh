@@ -12,8 +12,9 @@
 #   tail -f ~/dit_07_dit_b2_kvt.log
 #
 # Budget: not measured. Like softmax attention this layer builds the full 256 x 256 score matrix, and the
-# top-k selection and neighbor gathering add time and memory on top: expect it to be slower than mha (~56 h).
-# Check steps/s in the log after ~1000 steps; if it runs out of memory, rerun with BATCH=64.
+# top-k selection and neighbor gathering add time and memory on top: expect it to be slower than mha.
+# Batch 64 (common.sh); if it still runs out of memory, lower it, e.g. BATCH=32.
+# Check steps/s in the log after ~1000 steps.
 # Disk: final_save.pt only (~2 GB); the 10K-sample .npz is deleted after the metrics (see common.sh).
 # Rerunning skips what is done: a finished training run (final_save.pt) and an existing metrics.json.
 

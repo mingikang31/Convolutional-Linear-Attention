@@ -3,9 +3,10 @@
 # Every setting can be overridden from the environment, e.g.
 #   EPOCHS=1000 BATCH=64 bash experiments/03_dit_b2_cla.sh > ~/dit_03.log 2>&1 &
 #
-# Defaults match dit_script_3.sh (DiT-B/2, 3000 epochs, batch 128, 256 px, Imagenette2) and dit_eval_script1.sh
-# (10K samples, cfg 1.5, 250 steps), and the metrics go to the same folder, so the summary table compares every
-# run, including dit_script_3.sh's plain DiT-B/2.
+# Defaults match dit_script_3.sh (DiT-B/2, 3000 epochs, 256 px, Imagenette2) except the batch: 64 instead of 128,
+# so every attention fits on an A100 40GB (MHLA ran out of memory at 128). The evaluation matches
+# dit_eval_script1.sh (10K samples, cfg 1.5, 250 steps), and the metrics go to the same folder, so the summary
+# table lists every run; compare attentions among the batch-64 runs (01_dit_b2_mha is their baseline).
 #
 # Layout:
 #   $RESULTS_ROOT/<script>_<epochs>ep_<size>px_<batch>bs/<NNN>-<model>/   train.py output: log.txt,
@@ -23,8 +24,8 @@ DATA_PATH=${DATA_PATH:-$HOME/imagenette2/train}
 NUM_CLASSES=${NUM_CLASSES:-10}
 
 # ---------------------------------------------------------------- training
-EPOCHS=${EPOCHS:-3000}           # 73 steps per epoch at batch 128 -> ~219K steps
-BATCH=${BATCH:-128}
+EPOCHS=${EPOCHS:-3000}           # 147 steps per epoch at batch 64 -> ~441K steps
+BATCH=${BATCH:-64}
 IMAGE_SIZE=${IMAGE_SIZE:-256}    # train.py only accepts 256 or 512
 NUM_WORKERS=${NUM_WORKERS:-4}
 LOG_EVERY=${LOG_EVERY:-100}
