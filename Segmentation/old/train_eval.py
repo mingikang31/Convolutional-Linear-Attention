@@ -7,7 +7,7 @@ import time
 from torch.amp.grad_scaler import GradScaler
 from torch.amp.autocast_mode import autocast
 import torch.profiler
-from utils import set_seed
+from Segmentation.old.utils import set_seed
 from transformers import get_linear_schedule_with_warmup
 
 def Train_Eval(args, 

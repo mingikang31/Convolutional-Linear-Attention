@@ -2,10 +2,6 @@ import torch
 import torch.nn as nn 
 import torch.nn.functional as F
 
-"""
-
-"""
-
 class LinearAttention(nn.Module):
     def __init__(self, d_hidden, num_heads, attention_dropout=0.1):
         super(LinearAttention, self).__init__()

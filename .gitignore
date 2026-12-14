@@ -1,0 +1,20 @@
+.env
+__pycache__/
+.vscode/
+*/__pycache__
+
+*/fixed_errors.md
+
+.DS_Store
+*/DS_Store
+# training outputs (checkpoints are ~GBs)
+Diffusion/DiT/results*/
+Diffusion/DiT/eval/
+Segmentation/results/
+Segmentation/eval/
+Segmentation/data/
+*.pt
+*.npz
+
+# unpublished paper draft
+Fully_Convolutional_Transformers_with_Convolutional_Linear_Attention.pdf

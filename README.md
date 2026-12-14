@@ -1,0 +1,438 @@
+# Convolutional Linear Attention (CLA)
+
+Code for *Fully Convolutional Transformers with Convolutional Linear Attention*
+([draft PDF](Fully_Convolutional_Transformers_with_Convolutional_Linear_Attention.pdf)).
+The attention layers live in [`Module/`](Module/). Each one is tested against an explicit N×N attention reference.
+
+- [What CLA is](#what-cla-is)
+- [The two implementations: bmm and 1×1 conv](#the-two-implementations-bmm-and-11-conv)
+- [What's in `Module/`](#whats-in-module)
+- [Benchmark](#benchmark)
+- [Tests](#tests)
+- [Things to know](#things-to-know)
+- [Where to use it](#where-to-use-it)
+- [Next steps](#next-steps)
+
+---
+
+## What CLA is
+
+CLA is kernelized linear attention written as a **fully convolutional operator**. The input stays channel-first, `(B, C, *S)`, which covers sequences `(B, C, N)`, images `(B, C, H, W)` and video or volumes `(B, C, T, H, W)`.
+
+```
+Q = φ(Conv_Q(X)),  K = φ(Conv_K(X)),  V = Conv_V(X)        projections are convolutions (1×1 by default)
+A = φ(K)ᵀ [V, 1]          ∈ R^{C_k × (C_v+1)}               sum over all positions: the linear-attention context
+[Y, z] = PWConv(φ(Q); weight = Aᵀ)                           A is the weight of a per-sample 1×1 conv
+out = Conv_out(Y / z)                                        z is the normalizer from Eq. 9
+```
+
+The paper makes three contributions:
+
+1. **No linear layers.** Every projection is an `nn.ConvNd`. A `CLA2d` contains no `nn.Linear` (checked with `named_modules()`), and the tensor never leaves `(B, C, *S)` layout. That means no flatten-and-transpose to tokens and no fixed sequence length. CLA mixes freely with ordinary convs, BatchNorm, strided convs and skip connections, and one module runs at any resolution.
+2. **The dynamic-conv interpretation.** The linear-attention matrix A = φ(K)ᵀV *is* a 1×1 convolution kernel. The kernel is computed from the input, so it differs per sample and per head, and it is applied to φ(Q). Two related ideas, for comparison:
+   - Squeeze-and-Excitation also builds a per-sample operator from a global statistic, but that operator is only a per-channel scale. A is a full C_k×C_v channel-mixing matrix.
+   - CondConv and Dynamic Convolution build per-sample kernels by mixing a learned bank of kernels. In CLA the kernel is the attention context itself, with no kernel bank.
+3. **One formulation for 1D, 2D and 3D.** `CLA1d`, `CLA2d` and `CLA3d` are the same code with `dims=1/2/3`.
+
+**Ones-channel trick.** A channel of ones is appended to V. That last column of A becomes Σⱼ φ(kⱼ), so the same 1×1 conv also outputs the normalizer, with no second pass.
+
+**It is exactly linear attention.** CLA matches attention on flattened tokens to 1e-9 in float64, in 1D, 2D and 3D. When `nn.Linear` weights are copied into the 1×1 convs, CLA equals the token-layout `MultiHeadLinearAttention`. Cost is O(N·C_k·C_v/h) time and O(C_k·C_v/h) extra memory, against O(N²) for softmax attention.
+
+**The one operation that is not a conv** is the reduction that builds A. It is a sum over positions, run as a single `bmm`, the same kind of global reduction as global average pooling.
+
+---
+
+## The two implementations: bmm and 1×1 conv
+
+Applying A to φ(Q) has two interchangeable implementations, chosen with `backend=`. Both build A the same way, with one `bmm` over positions. The tests check that both give identical results.
+
+| `backend=` | How A is applied | Kernels per forward (profiled) | Notes |
+|---|---|---|---|
+| `"einsum"` (default) | `einsum("bhkv,bhkn->bhvn", A, φ(Q))` runs as `torch.bmm` | 3 conv + 2 bmm | Plain batched matmul |
+| `"conv"` | A is reshaped into the weight of a **grouped 1×1 conv** with `groups = B·heads`, then `F.conv{1,2,3}d` | 4 conv + 1 bmm | The literal dynamic-conv form from paper §4.4 |
+
+The 3 convs are the Q, KV and output projections. The `conv` backend adds a fourth, the dynamic conv built from A.
+
+```python
+# A: (B, h, d_k, d_v+1) per-head context;  q: (B, h, d_k, H, W) = φ(Q)
+
+# backend="einsum": one batched matmul
+out = torch.einsum("bhkv,bhkn->bhvn", A, q.flatten(3))                       # -> aten::bmm
+
+# backend="conv": A becomes the weight of a grouped 1×1 conv, one group per (sample, head)
+w = A.reshape(B * h, d_k, d_v + 1).transpose(1, 2).reshape(B * h * (d_v + 1), d_k, 1, 1)
+out = F.conv2d(q.reshape(1, B * h * d_k, H, W), w, groups=B * h)
+```
+
+Note the `transpose`: the conv weight is **Aᵀ**, shaped (out = C_v+1, in = C_k). Using A instead of Aᵀ was a bug in the old `fcvt.py`, and one of the deliberately injected bugs that the tests catch ([Tests](#tests)). The code is in [`Module/functional.py`](Module/functional.py): `apply_context` and `dynamic_pointwise_conv`.
+
+**Speed:** the two backends are within run-to-run noise of each other at every size measured ([Benchmark](#benchmark)). In PyTorch, the grouped conv shows the operator *is* a dynamic conv, but it is not a speedup. Fusing context-building and application into one kernel (§4.4, "custom CUDA kernel") is future work.
+
+---
+
+## What's in `Module/`
+
+| File | Contents |
+|---|---|
+| [`CLA.py`](Module/CLA.py) | `ConvLinearAttention` (`dims=1/2/3`), with `CLA1d`, `CLA2d`, `CLA3d` |
+| [`MHLA.py`](Module/MHLA.py) | `MultiHeadLinearAttention`: multi-head linear attention on tokens `(B, N, C)` with `nn.Linear` projections. Same constructor as timm's `Attention`, so it drops into DiT. `causal=True` for GPT-2, plus `key_padding_mask` |
+| [`MHA.py`](Module/MHA.py) | Softmax baselines: `MultiHeadAttention` (tokens) and `ConvMultiHeadAttention` (channel-first with conv projections, for a like-for-like comparison with CLA) |
+| [`feature_maps.py`](Module/feature_maps.py) | φ choices: `elu` (elu+1, Katharopoulos et al.), `relu` (EfficientViT/SANA), `softmax` (Shen et al.), `focused` (FLatten) |
+| [`functional.py`](Module/functional.py) | Shared math: context, both backends, chunked causal attention, block mixing |
+| [`test_attention.py`](Module/test_attention.py) | `python -m Module.test_attention` (also runs under pytest) |
+| [`benchmark.py`](Module/benchmark.py) | `python -m Module.benchmark --dim 256 --heads 8 --batch 4 --sizes 16 32 64 96` |
+
+Run all commands from the repo root. Scripts in `Segmentation/` or `Diffusion/` need the repo root on `sys.path` (for example `PYTHONPATH=.`) to `import Module`.
+
+```python
+import torch
+from Module import CLA2d, MultiHeadLinearAttention
+
+attn = CLA2d(256, num_heads=8)          # 1×1 conv projections, φ = elu+1
+x = torch.randn(4, 256, 64, 64)         # (B, C, H, W), any resolution
+y = attn(x)                             # (4, 256, 64, 64)
+y = attn(x, context=skip)               # cross-attention: K, V come from another (B, 256, H', W') map
+```
+
+### Options (all off by default)
+
+| Argument | What it does |
+|---|---|
+| `feature_map` | `"elu"`, `"relu"`, `"softmax"`, `"focused"`, or a `FeatureMap` instance |
+| `backend` | `"einsum"` (bmm) or `"conv"` (grouped 1×1 conv), described [above](#the-two-implementations-bmm-and-11-conv) |
+| `qk_dim`, `v_dim` | C_k and C_v, the size of the dynamic kernel. This is my reading of §4.3 "kernel reduction", which is cut off mid-sentence in the draft. Cost scales with `qk_dim·v_dim/num_heads` |
+| `qkv_kernel_size` | Q/K/V projections may be any odd-size conv (Eq. 15). k > 1 adds locality and implicit position information |
+| `kv_stride` | Strided K/V projection. A sums over positions, so K and V need not match Q's resolution. Cuts the cost of building A by `kv_stride^dims` |
+| `local_kernel_size` | Adds a depthwise conv of V to the output, a FLatten-style local branch |
+| `num_blocks` | Block-mixed context (Zhang et al. 2026, arXiv:2601.07832). Each block of the grid has its own context A_b, and each query block uses a learned, locality-initialized mixture of them, so the dynamic kernel varies over space. `num_blocks=1` is exactly global CLA |
+| `causal` | `dims=1` only. Chunked causal linear attention for autoregressive models |
+| `attn_fp32` | Default `True`. Runs the attention math in float32 under autocast |
+
+---
+
+## Benchmark
+
+**Setup:** forward + backward time in ms. C = 256, 8 heads, batch 4. Every layer receives `(B, C, H, W)`, and token layers pay for their flatten/transpose. Apple M4 (16 GB unified memory), MPS backend, PyTorch 2.14.1. The table shows the median of 3 runs at `--iters 10`, with the min–max in parentheses:
+
+```
+python -m Module.benchmark --dim 256 --heads 8 --batch 4 --sizes 16 32 64 96 --iters 10
+```
+
+| Layer | 16² (N=256) | 32² (N=1,024) | 64² (N=4,096) | 96² (N=9,216) |
+|---|---|---|---|---|
+| Softmax MHA, tokens (`MultiHeadAttention`) | 3.5 (3.5–4.5) | 32.0 (31.2–40.2) | 478 (467–489) | OOM |
+| Softmax MHA, conv projections (`ConvMultiHeadAttention`) | 4.0 (3.9–4.3) | 32.6 (31.7–32.8) | 471 (465–514) | OOM |
+| Linear attention, tokens (`MultiHeadLinearAttention`) | 2.4 (2.4–2.5) | 7.5 (7.5–7.6) | 28.0 (27.4–28.2) | 111 (72–114) |
+| **CLA2d, `backend="einsum"` (bmm)** | 2.7 (2.7–2.8) | 7.7 (7.5–7.8) | 28.5 (27.2–30.7) | **58.4 (58.1–59.5)** |
+| **CLA2d, `backend="conv"` (grouped 1×1 conv)** | 2.7 (2.6–2.9) | 8.0 (7.7–8.0) | 27.1 (27.1–28.1) | **59.2 (58.4–61.0)** |
+| CLA2d, `num_blocks=4` (4×4 block mixing) | 4.8 (4.6–4.8) | 11.7 (11.1–11.8) | 33.8 (33.2–35.1) | 72.6 (70.8–74.0) |
+
+What the numbers show:
+
+- **Softmax attention scales quadratically.** Going from 32² to 64² multiplies the tokens by 4 and the time by about 15. At 96², the fp32 score matrix (4·8·9216²·4 bytes) needs 10.1 GiB, and MPS fails with `Invalid buffer size: 10.12 GiB`. This OOM happens because SDPA on MPS materializes the N×N matrix. On CUDA, flash or memory-efficient SDPA would not run out of memory, but its time would still grow quadratically.
+- **Every linear-attention variant scales roughly linearly.** From 64² to 96² the tokens grow 2.25× and CLA's time grows about 2.1× (28 → 58 ms). At 64², CLA is about 17× faster than softmax attention.
+- **The bmm and conv backends perform the same**, within noise at every size.
+- **CLA vs. token-layout linear attention:** they tie up to 64². At 96², CLA took 58–61 ms in all 5 runs (including the 2 extra runs under Raw output), while the token version took 72–211 ms. The likely cause is the token layout's extra layout copies under memory pressure on a 16 GB shared-memory laptop. Don't quote this as a speedup until it reproduces on a GPU.
+- **Block mixing (4×4)** costs about 24% at 96². At 16² it costs about 1.8×, mostly fixed overhead.
+- Peak memory is recorded only on CUDA (`torch.cuda.max_memory_allocated`), so this MPS run has no memory column. **Rerun on the training GPU before quoting any number in the paper.**
+
+<details>
+<summary>Raw output of all 5 runs</summary>
+
+Runs 1–3, `--iters 10` (used for the table above):
+
+```
+device=mps  dim=256  heads=8  batch=4  (forward+backward, ms | peak MiB on CUDA)
+layer                          16x16 (N=256)        32x32 (N=1024)        64x64 (N=4096)        96x96 (N=9216)
+MHA (tokens, SDPA)             4.54               40.22              488.92                        OOM
+ConvMHA (SDPA)                 4.35               32.80              514.33                        OOM
+MHLA (tokens)                  2.38                7.56               27.96               71.87
+CLA2d einsum                   2.70                7.85               28.47               58.40
+CLA2d conv                     2.64                8.04               27.06               58.40
+CLA2d blocks 4x4               4.80               11.67               33.84               72.60
+
+device=mps  dim=256  heads=8  batch=4  (forward+backward, ms | peak MiB on CUDA)
+layer                          16x16 (N=256)        32x32 (N=1024)        64x64 (N=4096)        96x96 (N=9216)
+MHA (tokens, SDPA)             3.54               31.96              477.99                        OOM
+ConvMHA (SDPA)                 3.91               31.66              465.09                        OOM
+MHLA (tokens)                  2.43                7.48               27.35              111.03
+CLA2d einsum                   2.68                7.67               27.21               58.10
+CLA2d conv                     2.92                7.95               27.09               59.25
+CLA2d blocks 4x4               4.60               11.14               33.23               70.77
+
+device=mps  dim=256  heads=8  batch=4  (forward+backward, ms | peak MiB on CUDA)
+layer                          16x16 (N=256)        32x32 (N=1024)        64x64 (N=4096)        96x96 (N=9216)
+MHA (tokens, SDPA)             3.48               31.24              467.31                        OOM
+ConvMHA (SDPA)                 4.04               32.56              471.34                        OOM
+MHLA (tokens)                  2.45                7.46               28.17              114.24
+CLA2d einsum                   2.75                7.50               30.74               59.50
+CLA2d conv                     2.68                7.69               28.12               60.98
+CLA2d blocks 4x4               4.77               11.75               35.13               73.99
+```
+
+Two earlier runs at `--iters 5`, same settings. The first was made before the script labelled out-of-memory errors, so it prints `error` where the later runs print `OOM`; the underlying error was `Invalid buffer size: 10.12 GiB`:
+
+```
+MHA (tokens, SDPA)             3.98               36.40              710.71                      error
+ConvMHA (SDPA)                10.87               42.97              735.00                      error
+MHLA (tokens)                  5.49                9.47               44.20               73.38
+CLA2d einsum                   4.37                9.79               29.57               66.90
+CLA2d conv                     3.25                8.46               31.20               63.28
+CLA2d blocks 4x4               6.42               12.02               39.39               85.39
+
+MHA (tokens, SDPA)             3.72               32.12              524.04                        OOM
+ConvMHA (SDPA)                 4.13               32.86              522.34                        OOM
+MHLA (tokens)                  2.59                7.58               28.52              211.52
+CLA2d einsum                   3.43                8.36               27.49               60.28
+CLA2d conv                     2.78                7.75               26.81               58.78
+CLA2d blocks 4x4               5.36               11.76               35.21               73.28
+```
+
+</details>
+
+---
+
+## Tests
+
+`python -m Module.test_attention` passes all 11 tests. The reference comparisons run in float64 with `attn_fp32=False`, at atol 1e-9.
+
+| Test | What it checks |
+|---|---|
+| `test_cla_matches_quadratic_reference` | CLA equals an explicit N×N kernel-attention matrix. Covers every `dims` (1/2/3) × φ (elu/relu/softmax/focused) × backend (einsum/conv) |
+| `test_cla_equals_token_linear_attention` | With `nn.Linear` weights copied into the 1×1 convs, CLA equals `MultiHeadLinearAttention` on flattened tokens |
+| `test_kernel_reduction_stride_kernel_and_local_branch` | `qk_dim`/`v_dim`, `qkv_kernel_size`, `kv_stride` and the local branch, each against the reference |
+| `test_cross_attention_context` | `context=` with a differently sized key/value map |
+| `test_block_mixing` | Block-mixed context equals kernel attention weighted by `mixing[block(i), block(j)]`, in 1D/2D/3D, with and without `kv_stride`. 1 block equals global CLA |
+| `test_causal` | Sequence length not a multiple of the chunk size. No future leakage. `CLA1d(causal=True)` equals causal MHLA |
+| `test_key_padding_mask` | Padded tokens have no effect on real tokens |
+| `test_conv_mha_equals_token_mha` | Conv-projection softmax MHA equals token MHA. Causal SDPA equals a manual masked softmax |
+| `test_resolution_agnostic` | One module runs at several input sizes |
+| `test_mixed_precision_and_backward` | bf16 autocast on CPU: relative error < 2e-2 against fp32, and finite gradients for every parameter |
+| `test_mps_if_available` | On Apple MPS, both backends match the CPU output |
+
+**The tests catch real bugs.** I injected three bugs, and each made the tests fail:
+- Transposed block-mixing matrix: error 7.8e-2.
+- Inclusive instead of exclusive causal prefix sum: error 6.2e-1.
+- A instead of Aᵀ as the conv weight: error 2.0e1.
+
+**DiT smoke test.** I replaced timm's `Attention` with `MultiHeadLinearAttention` in memory, without editing any file. `DiT_S_2(input_size=32, num_classes=10)` then gave output `(2, 8, 32, 32)` with 32.6M parameters, and backward ran.
+
+---
+
+## Things to know
+
+### Novelty and the closest prior work
+Linear attention on conv feature maps has been done before. The paper's novelty is:
+- **A fully convolutional transformer with no linear layers.**
+- **The dynamic-conv interpretation**, in which the linear-attention matrix becomes the weight of a dynamic 1×1 conv.
+
+Related Work should cite and position against:
+- **Shen et al., Efficient Attention** (arXiv:1812.01243): linear attention on 2D feature maps with 1×1 convs and a softmax feature map.
+- **EfficientViT** (arXiv:2205.14756): ReLU linear attention with conv projections in a dense-prediction backbone.
+- **SANA** (arXiv:2410.10629): ReLU linear attention in a DiT.
+- **FLatten** (arXiv:2308.00442): focused feature map plus a depthwise-conv branch.
+- **Katharopoulos et al.** (arXiv:2006.16236): elu+1 linear attention and its causal/RNN form.
+- **Zhang et al. 2026** (arXiv:2601.07832): block-mixed multi-head linear attention for DiT. That paper is also called "MHLA"; in this repo, MHLA means plain multi-head linear attention.
+
+For the dynamic-conv framing, also cite Squeeze-and-Excitation, CondConv and Dynamic Convolution ([What CLA is](#what-cla-is)).
+
+### Plain linear attention loses quality in DiT
+In Zhang et al., DiT-S/2 FID is 68.4 with softmax, 89.7 with plain linear attention, and 59.8 with block mixing. Expect plain CLA to trail softmax in diffusion. The options that target that gap are `num_blocks`, `feature_map="focused"`, `local_kernel_size` and `qkv_kernel_size > 1`. Ablate them.
+
+### Paper sections the implementation had to interpret
+- **§4.3, Kernel reduction,** is cut off mid-sentence ("the output channel dimension C_{k,q,v}"). I implemented it as `qk_dim`/`v_dim`, which sets the dynamic kernel size, plus `kv_stride`. Check that this matches what you meant.
+- **§4.4, Per-sample kernels,** is `backend="conv"`, a grouped conv with `groups = B·heads`. It runs at the same speed as bmm. The custom CUDA kernel is not written.
+- **Causal mode is not a single conv.** Under a causal mask, A changes at every position, so `causal=True` uses a chunked algorithm: a masked product within each chunk, plus an exclusive prefix sum of the chunk contexts. The GPT-2 experiments should say so. Causal mode needs 1×1 projections, because wider kernels would leak future tokens, and a pointwise φ (not `softmax`).
+
+### Numerics
+- A sums φ(k)vᵀ over **all** N positions, and the normalizer divides by a sum. Both are the usual source of NaNs in fp16/bf16, so `attn_fp32=True` (the default) runs this part in float32 under autocast.
+- φ must be non-negative, so that the normalizer is positive.
+
+### Bugs in the old reference code (`Segmentation/old/`)
+- `Models/fcvt.py` `ConvolutionalAttention2D`:
+  - It is not linear attention: it applies φ to V and has no normalizer.
+  - The grouped-conv weight uses A where it needs Aᵀ.
+  - It ignores the number of heads.
+- `Issac-Code/fct.py` `FC_Attention`:
+  - φ normalizes with a `torch.norm` over the **whole batch**, so a sample's output depends on what else is in the batch.
+  - Its "sum pool" is actually a bilinear interpolation, which samples a few pixels instead of summing.
+  - `LayerNorm((C, H, W))` locks the model to one resolution.
+- `Segmentation/models/attention.py`: `LinearAttention` has an invalid einsum string, and `MultiHeadAttention` uses `np` without importing it.
+
+---
+
+## Where to use it
+
+| Task | Layer | How |
+|---|---|---|
+| **Segmentation (U-Net)** | `CLA2d` | At the bottleneck and decoder stages, where softmax attention is too expensive at full resolution. `attn(x, context=skip)` cross-attends to the encoder skip connections. `kv_stride=2` makes the high-resolution stages cheaper |
+| **DiT (diffusion)** | `MultiHeadLinearAttention` or `CLA2d` | **Drop-in:** in `Diffusion/DiT/models.py`, use `from Module import MultiHeadLinearAttention as Attention`, which has the same constructor as timm's. This is the linear-attention baseline and already runs forward and backward in DiT-S/2. **Fully convolutional DiT:** `PatchEmbed(..., flatten=False)` returns `(B, C, H/p, W/p)` and never flattens, then use `CLA2d` with `num_blocks=4` and a local branch |
+| **Classification** | `CLA2d` | In a hierarchical backbone with `kv_stride` at the early stages. End with global pooling and a 1×1-conv classifier instead of a class token, so there are still no linear layers |
+| **Language (GPT-2)** | `CLA1d(causal=True)` or `MultiHeadLinearAttention(causal=True)` | Chunked causal linear attention. `chunk_size` trades parallelism against memory |
+| **Video / 3D** | `CLA3d` | Token counts multiply here (T·H·W), so linear cost matters most |
+
+---
+
+## Next steps
+
+1. **Wire CLA into the existing code.** `Segmentation/` and `Diffusion/` don't import `Module` yet.
+   - U-Net: `CLA2d` at the bottleneck and decoder, compared against `ConvMultiHeadAttention` at the same resolutions.
+   - DiT: first the drop-in `MultiHeadLinearAttention` swap, to get the linear-attention baseline FID.
+2. **Build a fully convolutional DiT.**
+   - Use `PatchEmbed(flatten=False)`, `CLA2d`, an MLP of 1×1 convs and a conv final layer.
+   - adaLN modulation acts on the conditioning vector, so it can be a 1×1 conv on a 1×1 map if the "no linear layers" claim must hold literally.
+   - Compare FID for softmax, MHLA, CLA, CLA with blocks and CLA with a local branch.
+3. **Classification backbone.** Build a hierarchical CLA2d network and compare it with a ViT or ConvNeXt of matched size.
+4. **GPT-2** with `CLA1d(causal=True)`.
+5. **Ablations:**
+   - feature map (`elu`/`relu`/`softmax`/`focused`)
+   - kernel reduction (`qk_dim`/`v_dim`)
+   - `kv_stride`
+   - `num_blocks`
+   - local branch
+   - `qkv_kernel_size`
+   - backend, to show they are equivalent
+6. **Benchmark on the training GPU.**
+   - Report time and peak memory, at sizes up to 128² and above, and for `CLA3d`.
+   - On CUDA, softmax SDPA uses flash attention, so it won't OOM. Compare CLA against it fairly.
+   - Re-check the CLA-vs-token gap seen at 96².
+7. **Fused kernel (§4.4).** Write a Triton or CUDA kernel that builds A and applies it in one pass, only if profiling on GPU shows the two-step version is a bottleneck.
+8. **Finish the paper.** Complete the §4.3 text, then the Introduction, Related Work (list [above](#novelty-and-the-closest-prior-work)), Experiments and Discussion.
+
+---
+
+## Notes
+
+```python
+# Flattening for DiT happens in timm's PatchEmbed internally
+from timm.models.vision_transformer import PatchEmbed
+```
+
+`PatchEmbed(img_size, patch_size, in_chans, embed_dim, flatten=False)` skips that flatten and returns `(B, embed_dim, H/p, W/p)`, which `CLA2d` consumes directly.
+
+### DiT experiments with interchangeable attention (`Diffusion/DiT/`)
+
+`train.py`, `sample.py` and `sample_ddp.py` take `--attention` and the options below. Everything is defined in one place, [`model_config.py`](Diffusion/DiT/model_config.py).
+
+| `--attention` | Layer | Models |
+|---|---|---|
+| `mha` | Softmax attention: timm's `Attention` in DiT, `ConvMultiHeadAttention` in FCDiT | DiT, FCDiT |
+| `mhla` | `MultiHeadLinearAttention` | DiT |
+| `cla` | `CLA2d` (in DiT it runs on the token grid viewed as a map) | DiT, FCDiT |
+| `kvt` | `MultiHeadKvtAttention` (top-k softmax) | DiT |
+| `convnn` | `MultiHeadConvNNAttention` | DiT |
+| `convnn-sampled` | `MultiHeadConvNNAttention_Sampled` | DiT |
+| `convnn-fast` | `FastMultiHeadConvNNAttention` (Triton kernels; needs triton and a CUDA GPU) | DiT |
+
+| Option | Applies to | Default |
+|---|---|---|
+| `--attn-feature-map` | mhla, cla | `elu` |
+| `--attn-backend` | cla | `einsum` (bmm); or `conv` (grouped 1×1 conv) |
+| `--attn-num-blocks` | cla | `0` (global context) |
+| `--attn-local-kernel` | cla | `0` (no local branch) |
+| `--attn-qkv-kernel` | cla | `1` |
+| `--attn-topk` | kvt | `100` |
+| `--attn-convnn-k` | convnn* | `9` |
+| `--attn-convnn-type` | convnn* | `depthwise` (also `standard`, `depthwise-separable`) |
+| `--attn-num-samples`, `--attn-sampling`, `--attn-sample-padding` | convnn-sampled | `32`, `random`, `0` |
+
+- **Default attention:** `mha` for `DiT-*` models, `cla` for `FCDiT-*` models.
+- **Checkpoints carry their attention.** `train.py` saves the settings in the checkpoint's `args`, and `sample.py` / `sample_ddp.py` read them back, so sampling needs no attention flags. Checkpoints made before these options existed load as `mha`, the original DiT.
+- **Invalid combinations are errors.** An option given with an attention it doesn't apply to is rejected, and so are token-based attentions in FCDiT.
+- **[`models_fcdit.py`](Diffusion/DiT/models_fcdit.py) (FCDiT) is the fully convolutional DiT.** It never flattens to tokens and contains no `nn.Linear`:
+  - `PatchEmbed(flatten=False)`, then a channel LayerNorm, CLA2d, a 1×1-conv MLP, 1×1-conv adaLN, and a 1×1 conv + `pixel_shuffle` output.
+  - Same initialization as DiT, and its sin-cos positional embedding matches DiT's exactly.
+  - Configs `FCDiT-S/2` to `FCDiT-XL/4`.
+- **`sample_ddp.py` fixes:**
+  - Added the `--weights {ema,model}` flag.
+  - The null class for guidance is now `--num-classes` (it was hard-coded to 1000, ImageNet's).
+- **[`dit_attention_script.sh`](Diffusion/DiT/dit_attention_script.sh)** runs each configuration through:
+  - training;
+  - a 5×2 sample grid;
+  - 10K samples scored with FID, sFID, IS, Precision and Recall, the same way as `dit_eval_script1.sh`;
+  - a summary table at the end.
+
+  It skips runs that are already trained or evaluated. Default configurations:
+  - DiT-B/4 with `mha`, `mhla`, `kvt` (top-16), `convnn` and `convnn-sampled`;
+  - FCDiT-B/4 with `cla`, with `cla` plus 2×2 blocks and a local branch, and with `mha`.
+
+  DiT-B/4 has 8×8 = 64 tokens, so top-k values must stay below 64. KVT with `topk` ≥ 64 is plain softmax attention.
+- **Budget:** about 20 h per configuration at 1400 epochs on an A100, plus 1–2 h of evaluation.
+- **Paths:** the script expects the repo at `~/Convolutional-Linear-Attention`. If the DiT folder lives elsewhere, set `CLA_REPO` to the repo path so `Module/` can be imported.
+- **Tested on a Mac, not on a GPU:**
+  - Every model/attention pair ran forward, with guidance, and backward, at 64 and 256 tokens.
+  - `sample.py` ran end to end on a fake checkpoint.
+  - `train.py` and `sample_ddp.py` need CUDA and NCCL, so they were only checked for argument parsing.
+
+### Segmentation (`Segmentation/`)
+
+| File | Contents |
+|---|---|
+| [`models/`](Segmentation/models/) | U-Net, FCN-8s, SegNet, PSPNet, DeepLabV3+, SegFormer-B0/B1/B2 |
+| [`datasets.py`](Segmentation/datasets.py) | CUB-200-2011, Oxford-IIIT Pet, Pascal VOC 2012 (`--download`) |
+| [`train.py`](Segmentation/train.py) | Training; keeps the best checkpoint by validation mIoU |
+| [`evaluate.py`](Segmentation/evaluate.py) | Test-split metrics and visualizations |
+| [`metrics.py`](Segmentation/metrics.py) | Confusion-matrix metrics and the shared evaluation loop |
+| [`seg_script_1.sh`](Segmentation/seg_script_1.sh) | Trains and evaluates every configuration on CUB and Pets, then prints a summary table |
+
+**Models**
+- **Backbones:** FCN-8s, PSPNet and DeepLabV3+ use ResNet-50/101; SegNet uses VGG16-BN. All start from ImageNet weights unless `--no-pretrained-backbone`. U-Net and SegFormer train from scratch.
+- **Where attention goes:** `--attention none|mha|cla|mhla|kvt|convnn|convnn-sampled|convnn-fast` adds a pre-norm transformer block to each CNN at its lowest-resolution features:
+
+  | Model | Insertion point |
+  |---|---|
+  | U-Net | bottleneck, plus `--attn-levels` decoder stages |
+  | FCN-8s | head |
+  | SegNet | bottleneck |
+  | PSPNet | after the pyramid pooling module |
+  | DeepLabV3+ | after ASPP |
+
+  The block is attention followed by a 1×1 → 3×3 depthwise → 1×1 feed-forward.
+- **SegFormer** is written channel-first, so with `cla` it is a fully convolutional transformer. Its `mha` is SegFormer's own reduced attention: K/V are shrunk by each stage's ratio, which also adds parameters (15.1M vs 11.8M for B1). Compare attention types within one architecture.
+- **Attention options:** the same as DiT, plus `--attn-head-dim`, `--attn-depth`, `--attn-levels` and `--attn-kv-stride`.
+
+**Datasets**
+- **CUB:** bird vs. background. A pixel is "bird" when at least 3 of the 5 annotators marked it.
+- **Pets:** pet vs. background. The trimap's border band is ignored (label 255).
+- **VOC:** 21 classes, with object borders ignored.
+
+**Training and evaluation**
+- **Checkpoint selection:** the best checkpoint is chosen on a held-out 10% of the training split. The test split (VOC: val) is used only by `evaluate.py`.
+- **Augmentation:** random resized crop, flip and color jitter.
+- **Evaluation:** the image is resized to `--image-size`. The logits are resized back to each mask's original resolution before scoring.
+- **Optimization:** AdamW, warmup then polynomial decay, cross-entropy with optional Dice loss, bf16 autocast on CUDA. Pretrained backbones train at 0.1× the learning rate.
+- **Reported:** mIoU, foreground IoU and Dice (2-class datasets), pixel accuracy, per-class IoU, parameter count, ms per image.
+
+**Tested on a Mac:**
+- All model/attention pairs ran forward and backward.
+- `train.py`, `evaluate.py` and the script ran end to end on tiny fake copies of all three datasets.
+- Image/mask alignment under augmentation was checked.
+
+**Fixed from the old code:** the old CUB loader never applied augmentation during training (`should_augment=False`).
+
+### KVT and ConvNN attentions (`Module/`)
+
+- **[`Module/factory.py`](Module/factory.py)** builds every token-layout attention (`mhla`, `kvt`, `convnn`, `convnn-sampled`, `convnn-fast`) with its options. DiT and segmentation both use it.
+- **`FastMultiHeadConvNNAttention`** is imported only on first use, so `import Module` works without Triton.
+- **Changes made to `KvtAttention.py`, `ConvNN.py` and `FastConvNN.py`** so they work at the token counts DiT and the segmentation models produce. Wherever the old code worked, results are unchanged.
+  - KVT caps `topk` at the number of tokens. Before, it crashed when there were fewer tokens than `topk`.
+  - The ConvNN layers use the input's sequence length instead of the `seq_length` given at construction. `seq_length` is still accepted.
+  - Sampled ConvNN works when a feature map has fewer tokens than `num_samples`.
+- **Known issues, not changed:**
+  - **Crash:** sampled ConvNN with `depthwise-separable` crashes (`self.conv.weight` on a `Sequential`).
+  - **Init difference:** sampled ConvNN sets the *standard* conv's weights to ones as well; the regular ConvNN does this only for depthwise.
+  - **Non-deterministic evaluation:** random key sampling stays on at evaluation, so `convnn-sampled` samples and metrics vary between runs.
+  - **Init difference:** the Triton version initializes its standard conv with `torch.rand`; the regular version uses Conv1d's default.
+- **Tests** (`python -m Module.test_attention`: 14 pass, 1 skipped without a GPU):
+  - KVT and depthwise ConvNN equal softmax attention when every key is kept.
+  - Depthwise ConvNN with its initial ones kernel equals KVT with `topk = K`.
+  - Sampled ConvNN runs at any length.
+  - Triton ConvNN matches regular ConvNN in outputs and gradients. This test is skipped without Triton and a GPU: **run it on the GPU before using `convnn-fast`.**
+- **Benchmark** (fwd+bwd ms, same setup as [Benchmark](#benchmark), one run at `--iters 5`). KVT and ConvNN build the full N×N score matrix, so they scale like softmax attention:
+
+  | Layer | 16² | 32² | 64² |
+  |---|---|---|---|
+  | KVT top-100 | 6.8 | 74.9 | 1195 |
+  | ConvNN k=9 | 15.9 | 89.9 | 960 |
+  | ConvNN sampled (32 keys) | 17.0 | 66.4 | 271 |
+  | CLA2d (same run) | 3.0 | 7.5 | 28.4 |
