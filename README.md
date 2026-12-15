@@ -118,6 +118,16 @@ y = attn(x, context=skip)               # cross-attention: K, V come from anothe
 python -m Module.benchmark --dim 256 --heads 8 --batch 4 --sizes 16 32 64 96 --iters 10
 ```
 
+**On a GPU node (A100 and its CPUs):** run `bash Module/run_benchmarks.sh`. It runs seven passes: GPU fp32 (TF32 off), TF32, bf16, bf16 inference, bf16 at batch 16, then CPU fp32 training and inference on all cores. Each cell is the median of 3 runs. The output is a JSON and a Markdown table per pass, combined in `Module/benchmark_results/<host>_<time>/all.md`. Use an idle GPU: the script stops if another process is using it. `benchmark.py` now also takes:
+
+- `--repeats`: number of timing runs; the table shows the median (min–max).
+- `--amp bf16|fp16`: autocast precision.
+- `--tf32`: sets TF32 for both matmuls and cuDNN convolutions. PyTorch's defaults differ (conv on, matmul off), which would give CLA's conv backend an unfair edge over bmm.
+- `--threads`: CPU threads.
+- `--forward-only`: time inference only.
+- `--layers`: run only the named layers.
+- `--out`: save JSON and Markdown.
+
 | Layer | 16² (N=256) | 32² (N=1,024) | 64² (N=4,096) | 96² (N=9,216) |
 |---|---|---|---|---|
 | Softmax MHA, tokens (`MultiHeadAttention`) | 3.5 (3.5–4.5) | 32.0 (31.2–40.2) | 478 (467–489) | OOM |
