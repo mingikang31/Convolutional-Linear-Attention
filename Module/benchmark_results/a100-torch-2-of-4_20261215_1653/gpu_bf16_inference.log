@@ -1,0 +1,16 @@
+host=a100-torch-2-of-4 device=cuda torch=2.15.0+cu132 cpu=AMD EPYC-Milan Processor cpu_count=32 torch_threads=32 amp=bf16 tf32=False forward_only=True gpu=NVIDIA A100-SXM4-40GB gpu_memory_gib=39.5 cuda=13.2 cudnn=92600
+dim=256  heads=8  batch=4  iters=10x3  (forward, median ms | peak MiB on CUDA)
+layer                          16x16 (N=256)        32x32 (N=1024)        64x64 (N=4096)        96x96 (N=9216)     128x128 (N=16384)
+MHA (tokens, SDPA)             0.56 |    12         0.37 |    21         0.74 |    58         4.63 |   128        11.71 |   226
+ConvMHA (SDPA)                 0.64 |    29         1.64 |   315        31.70 |  4713       159.87 | 23563                 OOM  
+MHLA (tokens)                  0.73 |    15         0.71 |    33         2.00 |   106         3.51 |   226         8.47 |   395
+CLA2d einsum                   0.71 |    16         0.88 |    35         1.33 |   122         4.10 |   274         7.57 |   485
+CLA2d conv                     0.94 |    16         0.90 |    35         1.43 |   122         2.80 |   275         8.53 |   485
+CLA2d blocks 4x4               1.13 |    26         1.25 |    58         1.07 |   191         3.31 |   427         5.23 |   749
+KVT top-100 (tokens)           0.60 |    39         2.69 |   484        44.98 |  7309                 OOM                    skip
+ConvNN k=9 (tokens)            0.75 |    27         2.60 |   152        19.16 |  2089        89.74 | 10459       264.97 | 32929
+ConvNN sampled 32              1.03 |    34         1.03 |   134         3.71 |   532         8.28 |  1196        14.62 |  2125
+/home/exouser/dit-venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+ConvNN fast k=9                0.78 |    18         1.43 |   139        16.60 |  2089        85.97 | 10459       260.74 | 32929
+Saved /home/exouser/Convolutional-Linear-Attention/Module/benchmark_results/a100-torch-2-of-4_20261215_1653/gpu_bf16_inference.json and /home/exouser/Convolutional-Linear-Attention/Module/benchmark_results/a100-torch-2-of-4_20261215_1653/gpu_bf16_inference.md
