@@ -22,6 +22,7 @@ Two ways a CNN gets attention (AttentionConfig.mode):
 from dataclasses import dataclass
 
 import torch.nn as nn
+import torch.utils.checkpoint
 import torch.nn.functional as F
 from timm.layers import DropPath
 
@@ -132,8 +133,14 @@ class TransformerBlock2d(nn.Module):
         self.norm2 = LayerNorm2d(dim, eps=1e-6)
         self.mlp = {"mix": MixFFN, "pointwise": PointwiseFFN}[ffn](dim, mlp_ratio)
         self.drop_path = DropPath(drop_path) if drop_path > 0 else nn.Identity()
+        self.grad_checkpoint = False    # train.py --grad-checkpoint: recompute activations in backward
 
     def forward(self, x):
+        if self.grad_checkpoint and self.training and torch.is_grad_enabled():
+            return torch.utils.checkpoint.checkpoint(self._forward, x, use_reentrant=False)
+        return self._forward(x)
+
+    def _forward(self, x):
         if self.attn is not None:
             x = x + self.drop_path(self.attn(self.norm1(x)))
         return x + self.drop_path(self.mlp(self.norm2(x)))

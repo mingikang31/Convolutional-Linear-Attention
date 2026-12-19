@@ -100,6 +100,12 @@ def main(args):
     val_loader = DataLoader(val_ds, batch_size=1, shuffle=False, num_workers=args.num_workers)
 
     model = build_model(args, n_classes).to(device)
+    if args.grad_checkpoint:
+        from models.blocks import TransformerBlock2d
+        blocks = [m for m in model.modules() if isinstance(m, TransformerBlock2d)]
+        for m in blocks:
+            m.grad_checkpoint = True
+        logger.info(f"Gradient checkpointing on {len(blocks)} transformer blocks")
     n_params = sum(p.numel() for p in model.parameters())
     logger.info(f"Model: {args.model}, attention: {describe(args)}, parameters: {n_params:,}")
 
@@ -192,6 +198,9 @@ if __name__ == "__main__":
     g.add_argument("--dice-weight", type=float, default=0.0, help="add this times the Dice loss to cross-entropy")
     g.add_argument("--grad-clip", type=float, default=1.0, help="max gradient norm (0 = off)")
     g.add_argument("--amp", choices=["none", "bf16", "fp16"], default="bf16" if torch.cuda.is_available() else "none")
+    g.add_argument("--grad-checkpoint", action="store_true",
+                   help="recompute transformer-block activations in backward: much less memory, ~30%% slower "
+                        "(for runs that run out of memory otherwise, e.g. CLA stages at 512 px)")
     g = parser.add_argument_group("run")
     g.add_argument("--results-dir", default="results")
     g.add_argument("--eval-every", type=int, default=5)
