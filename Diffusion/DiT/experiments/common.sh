@@ -40,8 +40,8 @@ SAMPLING_STEPS=${SAMPLING_STEPS:-250}
 NUM_SAMPLES=${NUM_SAMPLES:-10000}   # the Imagenette train reference has 9,469 images
 CFG_SCALE=${CFG_SCALE:-1.5}
 PER_PROC_BATCH=${PER_PROC_BATCH:-64}
-REF_NPZ=${REF_NPZ:-$HOME/DiT/eval/ref_imagenette_train_256.npz}
-EVAL_OUT=${EVAL_OUT:-$HOME/DiT/eval/dit_eval_1}
+REF_NPZ=${REF_NPZ:-$DIT_DIR/eval/ref_imagenette_train_256.npz}   # inside the repo (Diffusion/DiT/eval/, git-ignored)
+EVAL_OUT=${EVAL_OUT:-$DIT_DIR/eval/dit_eval_1}
 KEEP_NPZ=${KEEP_NPZ:-0}
 
 # Without this, DiT-B/2 at batch 128 crashes with CUDA out-of-memory after ~40 steps: memory gets fragmented

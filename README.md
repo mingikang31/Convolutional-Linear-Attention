@@ -384,7 +384,7 @@ from timm.models.vision_transformer import PatchEmbed
   - **Run:** `bash ~/Convolutional-Linear-Attention/Diffusion/DiT/experiments/03_dit_b2_cla.sh > ~/dit_03.log 2>&1 &` inside tmux.
   - **Settings:** paths and settings are in `experiments/common.sh`. Any of them can be overridden from the environment, e.g. `EPOCHS=1000 BATCH=64`.
   - **Disk:** only `final_save.pt` is kept (`CKPT_EVERY=0`), and the 10K-sample `.npz` is deleted after scoring (`KEEP_NPZ=1` keeps it).
-  - **Shared table:** metrics go to `~/DiT/eval/dit_eval_1/`, next to the `dit_script_3.sh` and `dit_eval_script1.sh` results, so `experiments/summarize.py` puts them all in one table. The table adds parameters, final loss, steps/s and training hours from each run's log.
+  - **Shared table:** metrics go to `Diffusion/DiT/eval/dit_eval_1/` inside the repo (git-ignored), next to the `dit_script_3.sh` and `dit_eval_script1.sh` results, so `experiments/summarize.py` puts them all in one table. The table adds parameters, final loss, steps/s and training hours from each run's log.
   - **Restarts:** rerunning a script skips finished training and existing metrics.
   - **Batch 64:** MHLA at batch 128 ran out of memory on an A100 40GB (softmax already peaks at ~35.6 GB), so every script trains at batch 64. `01_dit_b2_mha.sh` is therefore the baseline to compare against, not `dit_script_3.sh`, which used batch 128.
   - **Not used by the scripts:** `train.py --micro-batch-size N` is available but off by default. It splits each batch into micro-batches of N (VAE encoding included) and accumulates their gradients. The updates stay the same as the full batch (gradients agreed to ~1e-7 in a CPU check) and use less memory, but steps are slower.
@@ -576,11 +576,13 @@ bash ~/Convolutional-Linear-Attention/3D-problems/experiments/run_all.sh 2>&1 | 
   | CLA2d (same run) | 3.0 | 7.5 | 28.4 |
 
 
-## THINGS TO CHANGE IN REPO
 
-**Important changes for saving model output, saves in different path**
-RESULTS_DIR=./results_imagenette_${MODEL_TAG}_${EPOCHS}_epoch_${IMAGE_SIZE}_size_${BATCH}_batch_size
-REF_NPZ=${REF_NPZ:-/home/exouser/DiT/eval/ref_imagenette_train_256.npz}   # reused from dit_eval_script1.sh
+####
 
-these paths need to be /home/exouser/Convolutional-Linear-Attention/Diffusion/DiT/eval/...
-- instead of /home/exouser/DiT/eval/...
+cd ~/Convolutional-Linear-Attention/Segmentation
+DATASETS=pets bash experiments/02_conv_replace.sh 2>&1 | tee ~/seg_02_pets_lv5.log
+
+cd ~/Convolutional-Linear-Attention/Segmentation
+bash experiments/06_resolution.sh 2>&1 | tee ~/seg_06_lv5.log
+
+~/dit-venv/bin/python aggregate_results.py --roots eval/experiments --out eval/experiments/report

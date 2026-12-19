@@ -92,8 +92,8 @@ echo "Sample grids are in $EXP_DIR/images/"
 EVAL_PY=/home/exouser/dit-eval-venv/bin/python
 NUM_SAMPLES=10000
 CFG_SCALE=1.5
-REF_NPZ=/home/exouser/DiT/eval/ref_imagenette_train_256.npz
-EVAL_OUT=/home/exouser/DiT/eval/dit_eval_1
+REF_NPZ=/home/exouser/Convolutional-Linear-Attention/Diffusion/DiT/eval/ref_imagenette_train_256.npz
+EVAL_OUT=/home/exouser/Convolutional-Linear-Attention/Diffusion/DiT/eval/dit_eval_1
 RUN_DIR=$EVAL_OUT/B2_${EPOCHS}ep_ema_cfg${CFG_SCALE}
 
 if [ ! -f "$REF_NPZ" ]; then

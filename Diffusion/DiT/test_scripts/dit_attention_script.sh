@@ -47,7 +47,7 @@ WEIGHTS="ema"           # "ema", "model" or "ema model"
 SAMPLING_STEPS=250
 PER_GPU_BATCH=64
 SEED=0
-REF_NPZ=${REF_NPZ:-/home/exouser/DiT/eval/ref_imagenette_train_256.npz}   # reused from dit_eval_script1.sh
+REF_NPZ=${REF_NPZ:-$DIT_DIR/eval/ref_imagenette_train_256.npz}   # reused from dit_eval_script1.sh
 OUT_DIR=$DIT_DIR/eval/dit_attention
 
 # name | model | attention flags (see model_config.py)

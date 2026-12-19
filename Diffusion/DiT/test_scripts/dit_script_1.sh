@@ -1,8 +1,10 @@
 # Need to CD into DiT Repo folder
+cd /home/exouser/Convolutional-Linear-Attention/Diffusion/DiT
+RESULTS_DIR=./results_imagenette_300_epoch_256_size_256_batch_size
 
 torchrun --nnodes=1 --nproc_per_node=1 --standalone train.py \
   --data-path /home/exouser/imagenette2/train \
-  --results-dir ./results_imagenette_300_epoch_256_size_256_batch_size \
+  --results-dir $RESULTS_DIR \
   --model DiT-B/4 \
   --image-size 256 \
   --num-classes 10 \
@@ -24,5 +26,5 @@ python sample.py \
   --num-sampling-steps 250 \
   --weights model \
   --seed 0 \
-  --ckpt /home/exouser/DiT/results_imagenette_300_epoch_256_size_128_batch_size/000-DiT-B-4/checkpoints/final_save.pt \
-  --save_dir /home/exouser/DiT/results_imagenette_300_epoch_256_size_128_batch_size/000-DiT-B-4/images
+  --ckpt $RESULTS_DIR/000-DiT-B-4/checkpoints/final_save.pt \
+  --save_dir $RESULTS_DIR/000-DiT-B-4/images
