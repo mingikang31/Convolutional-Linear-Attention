@@ -1,0 +1,8 @@
+{
+  "name": "03_dit_b2_cla",
+  "model": "DiT-B/2",
+  "attention": "--attention cla",
+  "epochs": 3000,
+  "batch": 64,
+  "exp_dir": "/home/exouser/Convolutional-Linear-Attention/Diffusion/DiT/results_experiments/03_dit_b2_cla_3000ep_256px_64bs/000-DiT-B-2"
+}

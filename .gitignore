@@ -8,13 +8,13 @@ __pycache__/
 .DS_Store
 */DS_Store
 # training outputs (checkpoints are ~GBs)
-Diffusion/DiT/results*/
-Diffusion/DiT/eval/
-Segmentation/results/
-Segmentation/eval/
-Segmentation/data/
-3D-problems/results/
-3D-problems/data/
+# Diffusion/DiT/results*/
+# Diffusion/DiT/eval/
+# Segmentation/results/
+# Segmentation/eval/
+# Segmentation/data/
+# 3D-problems/results/
+# 3D-problems/data/
 *.pt
 *.npz
 

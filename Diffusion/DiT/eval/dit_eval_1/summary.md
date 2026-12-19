@@ -1,0 +1,7 @@
+| run | model | attention | FID | sFID | IS | Prec | Recall | params (M) | loss | steps/s | train h |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 01_dit_b2_mha_3000ep_ema_cfg1.5 | DiT-B/2 | mha | 36.27 | 50.32 | 13.30 | 0.402 | 0.289 | 129.8 | 0.1247 | 2.04 | 59.88 |
+| 02_dit_b2_mhla_3000ep_ema_cfg1.5 | DiT-B/2 | mhla feature_map=elu | 91.85 | 67.31 | 13.62 | 0.169 | 0.217 | 129.8 | 0.1254 | 2.00 | 60.95 |
+| 03_dit_b2_cla_3000ep_ema_cfg1.5 | DiT-B/2 | cla feature_map=elu backend=einsum num_blocks=None local_kernel_size=0 qkv_kernel_size=1 | 97.50 | 69.14 | 13.49 | 0.157 | 0.234 | 129.8 | 0.1251 | 1.95 | 62.63 |
+| 04_fcdit_b2_cla_3000ep_ema_cfg1.5 | FCDiT-B/2 | cla feature_map=elu backend=einsum num_blocks=None local_kernel_size=0 qkv_kernel_size=1 | 97.21 | 70.18 | 13.46 | 0.157 | 0.216 | 129.8 | 0.1241 | 1.94 | 62.91 |
+| 05_fcdit_b2_mha_3000ep_ema_cfg1.5 | FCDiT-B/2 | mha | 36.04 | 50.71 | 13.57 | 0.408 | 0.298 | 129.8 | 0.1250 | 1.98 | 61.53 |

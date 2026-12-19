@@ -1,0 +1,11 @@
+{
+  "inception_score": 13.574176788330078,
+  "fid": 36.038631372842474,
+  "sfid": 50.714409067032875,
+  "precision": 0.4078,
+  "recall": 0.2984475657408385,
+  "num_ref_images": 9469,
+  "num_sample_images": 10000,
+  "ref_batch": "/home/exouser/DiT/eval/ref_imagenette_train_256.npz",
+  "sample_batch": "/home/exouser/DiT/eval/dit_eval_1/05_fcdit_b2_mha_3000ep_ema_cfg1.5/FCDiT-B-2-final_save-size-256-vae-ema-cfg-1.5-seed-0.npz"
+}

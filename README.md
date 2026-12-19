@@ -4,6 +4,7 @@ Code for *Fully Convolutional Transformers with Convolutional Linear Attention*
 ([draft PDF](Fully_Convolutional_Transformers_with_Convolutional_Linear_Attention.pdf)).
 The attention layers live in [`Module/`](Module/). Each one is tested against an explicit N×N attention reference.
 
+- [TODO: redo timings after the `ConvMultiHeadAttention` fix](#todo-redo-timings-after-the-convmultiheadattention-fix-2026-12-19)
 - [What CLA is](#what-cla-is)
 - [The two implementations: bmm and 1×1 conv](#the-two-implementations-bmm-and-11-conv)
 - [What's in `Module/`](#whats-in-module)
@@ -12,6 +13,34 @@ The attention layers live in [`Module/`](Module/). Each one is tested against an
 - [Things to know](#things-to-know)
 - [Where to use it](#where-to-use-it)
 - [Next steps](#next-steps)
+
+---
+
+## TODO: redo timings after the `ConvMultiHeadAttention` fix (2026-12-19)
+
+Until 2026-12-19, `ConvMultiHeadAttention` passed PyTorch's SDPA a non-contiguous view, so it fell back to the unfused math kernel and built the full N×N matrix: 16× slower and 60× more memory than fused SDPA at 64² on the A100 ([Benchmark](#benchmark)). `_tokens` in [`Module/MHA.py`](Module/MHA.py) now returns a contiguous tensor. The math is the same, so **mIoU, FID and samples from earlier runs are still valid**; only their **speed and memory** overstate softmax attention's cost.
+
+**Affected:** every Segmentation `--attention mha` config (U-Net, DeepLabV3+, PSPNet and SegFormer, in 01, 02, 03, 04 and 06) and FCDiT-B/2 MHA (`Diffusion/DiT/experiments/05_fcdit_b2_mha.sh`). **Not affected:** DiT-B/2 MHA (`01`, timm's token attention), every CLA / MHLA / KVT / ConvNN run, and `3D-problems/` (token-layout `MultiHeadAttention`).
+
+- [ ] **Sync and test on the server.** Copy `Module/MHA.py`, then run `~/dit-venv/bin/python -m Module.test_attention`. Python loads the module when a run starts, so jobs that are already running keep the old version.
+- [ ] **Rerun the GPU benchmark** and update the ConvMHA rows in [Benchmark](#benchmark). ConvMHA should now match token MHA (SDPA), about 3.5 ms and 139 MiB at 64² in bf16. The CPU passes were affected too (2,014 ms vs. 245 for token SDPA at 64²).
+  ```bash
+  cd ~/Convolutional-Linear-Attention
+  PASSES="gpu_fp32 gpu_tf32 gpu_bf16 gpu_bf16_inference gpu_bf16_batch16 gpu_bf16_dims gpu_fp32_dims cpu_fp32 cpu_fp32_inference cpu_fp32_dims" \
+    bash Module/run_benchmarks.sh
+  ```
+- [ ] **Re-evaluate the Segmentation `mha` runs** to re-measure ms/image with the fixed layer. Move their old evaluations aside; the scripts then skip the already-trained runs and only evaluate the missing ones. (`*mha*` does not match `mhla`.)
+  ```bash
+  cd ~/Convolutional-Linear-Attention/Segmentation
+  for d in eval/experiments/*/*mha*/; do
+    mkdir -p "eval/pre_convmha_fix/$d" && mv "$d"metrics.json "eval/pre_convmha_fix/$d"
+  done
+  bash experiments/run_all.sh 2>&1 | tee ~/seg_mha_reeval.log
+  ~/dit-venv/bin/python aggregate_results.py --roots eval/experiments --out eval/experiments/report
+  ```
+- [ ] **Segmentation training time and peak memory** (`history.json`, the training log) of the `mha` runs are still from the old layer. Don't quote them, or retrain those configs (move their `results/experiments/<dataset>/<name>/` folders aside first) if the paper compares training cost. The 512 px `mha` runs in `06_resolution.sh` are where the difference is largest.
+- [ ] **FCDiT-B/2 MHA (`05`)**: its FID and samples stand, but its training speed, memory and sampling time are from the old layer. Re-measure them before comparing FCDiT-MHA's cost with DiT-B/2 or FCDiT-CLA.
+- [ ] **Paper (`cla_sections.tex`)**: Table 1 has no ConvMHA row, so it's unaffected. Fill the `ms/img` column of the segmentation table only from the re-evaluated runs, and delete the `% NOTE` above the segmentation results once that's done.
 
 ---
 
@@ -66,7 +95,7 @@ out = F.conv2d(q.reshape(1, B * h * d_k, H, W), w, groups=B * h)
 
 Note the `transpose`: the conv weight is **Aᵀ**, shaped (out = C_v+1, in = C_k). Using A instead of Aᵀ was a bug in the old `fcvt.py`, and one of the deliberately injected bugs that the tests catch ([Tests](#tests)). The code is in [`Module/functional.py`](Module/functional.py): `apply_context` and `dynamic_pointwise_conv`.
 
-**Speed:** the two backends are within run-to-run noise of each other at every size measured ([Benchmark](#benchmark)). In PyTorch, the grouped conv shows the operator *is* a dynamic conv, but it is not a speedup. Fusing context-building and application into one kernel (§4.4, "custom CUDA kernel") is future work.
+**Speed:** on the A100 the grouped conv is 17–30% faster than bmm at large inputs in bf16 and fp32 (9.4 vs. 11.9 ms at 128², bf16), and they tie with TF32, in bf16 inference and on small inputs ([Benchmark](#benchmark)). On the M4 laptop and on the CPU, neither is consistently faster. Fusing context-building and application into one kernel (§4.4, "custom CUDA kernel") is future work.
 
 ---
 
@@ -112,7 +141,92 @@ y = attn(x, context=skip)               # cross-attention: K, V come from anothe
 
 ## Benchmark
 
-**Setup:** forward + backward time in ms. C = 256, 8 heads, batch 4. Every layer receives `(B, C, H, W)`, and token layers pay for their flatten/transpose. Apple M4 (16 GB unified memory), MPS backend, PyTorch 2.14.1. The table shows the median of 3 runs at `--iters 10`, with the min–max in parentheses:
+**Setup:** one attention layer, forward + backward time in ms, C = 256, 8 heads, batch 4 unless stated. Every layer receives `(B, C, *S)`, and token layers are timed including their flatten to `(B, N, C)` and back; ConvMHA and CLA never flatten. Each cell is the median of 3 runs of 10 steps (CPU: 5 steps) after 3 warm-up steps, with cuDNN autotuning on. Peak memory is `torch.cuda.max_memory_allocated` over the timed steps. On the GPU, most min–max ranges are within 2% of the median; the ranges are in the result files.
+
+**Hardware (run of 2026-12-19):** NVIDIA A100-SXM4-40GB; AMD EPYC (Milan) CPU, 32 threads; PyTorch 2.15.0+cu132, CUDA 13.2, cuDNN 9.26. Every pass has a JSON, a Markdown table and a log in [`Module/benchmark_results/a100-torch-2-of-4_20261219_2133/`](Module/benchmark_results/a100-torch-2-of-4_20261219_2133/), combined in [`all.md`](Module/benchmark_results/a100-torch-2-of-4_20261219_2133/all.md).
+
+In the tables, *softmax (SDPA)* is PyTorch's fused `scaled_dot_product_attention` (FlashAttention in bf16, the memory-efficient kernel in fp32), and *softmax (explicit)* is `softmax(QKᵀ/√d)·V` with the full N×N matrix in memory. OOM means more than 40 GB; "–" means not run because a smaller size already ran out of memory.
+
+### 2D, A100, bf16 training (ms · peak MiB)
+
+| Layer | 16² (N=256) | 32² (N=1,024) | 64² (N=4,096) | 96² (N=9,216) | 128² (N=16,384) |
+|---|---|---|---|---|---|
+| Softmax, tokens (SDPA) | **1.4** · 17 | **1.4** · 37 | 3.5 · 139 | 11.1 · 312 | 31.4 · 550 |
+| Softmax, tokens (explicit) | 2.2 · 39 | 2.3 · 534 | 28.4 · 8,274 | OOM | – |
+| Softmax, conv projections, `ConvMultiHeadAttention` (SDPA) ⚠ | 2.2 · 40 | 4.4 · 538 | 56.4 · 8,290 | OOM | – |
+| Softmax, conv projections (explicit) | 2.1 · 39 | 2.3 · 532 | 28.8 · 8,266 | OOM | – |
+| Linear attention, tokens (`MultiHeadLinearAttention`) | 2.5 · 24 | 2.5 · 63 | 3.5 · 228 | 7.6 · 512 | 13.1 · 905 |
+| **CLA2d, bmm** (`backend="einsum"`, default) | 2.6 · 22 | 2.6 · 59 | 3.2 · 228 | 6.8 · 512 | 11.9 · 905 |
+| **CLA2d, grouped 1×1 conv** (`backend="conv"`) | 2.5 · 21 | 2.5 · 59 | **3.1** · 228 | **5.6** · 512 | **9.4** · 905 |
+
+⚠ Measured before a fix: in this run `ConvMultiHeadAttention` did not get a fused SDPA kernel; see the last bullet below.
+
+### 128² (N = 16,384) in every GPU mode (ms)
+
+| Layer | fp32 | TF32 | bf16 | bf16, batch 16 | bf16 inference |
+|---|---|---|---|---|---|
+| Softmax, tokens (SDPA) | 319 | 316 | 31.4 | 124 | 8.9 |
+| Softmax, tokens (explicit) | OOM | OOM | OOM | OOM | OOM |
+| Linear attention, tokens | 17.3 | 7.2 | 13.1 | 39.2 | 5.2 |
+| CLA2d, bmm | 17.5 | **6.3** | 11.9 | 33.4 | **4.8** |
+| CLA2d, grouped conv | **14.9** | 6.5 | **9.4** | **28.7** | **4.8** |
+| *SDPA ÷ best CLA* | *21×* | *50×* | *3.3×* | *4.3×* | *1.9×* |
+
+Peak memory at 128²: SDPA 966 MiB vs. CLA 968 in fp32; 550 vs. 905 in bf16; 226 vs. 485 in bf16 inference (token linear attention: 395).
+
+### 1D / 2D / 3D at equal token count, A100, bf16 training
+
+N = 65,536 positions as 65,536, 256×256 and 64×32×32. Time in ms; peak memory of the 2D case. The option rows use the default bmm backend, so compare them with "CLA, bmm".
+
+| Layer | 1D | 2D | 3D | 2D peak MiB |
+|---|---|---|---|---|
+| Softmax, tokens (SDPA) | 469 | 469 | 469 | **2,194** |
+| Linear attention, tokens | 56.9 | 56.9 | 56.9 | 3,611 |
+| CLA, bmm | 46.9 | 47.7 | 46.4 | 3,611 |
+| CLA, grouped conv | **35.8** | 36.6 | 37.9 | 3,611 |
+| CLA, φ = relu | 46.1 | 46.9 | 45.6 | 3,099 |
+| CLA, φ = softmax | 54.5 | 55.3 | 54.0 | 3,611 |
+| CLA, φ = focused | 67.7 | 68.5 | 67.2 | 5,195 |
+| CLA, `qkv_kernel_size=3` | 52.0 | 57.7 | 78.1 | 3,626 |
+| CLA, `kv_stride=2` | 38.5 | **34.2** | **30.4** | 3,032 |
+| CLA, `local_kernel_size=3` | 51.5 | 53.0 | 57.4 | 3,739 |
+| CLA, `num_blocks=4` (4 / 4×4 / 4×4×4 blocks) | 37.8 | 36.4 | 34.8 | 4,659 |
+| CLA, `num_blocks=4` + local 3 | 42.4 | 41.7 | 45.9 | 4,659 |
+| CLA, causal (1D, chunked) | 62.2 | – | – | 5,954 (1D) |
+| CLA2d/3d flattened to 1D (free view) | – | 47.8 | 47.8 | 3,739 |
+
+Explicit softmax, ConvMHA, KVT and ConvNN k=9 (regular and Triton) run out of memory from N = 16,384 in all three layouts. In fp32 at 256², SDPA takes 4,967 ms and CLA 56.6 ms (88×).
+
+### CPU (AMD EPYC Milan, 32 threads, fp32, 2D)
+
+| Layer | 16² train | 64² train | 64² inference |
+|---|---|---|---|
+| Softmax, tokens (SDPA) | 8.2 | 245 | 79.6 |
+| Softmax, tokens (explicit) | 7.8 | 2,090 | 930 |
+| Softmax, conv projections (SDPA) | 12.6 | 2,014 | 1,100 |
+| Linear attention, tokens | 8.3 | 125 | **46.7** |
+| CLA2d, bmm | 12.2 | 119 | 55.9 |
+| CLA2d, grouped conv | 15.2 | **96.4** | 57.3 |
+
+In the CPU 1D/2D/3D pass at 64² (N = 4,096): SDPA 247 ms, token linear attention 115, CLA 91.4 (bmm) and 91.8 (conv), `kv_stride=2` 70.1. `qkv_kernel_size=3` is slow on the CPU in 3D (1,141 vs. 90 ms).
+
+### What the numbers show
+
+- **Where CLA beats fused softmax attention (bf16 training, batch 4):** SDPA is faster up to 32², where both take under 3 ms. At 64² they tie: CLA 3.1 vs. 3.5 ms in one pass and 3.2–3.7 vs. 2.8 ms in the other. From 96² on CLA wins: 2.0× at 96², 3.3× at 128², 12.8× at 256² (36.6 vs. 469 ms). At batch 16, CLA wins from 64² (8.6 vs. 10.1 ms).
+- **Without FlashAttention the gap is much larger:** fp32 21× at 128² and 88× at 256²; TF32 50× at 128². FlashAttention needs fp16/bf16, so fp32 SDPA uses the slower memory-efficient kernel.
+- **Inference (bf16):** CLA wins from 96² (2.8 vs. 3.9 ms) and is 1.9× faster at 128².
+- **At DiT's token count (16², N = 256) softmax is faster:** 1.4 vs. 2.5 ms. FCDiT with CLA is a quality experiment, not a speed one.
+- **Memory:** fused SDPA never builds the N×N matrix, so its memory is also linear in N. In bf16 it is *lower* than CLA (550 vs. 905 MiB at 128²); in fp32 they are equal. CLA keeps its context and normalization in float32 under autocast, which likely accounts for the bf16 difference. CLA's advantage over fused softmax is time, not memory. Against explicit softmax (the textbook implementation), CLA is 9× faster at 64² and uses 36× less memory; explicit softmax runs out of 40 GB at 96².
+- **1D, 2D and 3D cost the same at equal N.** Softmax and token linear attention take exactly the same time in all three; CLA is within 3% with bmm (46.4–47.7 ms) and 6% with the conv backend. Only options with spatial kernels (`qkv_kernel_size=3`, the local branch) cost more in 3D. Flattening CLA2d/3d to 1D (a free view) gives the same time as CLA itself, 47.8 ms.
+- **CLA vs. token-layout linear attention:** same math, same training memory, but CLA is faster at large N: 9.4 vs. 13.1 ms at 128² and 36.6 vs. 56.9 ms at 256² with the conv backend, 47.7 vs. 56.9 with bmm. The difference is the token layer's transposes to `(B, N, C)` and back. In inference CLA uses more memory than the token layer (485 vs. 395 MiB at 128²).
+- **The two backends:** the grouped 1×1 conv is 17–30% faster at large N in bf16 and fp32 (9.4 vs. 11.9 ms at 128² and 36.6 vs. 47.7 at 256² in bf16). With TF32 and in bf16 inference they tie. On the CPU neither is consistently faster.
+- **Options (N = 65,536, bf16, vs. CLA bmm 47.7 ms in 2D):** relu costs the same as elu and uses 14% less memory; the softmax feature map costs +16% and focused +44% (and 44% more memory). `kv_stride=2` is the fastest variant (34.2 ms) and saves 16% memory. Block mixing is *not* slower at large N (36.4 ms) but uses 29% more memory, and adds about 1 ms at small N. `qkv_kernel_size=3` costs +21% in 2D and +68% in 3D (3×3×3 convs); in fp32 3D it is 8× slower (632 vs. 75.5 ms). Causal 1D costs +33% over non-causal.
+- **CPU:** at 64², CLA trains 2–2.7× faster than SDPA and as fast as or faster than token linear attention. For inference, token linear attention is fastest (46.7 vs. 55.9 ms).
+- ⚠ **`ConvMultiHeadAttention` got no fused SDPA kernel in this run (fixed since).** It used 8,290 MiB at 64², the same as explicit softmax, and was 16× slower than token MHA (56.4 vs. 3.5 ms). `_tokens` ([`Module/MHA.py`](Module/MHA.py)) passed SDPA a transposed view whose last dimension was not contiguous, so PyTorch fell back to its unfused math kernel. `_tokens` now returns a contiguous tensor; on the CPU at 64² this took ConvMHA from 1,078 to 267 ms, the same as token MHA (268 ms). Segmentation's `mha` and FCDiT's `mha` runs trained before the fix have correct outputs and metrics, but their **time and memory overstate the cost of softmax attention**. Re-time them, and rerun `bash Module/run_benchmarks.sh` for new ConvMHA rows.
+
+### Running it
+
+Locally (one device, all layers):
 
 ```
 python -m Module.benchmark --dim 256 --heads 8 --batch 4 --sizes 16 32 64 96 --iters 10
@@ -124,7 +238,7 @@ python -m Module.benchmark --dim 256 --heads 8 --batch 4 --sizes 16 32 64 96 --i
 - 2D on all CPU cores: fp32 training and inference.
 - 1D / 2D / 3D at equal token counts, with every attention and every CLA option: GPU bf16, GPU fp32, CPU.
 
-`PASSES="..."` picks a subset. Each cell is the median of 3 runs. The output is a JSON and a Markdown table per pass, combined in `Module/benchmark_results/<host>_<time>/all.md`. Use an idle GPU: the script stops if another process is using it. `benchmark.py` now also takes:
+`PASSES="..."` picks a subset. The output is a JSON and a Markdown table per pass, combined in `Module/benchmark_results/<host>_<time>/all.md`. Use an idle GPU: the script stops if another process is using it. `benchmark.py` also takes:
 
 - `--repeats`: number of timing runs; the table shows the median (min–max).
 - `--amp bf16|fp16`: autocast precision.
@@ -135,78 +249,24 @@ python -m Module.benchmark --dim 256 --heads 8 --batch 4 --sizes 16 32 64 96 --i
 - `--out`: save JSON and Markdown.
 - `--dims 1 2 3 --tokens 256 1024 ...`: splits each N = 2^k over the dims, e.g. 4096 → (4096,), (64, 64), (16, 16, 16).
 - `--suite attention|cla|all`:
-  - `attention`: every attention type. Token layers are timed including their flatten to `(B, N, C)` and back; ConvMHA and CLA never flatten. Softmax attention appears twice: `(SDPA)` uses PyTorch's fused flash / memory-efficient kernels, and `(explicit)` is standard `softmax(QKᵀ/√d)·V` with the full N×N matrix in memory, the textbook baseline. The explicit path is `MultiHeadAttention(..., fused=False)` or `ConvMultiHeadAttention(..., fused=False)`; it computes the same layer (checked in `test_explicit_softmax_matches_fused`).
+  - `attention`: every attention type. Softmax attention appears twice: `(SDPA)` and `(explicit)`. The explicit path is `MultiHeadAttention(..., fused=False)` or `ConvMultiHeadAttention(..., fused=False)`; it computes the same layer (checked in `test_explicit_softmax_matches_fused`).
   - `cla`: the CLA options (feature maps, QKV kernel 3, K/V stride 2, local branch, block mixing, causal 1D) plus "CLA flattened to 1D". That flatten is a free view on a channel-first map, so the row isolates the token layers' transpose cost.
+
+<details>
+<summary>Earlier run: Apple M4 laptop (MPS)</summary>
+
+Apple M4 (16 GB unified memory), MPS backend, PyTorch 2.14.1, fp32, forward + backward ms, median of 3 runs at `--iters 10` (min–max). No memory column: peak memory is recorded only on CUDA. MPS has no fused attention kernel, so softmax attention runs out of memory at 96² (`Invalid buffer size: 10.12 GiB`, the 4·8·9216²·4-byte score matrix).
 
 | Layer | 16² (N=256) | 32² (N=1,024) | 64² (N=4,096) | 96² (N=9,216) |
 |---|---|---|---|---|
 | Softmax MHA, tokens (`MultiHeadAttention`) | 3.5 (3.5–4.5) | 32.0 (31.2–40.2) | 478 (467–489) | OOM |
 | Softmax MHA, conv projections (`ConvMultiHeadAttention`) | 4.0 (3.9–4.3) | 32.6 (31.7–32.8) | 471 (465–514) | OOM |
 | Linear attention, tokens (`MultiHeadLinearAttention`) | 2.4 (2.4–2.5) | 7.5 (7.5–7.6) | 28.0 (27.4–28.2) | 111 (72–114) |
-| **CLA2d, `backend="einsum"` (bmm)** | 2.7 (2.7–2.8) | 7.7 (7.5–7.8) | 28.5 (27.2–30.7) | **58.4 (58.1–59.5)** |
-| **CLA2d, `backend="conv"` (grouped 1×1 conv)** | 2.7 (2.6–2.9) | 8.0 (7.7–8.0) | 27.1 (27.1–28.1) | **59.2 (58.4–61.0)** |
+| CLA2d, `backend="einsum"` (bmm) | 2.7 (2.7–2.8) | 7.7 (7.5–7.8) | 28.5 (27.2–30.7) | 58.4 (58.1–59.5) |
+| CLA2d, `backend="conv"` (grouped 1×1 conv) | 2.7 (2.6–2.9) | 8.0 (7.7–8.0) | 27.1 (27.1–28.1) | 59.2 (58.4–61.0) |
 | CLA2d, `num_blocks=4` (4×4 block mixing) | 4.8 (4.6–4.8) | 11.7 (11.1–11.8) | 33.8 (33.2–35.1) | 72.6 (70.8–74.0) |
 
-What the numbers show:
-
-- **Softmax attention scales quadratically.** Going from 32² to 64² multiplies the tokens by 4 and the time by about 15. At 96², the fp32 score matrix (4·8·9216²·4 bytes) needs 10.1 GiB, and MPS fails with `Invalid buffer size: 10.12 GiB`. This OOM happens because SDPA on MPS materializes the N×N matrix. On CUDA, flash or memory-efficient SDPA would not run out of memory, but its time would still grow quadratically.
-- **Every linear-attention variant scales roughly linearly.** From 64² to 96² the tokens grow 2.25× and CLA's time grows about 2.1× (28 → 58 ms). At 64², CLA is about 17× faster than softmax attention.
-- **The bmm and conv backends perform the same**, within noise at every size.
-- **CLA vs. token-layout linear attention:** they tie up to 64². At 96², CLA took 58–61 ms in all 5 runs (including the 2 extra runs under Raw output), while the token version took 72–211 ms. The likely cause is the token layout's extra layout copies under memory pressure on a 16 GB shared-memory laptop. Don't quote this as a speedup until it reproduces on a GPU.
-- **Block mixing (4×4)** costs about 24% at 96². At 16² it costs about 1.8×, mostly fixed overhead.
-- Peak memory is recorded only on CUDA (`torch.cuda.max_memory_allocated`), so this MPS run has no memory column. **Rerun on the training GPU before quoting any number in the paper.**
-
-<details>
-<summary>Raw output of all 5 runs</summary>
-
-Runs 1–3, `--iters 10` (used for the table above):
-
-```
-device=mps  dim=256  heads=8  batch=4  (forward+backward, ms | peak MiB on CUDA)
-layer                          16x16 (N=256)        32x32 (N=1024)        64x64 (N=4096)        96x96 (N=9216)
-MHA (tokens, SDPA)             4.54               40.22              488.92                        OOM
-ConvMHA (SDPA)                 4.35               32.80              514.33                        OOM
-MHLA (tokens)                  2.38                7.56               27.96               71.87
-CLA2d einsum                   2.70                7.85               28.47               58.40
-CLA2d conv                     2.64                8.04               27.06               58.40
-CLA2d blocks 4x4               4.80               11.67               33.84               72.60
-
-device=mps  dim=256  heads=8  batch=4  (forward+backward, ms | peak MiB on CUDA)
-layer                          16x16 (N=256)        32x32 (N=1024)        64x64 (N=4096)        96x96 (N=9216)
-MHA (tokens, SDPA)             3.54               31.96              477.99                        OOM
-ConvMHA (SDPA)                 3.91               31.66              465.09                        OOM
-MHLA (tokens)                  2.43                7.48               27.35              111.03
-CLA2d einsum                   2.68                7.67               27.21               58.10
-CLA2d conv                     2.92                7.95               27.09               59.25
-CLA2d blocks 4x4               4.60               11.14               33.23               70.77
-
-device=mps  dim=256  heads=8  batch=4  (forward+backward, ms | peak MiB on CUDA)
-layer                          16x16 (N=256)        32x32 (N=1024)        64x64 (N=4096)        96x96 (N=9216)
-MHA (tokens, SDPA)             3.48               31.24              467.31                        OOM
-ConvMHA (SDPA)                 4.04               32.56              471.34                        OOM
-MHLA (tokens)                  2.45                7.46               28.17              114.24
-CLA2d einsum                   2.75                7.50               30.74               59.50
-CLA2d conv                     2.68                7.69               28.12               60.98
-CLA2d blocks 4x4               4.77               11.75               35.13               73.99
-```
-
-Two earlier runs at `--iters 5`, same settings. The first was made before the script labelled out-of-memory errors, so it prints `error` where the later runs print `OOM`; the underlying error was `Invalid buffer size: 10.12 GiB`:
-
-```
-MHA (tokens, SDPA)             3.98               36.40              710.71                      error
-ConvMHA (SDPA)                10.87               42.97              735.00                      error
-MHLA (tokens)                  5.49                9.47               44.20               73.38
-CLA2d einsum                   4.37                9.79               29.57               66.90
-CLA2d conv                     3.25                8.46               31.20               63.28
-CLA2d blocks 4x4               6.42               12.02               39.39               85.39
-
-MHA (tokens, SDPA)             3.72               32.12              524.04                        OOM
-ConvMHA (SDPA)                 4.13               32.86              522.34                        OOM
-MHLA (tokens)                  2.59                7.58               28.52              211.52
-CLA2d einsum                   3.43                8.36               27.49               60.28
-CLA2d conv                     2.78                7.75               26.81               58.78
-CLA2d blocks 4x4               5.36               11.76               35.21               73.28
-```
+At 96² the token-layout linear attention varied between 72 and 211 ms over 5 runs while CLA stayed at 58–61 ms, most likely from layout copies under memory pressure on a 16 GB laptop. The A100 run confirms that CLA is faster than the token layer at large N, by a smaller and stable margin.
 
 </details>
 
@@ -312,10 +372,8 @@ In Zhang et al., DiT-S/2 FID is 68.4 with softmax, 89.7 with plain linear attent
    - local branch
    - `qkv_kernel_size`
    - backend, to show they are equivalent
-6. **Benchmark on the training GPU.**
-   - Report time and peak memory, at sizes up to 128² and above, and for `CLA3d`.
-   - On CUDA, softmax SDPA uses flash attention, so it won't OOM. Compare CLA against it fairly.
-   - Re-check the CLA-vs-token gap seen at 96².
+6. **Benchmark on the training GPU.** Done on the A100 (2026-12-19, [Benchmark](#benchmark)): 1D/2D/3D up to N = 65,536, against fused and explicit softmax, with peak memory. CLA beats FlashAttention from 96² in bf16, and the CLA-vs-token gap reproduces at a smaller, stable margin. Left to do:
+   - `ConvMultiHeadAttention` now gets the fused SDPA kernel (it fell back to the math kernel before). Rerun the benchmark and re-time the `mha` runs: see the [checklist at the top](#todo-redo-timings-after-the-convmultiheadattention-fix-2026-12-19).
 7. **Fused kernel (§4.4).** Write a Triton or CUDA kernel that builds A and applies it in one pass, only if profiling on GPU shows the two-step version is a bottleneck.
 8. **Finish the paper.** Complete the §4.3 text, then the Introduction, Related Work (list [above](#novelty-and-the-closest-prior-work)), Experiments and Discussion.
 
@@ -454,7 +512,7 @@ from timm.models.vision_transformer import PatchEmbed
 - **Augmentation:** random resized crop, flip and color jitter.
 - **Evaluation:** the image is resized to `--image-size`. The logits are resized back to each mask's original resolution before scoring.
 - **Optimization:** AdamW, warmup then polynomial decay, cross-entropy with optional Dice loss, bf16 autocast on CUDA. Pretrained backbones train at 0.1× the learning rate.
-- **Reported:** mIoU, foreground IoU and Dice (2-class datasets), pixel accuracy, per-class IoU, parameter count, ms per image. `history.json` also records training time and peak GPU memory.
+- **Reported:** mIoU, foreground IoU and Dice (2-class datasets), pixel accuracy, per-class IoU, parameter count, ms per image. `history.json` also records training time and peak GPU memory. The `mha` attention is `ConvMultiHeadAttention`, which missed PyTorch's fused SDPA kernel until 2026-12-19, so `mha` runs trained before then overstate softmax attention's ms per image and memory ([Benchmark](#benchmark)).
 
 **Tested on a Mac:**
 - All model/attention pairs ran forward and backward.
@@ -566,21 +624,24 @@ bash ~/Convolutional-Linear-Attention/3D-problems/experiments/run_all.sh 2>&1 | 
   - Depthwise ConvNN with its initial ones kernel equals KVT with `topk = K`.
   - Sampled ConvNN runs at any length.
   - Triton ConvNN matches regular ConvNN in outputs and gradients. This test is skipped without Triton and a GPU: **run it on the GPU before using `convnn-fast`.**
-- **Benchmark** (fwd+bwd ms, same setup as [Benchmark](#benchmark), one run at `--iters 5`). KVT and ConvNN build the full N×N score matrix, so they scale like softmax attention:
+- **Benchmark** (A100, bf16 training, ms · peak MiB, same setup as [Benchmark](#benchmark)). KVT and ConvNN k=9 build the full N×N score matrix, so they scale like explicit softmax attention and run out of memory at 96² or 128²:
 
-  | Layer | 16² | 32² | 64² |
-  |---|---|---|---|
-  | KVT top-100 | 6.8 | 74.9 | 1195 |
-  | ConvNN k=9 | 15.9 | 89.9 | 960 |
-  | ConvNN sampled (32 keys) | 17.0 | 66.4 | 271 |
-  | CLA2d (same run) | 3.0 | 7.5 | 28.4 |
+  | Layer | 16² | 32² | 64² | 96² | 128² |
+  |---|---|---|---|---|---|
+  | KVT top-100 | 2.2 · 46 | 4.5 · 564 | 53.2 · 8,778 | OOM | – |
+  | ConvNN k=9 | 2.7 · 49 | 4.3 · 200 | 26.1 · 2,146 | 101 · 10,586 | OOM |
+  | ConvNN k=9, Triton (`convnn-fast`) | 2.8 · 37 | 3.0 · 155 | 20.2 · 2,146 | 87.8 · 10,586 | OOM |
+  | ConvNN sampled (32 keys) | 3.3 · 58 | 5.1 · 223 | 36.8 · 883 | 135 · 1,985 | 293 · 3,527 |
+  | CLA2d, grouped conv (same run) | 2.5 · 21 | 2.5 · 59 | 3.1 · 228 | 5.6 · 512 | 9.4 · 905 |
+
+  Sampled ConvNN is 7× slower in bf16 than in fp32 at 128² (293 vs. 43.1 ms); its memory grows linearly.
 
 
 
-####
+### Additional info
 
 cd ~/Convolutional-Linear-Attention/Segmentation
-DATASETS=pets bash experiments/02_conv_replace.sh 2>&1 | tee ~/seg_02_pets_lv5.log
+DATASETS=pets bash experiments/02_conv_replace.sh 2>&1 | tee ~/seg_02_pets_lv5.log ** Doing rn on 2 of 4 **
 
 cd ~/Convolutional-Linear-Attention/Segmentation
 bash experiments/06_resolution.sh 2>&1 | tee ~/seg_06_lv5.log

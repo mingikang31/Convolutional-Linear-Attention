@@ -134,7 +134,8 @@ class ConvMultiHeadAttention(nn.Module):
         self.proj_drop = nn.Dropout(proj_drop)
 
     def _tokens(self, x):  # (B, h*d, *S) -> (B, h, N, d)
-        return x.unflatten(1, (self.num_heads, self.head_dim)).flatten(3).transpose(-1, -2)
+        # Fused SDPA kernels need a unit-stride last dim; the transposed view would fall back to the N x N math kernel.
+        return x.unflatten(1, (self.num_heads, self.head_dim)).flatten(3).transpose(-1, -2).contiguous()
 
     def forward(self, x: torch.Tensor, context: torch.Tensor | None = None) -> torch.Tensor:
         """x: (B, C, *S); context: optional (B, C, *S_ctx) for cross-attention."""

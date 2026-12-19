@@ -1,0 +1,8 @@
+{
+  "name": "05_fcdit_b2_mha",
+  "model": "FCDiT-B/2",
+  "attention": "--attention mha",
+  "epochs": 3000,
+  "batch": 64,
+  "exp_dir": "/home/exouser/Convolutional-Linear-Attention/Diffusion/DiT/results_experiments/05_fcdit_b2_mha_3000ep_256px_64bs/000-FCDiT-B-2"
+}

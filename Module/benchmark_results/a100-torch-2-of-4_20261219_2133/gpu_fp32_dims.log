@@ -1,0 +1,74 @@
+host=a100-torch-2-of-4 device=cuda torch=2.15.0+cu132 cpu=AMD EPYC-Milan Processor cpu_count=32 torch_threads=32 amp=none tf32=False forward_only=False gpu=NVIDIA A100-SXM4-40GB gpu_memory_gib=39.5 cuda=13.2 cudnn=92600
+dim=256  heads=8  batch=4  iters=10x3  suite=all  (forward+backward, median ms | peak MiB on CUDA)
+
+1D
+layer                                          N=256 256             N=1024 1024             N=4096 4096           N=16384 16384           N=65536 65536
+MHA, flattened tokens (SDPA)               1.24 |    21           2.63 |    62          21.80 |   243         319.40 |   966        4966.49 |  3859
+MHA, flattened tokens (explicit)           1.58 |    42           4.16 |   546          49.97 |  8322                   OOM                      skip
+ConvMHA, channel-first (SDPA)              1.65 |    40           4.77 |   538          55.56 |  8290                   OOM                      skip
+ConvMHA, channel-first (explicit)           1.60 |    40           4.37 |   538          49.93 |  8290                   OOM                      skip
+MHLA, flattened tokens                     1.83 |    25           1.88 |    71           4.60 |   260          17.39 |  1032          76.67 |  4122
+CLA (elu, bmm)                             1.99 |    21           2.04 |    63           4.66 |   244          17.51 |   968          67.97 |  3866
+CLA conv backend                           1.92 |    21           1.96 |    63           4.30 |   244          14.95 |   968          56.81 |  3866
+KVT top-100, flattened                     1.69 |    51           7.45 |   604          87.70 |  8934                   OOM                      skip
+ConvNN k=9, flattened                      1.99 |    60           5.79 |   306          48.68 |  4258                   OOM                      skip
+ConvNN sampled 32, flattened               2.47 |    64           3.14 |   250          11.76 |   995          43.14 |  3974         194.27 | 15891
+/home/exouser/dit-venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+ConvNN fast k=9, flattened                 2.05 |    49           5.07 |   298          45.92 |  4258                   OOM                      skip
+CLA relu                                   1.74 |    20           1.80 |    51           4.65 |   196          17.36 |   776          67.13 |  3098
+CLA softmax feature map                    1.99 |    22           2.05 |    63           5.17 |   244          19.48 |   968          75.56 |  3866
+CLA focused                                2.75 |    28           2.81 |    83           6.00 |   327          22.92 |  1300          88.70 |  5194
+CLA qkv kernel 3                           1.79 |    24           2.22 |    66           7.20 |   247          26.92 |   971         104.80 |  3869
+CLA kv_stride 2                            1.79 |    20           1.83 |    55           4.05 |   212          15.07 |   841          58.27 |  3351
+CLA local 3                                1.98 |    22           2.02 |    67           5.03 |   260          18.90 |  1032          73.44 |  4122
+CLA blocks 4                               2.61 |    24           2.65 |    64           4.18 |   245          15.28 |   969          58.82 |  3867
+CLA blocks 4 + local 3                     2.78 |    24           2.83 |    68           4.55 |   261          16.70 |  1033          64.33 |  4123
+CLA causal (1D, chunked)                   2.72 |    30           2.73 |    87           5.73 |   342          21.53 |  1363          83.94 |  5442
+
+2D
+layer                                        N=256 16x16            N=1024 32x32            N=4096 64x64         N=16384 128x128         N=65536 256x256
+MHA, flattened tokens (SDPA)               1.09 |    21           2.08 |    62          21.79 |   243         320.56 |   966        4967.41 |  3859
+MHA, flattened tokens (explicit)           1.60 |    42           4.16 |   546          49.98 |  8322                   OOM                      skip
+ConvMHA, channel-first (SDPA)              1.53 |    40           4.77 |   538          55.51 |  8290                   OOM                      skip
+ConvMHA, channel-first (explicit)           1.46 |    40           4.37 |   538          49.89 |  8290                   OOM                      skip
+MHLA, flattened tokens                     1.87 |    25           1.89 |    71           4.60 |   260          17.39 |  1032          77.05 |  4122
+CLA (elu, bmm)                             1.80 |    21           1.83 |    63           4.65 |   244          17.52 |   968          67.74 |  3866
+CLA conv backend                           1.72 |    21           1.76 |    63           4.28 |   244          14.90 |   968          56.60 |  3866
+KVT top-100, flattened                     1.70 |    51           7.46 |   604          87.71 |  8934                   OOM                      skip
+ConvNN k=9, flattened                      2.01 |    60           5.79 |   306          48.74 |  4258                   OOM                      skip
+ConvNN sampled 32, flattened               2.50 |    64           3.14 |   250          11.77 |   995          43.21 |  3974         194.26 | 15891
+ConvNN fast k=9, flattened                 2.07 |    49           5.15 |   298          45.96 |  4258                   OOM                      skip
+CLA relu                                   1.77 |    20           1.84 |    51           4.64 |   196          17.33 |   776          66.98 |  3098
+CLA softmax feature map                    2.03 |    22           2.07 |    63           5.16 |   244          19.45 |   968          75.38 |  3866
+CLA focused                                2.81 |    28           2.83 |    83           5.98 |   327          22.87 |  1300          88.52 |  5194
+CLA qkv kernel 3                           1.86 |    50           2.34 |    93           7.65 |   257          29.26 |   980         115.24 |  3878
+CLA kv_stride 2                            1.82 |    21           2.04 |    54           3.87 |   198          13.96 |   778          53.63 |  3095
+CLA local 3                                1.96 |    22           2.00 |    67           5.06 |   260          19.00 |  1032          74.02 |  4122
+CLA blocks 4                               2.74 |    32           2.82 |    75           4.05 |   269          14.71 |  1044          56.48 |  4146
+CLA blocks 4 + local 3                     3.22 |    32           3.32 |    75           4.46 |   269          16.29 |  1044          62.73 |  4146
+CLA flattened to 1D                        2.06 |    21           2.09 |    63           4.66 |   244          17.50 |   968          67.98 |  3866
+
+3D
+layer                                        N=256 8x8x4           N=1024 16x8x8         N=4096 16x16x16        N=16384 32x32x16        N=65536 64x32x32
+MHA, flattened tokens (SDPA)               1.10 |    21           2.09 |    62          21.79 |   243         320.95 |   966        4969.96 |  3859
+MHA, flattened tokens (explicit)           1.80 |    42           4.17 |   546          49.98 |  8322                   OOM                      skip
+ConvMHA, channel-first (SDPA)              1.73 |    40           5.08 |   538          56.93 |  8290                   OOM                      skip
+ConvMHA, channel-first (explicit)           1.70 |    40           4.68 |   538          51.30 |  8290                   OOM                      skip
+MHLA, flattened tokens                     2.07 |    25           2.14 |    71           4.60 |   260          17.42 |  1032          76.72 |  4122
+CLA (elu, bmm)                             2.05 |    21           2.07 |    63           6.08 |   244          20.52 |   968          75.54 |  3866
+CLA conv backend                           1.76 |    21           1.98 |    63           5.94 |   244          19.57 |   968          66.98 |  3866
+KVT top-100, flattened                     1.68 |    51           7.46 |   604          87.71 |  8934                   OOM                      skip
+ConvNN k=9, flattened                      2.00 |    60           5.79 |   306          48.74 |  4258                   OOM                      skip
+ConvNN sampled 32, flattened               2.78 |    64           3.16 |   250          11.79 |   995          43.20 |  3974         194.36 | 15891
+ConvNN fast k=9, flattened                 2.33 |    49           5.15 |   298          45.96 |  4258                   OOM                      skip
+CLA relu                                   1.98 |    20           2.02 |    51           6.10 |   196          20.44 |   776          74.77 |  3098
+CLA softmax feature map                    2.30 |    22           2.11 |    63           6.59 |   244          22.53 |   968          83.20 |  3866
+CLA focused                                2.89 |    28           2.93 |    83           7.41 |   327          25.98 |  1300          96.33 |  5194
+CLA qkv kernel 3                           4.64 |    63          12.37 |   103          41.65 |   284         159.44 |  1008         632.14 |  3906
+CLA kv_stride 2                            1.87 |    25           1.88 |    55           5.00 |   194          15.73 |   749          58.84 |  2970
+CLA local 3                                2.23 |    23           2.26 |    67           6.87 |   260          23.49 |  1032          86.52 |  4122
+CLA blocks 4                               3.12 |    57           3.12 |   100           5.61 |   294          17.72 |  1069          64.05 |  4171
+CLA blocks 4 + local 3                     3.33 |    57           3.36 |   100           6.40 |   294          20.66 |  1069          74.99 |  4171
+CLA flattened to 1D                        2.07 |    21           2.12 |    63           4.67 |   244          17.50 |   968          67.97 |  3866
+Saved /home/exouser/Convolutional-Linear-Attention/Module/benchmark_results/a100-torch-2-of-4_20261219_2133/gpu_fp32_dims.json and /home/exouser/Convolutional-Linear-Attention/Module/benchmark_results/a100-torch-2-of-4_20261219_2133/gpu_fp32_dims.md
