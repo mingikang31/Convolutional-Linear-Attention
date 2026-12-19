@@ -219,6 +219,28 @@ def test_conv_mha_equals_token_mha():
     close(causal(x), ref)
 
 
+def test_explicit_softmax_matches_fused():
+    """fused=False (explicit N x N softmax) computes the same layer as SDPA, with masks and in 1D/2D/3D."""
+    C, h = 32, 4
+    for causal in (False, True):
+        fused = MultiHeadAttention(C, h, qkv_bias=True, causal=causal).to(DT)
+        explicit = MultiHeadAttention(C, h, qkv_bias=True, causal=causal, fused=False).to(DT)
+        explicit.load_state_dict(fused.state_dict())
+        x = torch.randn(2, 12, C, dtype=DT)
+        close(explicit(x), fused(x))
+    mask = torch.rand(2, 1, 12, 12) > 0.3
+    mask[..., 0] = True                                   # every query keeps at least one key
+    close(explicit(x, attn_mask=mask), fused(x, attn_mask=mask))
+    bias = torch.randn(2, h, 12, 12, dtype=DT)              # additive float mask
+    close(explicit(x, attn_mask=bias), fused(x, attn_mask=bias))
+    for dims, shape in ((1, (10,)), (2, (6, 10)), (3, (3, 4, 5))):
+        fused = ConvMultiHeadAttention(C, h, dims, qkv_bias=True).to(DT)
+        explicit = ConvMultiHeadAttention(C, h, dims, qkv_bias=True, fused=False).to(DT)
+        explicit.load_state_dict(fused.state_dict())
+        x = torch.randn(2, C, *shape, dtype=DT)
+        close(explicit(x), fused(x))
+
+
 def test_resolution_agnostic():
     """One CLA2d module runs at any resolution: no positional table, context is always C_k x C_v."""
     m = CLA2d(64, 8, qkv_kernel_size=3)

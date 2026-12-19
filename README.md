@@ -118,7 +118,13 @@ y = attn(x, context=skip)               # cross-attention: K, V come from anothe
 python -m Module.benchmark --dim 256 --heads 8 --batch 4 --sizes 16 32 64 96 --iters 10
 ```
 
-**On a GPU node (A100 and its CPUs):** run `bash Module/run_benchmarks.sh`. It runs seven passes: GPU fp32 (TF32 off), TF32, bf16, bf16 inference, bf16 at batch 16, then CPU fp32 training and inference on all cores. Each cell is the median of 3 runs. The output is a JSON and a Markdown table per pass, combined in `Module/benchmark_results/<host>_<time>/all.md`. Use an idle GPU: the script stops if another process is using it. `benchmark.py` now also takes:
+**On a GPU node (A100 and its CPUs):** run `bash Module/run_benchmarks.sh`. It runs ten passes:
+
+- 2D on the GPU: fp32 (TF32 off), TF32, bf16, bf16 inference, bf16 at batch 16.
+- 2D on all CPU cores: fp32 training and inference.
+- 1D / 2D / 3D at equal token counts, with every attention and every CLA option: GPU bf16, GPU fp32, CPU.
+
+`PASSES="..."` picks a subset. Each cell is the median of 3 runs. The output is a JSON and a Markdown table per pass, combined in `Module/benchmark_results/<host>_<time>/all.md`. Use an idle GPU: the script stops if another process is using it. `benchmark.py` now also takes:
 
 - `--repeats`: number of timing runs; the table shows the median (min–max).
 - `--amp bf16|fp16`: autocast precision.
@@ -127,6 +133,10 @@ python -m Module.benchmark --dim 256 --heads 8 --batch 4 --sizes 16 32 64 96 --i
 - `--forward-only`: time inference only.
 - `--layers`: run only the named layers.
 - `--out`: save JSON and Markdown.
+- `--dims 1 2 3 --tokens 256 1024 ...`: splits each N = 2^k over the dims, e.g. 4096 → (4096,), (64, 64), (16, 16, 16).
+- `--suite attention|cla|all`:
+  - `attention`: every attention type. Token layers are timed including their flatten to `(B, N, C)` and back; ConvMHA and CLA never flatten. Softmax attention appears twice: `(SDPA)` uses PyTorch's fused flash / memory-efficient kernels, and `(explicit)` is standard `softmax(QKᵀ/√d)·V` with the full N×N matrix in memory, the textbook baseline. The explicit path is `MultiHeadAttention(..., fused=False)` or `ConvMultiHeadAttention(..., fused=False)`; it computes the same layer (checked in `test_explicit_softmax_matches_fused`).
+  - `cla`: the CLA options (feature maps, QKV kernel 3, K/V stride 2, local branch, block mixing, causal 1D) plus "CLA flattened to 1D". That flatten is a free view on a channel-first map, so the row isolates the token layers' transpose cost.
 
 | Layer | 16² (N=256) | 32² (N=1,024) | 64² (N=4,096) | 96² (N=9,216) |
 |---|---|---|---|---|
@@ -279,7 +289,7 @@ In Zhang et al., DiT-S/2 FID is 68.4 with softmax, 89.7 with plain linear attent
 | **DiT (diffusion)** | `MultiHeadLinearAttention` or `CLA2d` | **Drop-in:** in `Diffusion/DiT/models.py`, use `from Module import MultiHeadLinearAttention as Attention`, which has the same constructor as timm's. This is the linear-attention baseline and already runs forward and backward in DiT-S/2. **Fully convolutional DiT:** `PatchEmbed(..., flatten=False)` returns `(B, C, H/p, W/p)` and never flattens, then use `CLA2d` with `num_blocks=4` and a local branch |
 | **Classification** | `CLA2d` | In a hierarchical backbone with `kv_stride` at the early stages. End with global pooling and a 1×1-conv classifier instead of a class token, so there are still no linear layers |
 | **Language (GPT-2)** | `CLA1d(causal=True)` or `MultiHeadLinearAttention(causal=True)` | Chunked causal linear attention. `chunk_size` trades parallelism against memory |
-| **Video / 3D** | `CLA3d` | Token counts multiply here (T·H·W), so linear cost matters most |
+| **Video / 3D** | `CLA3d` | Token counts multiply here (T·H·W), so linear cost matters most. See [`3D-problems/`](3D-problems/): ViViT/TimeSformer-style video prediction and UNETR / 3D U-Net segmentation |
 
 ---
 
@@ -482,6 +492,62 @@ bash ~/Convolutional-Linear-Attention/Segmentation/experiments/run_all.sh 2>&1 |
   - `eval/experiments/logs/`: one log per script.
   - `eval/experiments/report/`: the final report from `aggregate_results.py`, written at the end of `run_all.sh`. Rerun it any time, also mid-suite: `python Segmentation/aggregate_results.py` (scans `eval/` and `results/`, writes `eval/report/`).
 
+### 3D problems (`3D-problems/`)
+
+These are experiments for `CLA3d`, in established 3D models that flatten a (T, H, W) or (D, H, W) grid into a token sequence for softmax attention:
+
+| Model | Data | How it uses attention |
+|---|---|---|
+| **ViViT** (Arnab et al. 2021), model 1 | video | 3D tubelets → one joint space-time attention over all T·H·W tokens |
+| **TimeSformer** (Bertasius et al. 2021) | video | "divided" attention: over time at each position, then over space in each frame |
+| VideoMAE, VideoGPT, Latte / Open-Sora (video DiTs) | video | the same flattened tokens (joint or divided) |
+| **UNETR** (Hatamizadeh et al. 2022) | CT / MRI volumes | ViT-B on 16³ patches of a 96³ crop (216 tokens) + conv decoder |
+| TransBTS, nnFormer, Swin-UNETR | CT / MRI volumes | attention at a 3D U-Net bottleneck, or windowed 3D attention |
+
+Here the attention in a ViViT/TimeSformer-style video predictor, a 3D U-Net and UNETR is interchangeable. `mha` flattens, as the originals do. `cla` is `CLA3d` on the grid itself. `--attn-pattern divided` is TimeSformer's factorization: for `cla`, that's `CLA1d` over time, then `CLA2d` over space.
+
+| File | Contents |
+|---|---|
+| [`models/`](3D-problems/models/) | `stt` space-time transformer (tubelet embedding, joint or divided blocks, transposed-conv head), `unet3d` (nnU-Net-style, `--attn-mode insert\|replace`), `unetr` (patch 16 / 8 / 4; ViT-tiny / small / base) |
+| [`datasets_video.py`](3D-problems/datasets_video.py) | Moving MNIST: training sequences generated on the fly from MNIST digits, a fixed generated val set, and the standard 10k test set (`mnist_test_seq.npy`) |
+| [`datasets_medical.py`](3D-problems/datasets_medical.py) | Medical Segmentation Decathlon Task04 Hippocampus / Task09 Spleen: download, a built-in NIfTI-1 reader (nibabel optional), resampling and intensity normalization cached as `.npy`, foreground-weighted random crops, Gaussian sliding-window inference |
+| [`train_video.py`](3D-problems/train_video.py) / [`train_seg.py`](3D-problems/train_seg.py) | Train, save `last.pt` once at the final epoch, then score the test split (`metrics.json`, `vis_test.png`). `--eval-only --ckpt` rescores a checkpoint |
+| [`metrics.py`](3D-problems/metrics.py) | Dice / IoU per class; per-frame MSE / MAE (summed over pixels, the SimVP convention), SSIM, PSNR, MSE per predicted step |
+| [`experiments/`](3D-problems/experiments/) | Scripts 01–05 and `run_all.sh`; `summarize.py` writes `summary.md` and `all_results.csv` |
+
+**Tasks**
+- **Moving MNIST:** see 10 frames, predict 10 (64×64). Tubelet 2×4×4 gives a 5×16×16 grid (1,280 positions); 1×2×2 gives 10×32×32 (10,240). MSE loss; AdamW with cosine decay.
+- **Hippocampus (MRI):** 260 labelled volumes (about 36×50×35), split 182 / 26 / 52 train / val / test with a fixed seed. Anterior and posterior hippocampus. One 48×64×48 window covers a whole case.
+- **Spleen (CT):** 41 labelled scans, split 29 / 4 / 8. Resampled to 1.5×1.5×2 mm, HU clipped to [-57, 164] (the UNETR / MONAI recipe). 96³ crops, half centered on spleen; sliding-window inference over the whole scan.
+- Segmentation loss is cross-entropy + soft Dice, with AdamW and polynomial decay. Learning rate: 1e-4 for UNETR (the paper's), 3e-4 for the U-Net. Validation uses separate cases, so the test cases never choose anything.
+
+**Experiment suite**
+
+```bash
+tmux new -s 3d
+bash ~/Convolutional-Linear-Attention/3D-problems/experiments/run_all.sh 2>&1 | tee ~/3d_experiments.log
+```
+
+| Script | What it compares |
+|---|---|
+| `01_video_attention.sh` | Moving MNIST at 1,280 positions: none (control) / mha (ViViT) / mha divided (TimeSformer) / mhla / cla / cla divided / cla with 1×2×2 blocks + local 3 / kvt / convnn / convnn-sampled (/ convnn-fast with Triton) |
+| `02_video_fine_tokens.sh` | Moving MNIST at 10,240 positions: mha / mhla / cla, joint and divided, plus cla with blocks + local branch. kvt and convnn would need full N×N scores, so they are left out |
+| `03_hippocampus.sh` | 3D U-Net: plain; mha / mhla / cla inserted down to 12×16×12; the convs of those levels replaced (none / mha / mhla / cla). UNETR p16 / p8 / p4 (36 / 288 / 2,304 positions) with mha / mhla / cla; kvt and convnn at p8 |
+| `04_spleen.sh` | The UNETR paper's setting (p16, 216 tokens), then p8 (1,728) and p4 (13,824) with mha / mhla / cla. 3D U-Net insert (to 12³) and replace (to 24³) |
+| `05_cla_ablations.sh` | CLA3d feature map, block grid, local branch, 3×3×3 Q/K/V, K/V stride, head dim, divided, conv backend (Moving MNIST); the same on Hippocampus UNETR p8 |
+
+- **Budget** (overridable in `common.sh`): video 200 epochs of 10k sequences (625 steps each at batch 16), or 100 epochs at fine tokens. Hippocampus 500 epochs at batch 8. Spleen 300 epochs × 4 crops per case at batch 2. UNETR is ViT-B (`UNETR_SIZE=base`).
+- **Data** goes to `~/3d_data` (`DATA_ROOT`) and is downloaded on first use: MNIST, Moving MNIST test (about 800 MB), Hippocampus (27 MB), Spleen (1.5 GB). Preprocessed volumes are cached next to the raw data.
+- **Disk:** one checkpoint per run (`last.pt`). Results go to `3D-problems/results/experiments/<task>/<name>/<NNN>-.../` (git-ignored).
+- **Restarts:** finished runs (`metrics.json` present) are skipped. A run with `last.pt` but no `metrics.json` is only evaluated. Failures go to `failed.txt`, and the suite moves on.
+- **Block grids with an odd axis:** `--attn-num-blocks` takes one number (n³ blocks) or three (`nT nH nW`). The 2×4×4 tubelets leave T = 5, so the video scripts use `1 2 2`.
+
+**Tested on a Mac (CPU)**
+- Every configuration of scripts 01–05 ran forward and backward.
+- `run_all.sh` ran end to end for 01 and 03 with tiny settings, on generated Moving MNIST and the real Hippocampus data. The restart and evaluate-only paths were also checked.
+- The NIfTI reader was checked on real Hippocampus files, where the labels overlay the anatomy correctly, and by a round trip on synthetic CT volumes (which also covered the Spleen resampling and sliding-window path).
+- CPU autocast is turned off: emulated bf16 was about 30× slower on the M4. The GPU runs use bf16.
+
 ### KVT and ConvNN attentions (`Module/`)
 
 - **[`Module/factory.py`](Module/factory.py)** builds every token-layout attention (`mhla`, `kvt`, `convnn`, `convnn-sampled`, `convnn-fast`) with its options. DiT and segmentation both use it.
@@ -508,3 +574,13 @@ bash ~/Convolutional-Linear-Attention/Segmentation/experiments/run_all.sh 2>&1 |
   | ConvNN k=9 | 15.9 | 89.9 | 960 |
   | ConvNN sampled (32 keys) | 17.0 | 66.4 | 271 |
   | CLA2d (same run) | 3.0 | 7.5 | 28.4 |
+
+
+## THINGS TO CHANGE IN REPO
+
+**Important changes for saving model output, saves in different path**
+RESULTS_DIR=./results_imagenette_${MODEL_TAG}_${EPOCHS}_epoch_${IMAGE_SIZE}_size_${BATCH}_batch_size
+REF_NPZ=${REF_NPZ:-/home/exouser/DiT/eval/ref_imagenette_train_256.npz}   # reused from dit_eval_script1.sh
+
+these paths need to be /home/exouser/Convolutional-Linear-Attention/Diffusion/DiT/eval/...
+- instead of /home/exouser/DiT/eval/...

@@ -1,12 +1,25 @@
-"""Forward+backward time (and CUDA peak memory) of each attention layer vs. resolution.
+"""Forward+backward time (and CUDA peak memory) of each attention layer vs. resolution, in 1D, 2D and 3D.
 
     python -m Module.benchmark --dim 256 --heads 8 --batch 4 --sizes 16 32 64 96 --iters 10 --repeats 3
-    python -m Module.benchmark --device cuda --amp bf16 --out results/a100_bf16.json      # mixed precision
-    python -m Module.benchmark --device cpu --threads 32 --sizes 16 32 64                 # CPU
-    bash Module/run_benchmarks.sh                                                         # the full GPU + CPU set
+    python -m Module.benchmark --dims 1 2 3 --tokens 256 1024 4096 16384 --suite all --amp bf16
+    python -m Module.benchmark --device cpu --threads 32 --dims 2 --tokens 256 1024 4096
+    bash Module/run_benchmarks.sh                                       # the full GPU + CPU set
 
-Every layer receives a channel-first map (B, C, H, W), as it would inside a CNN / U-Net;
-token-based layers pay for the flatten/transpose to (B, N, C) and back.
+Inputs are channel-first maps (B, C, *S), as inside a CNN / U-Net / video model:
+  * --sizes S ...      2D maps S x S (the original interface)
+  * --tokens N ...     N positions in each of --dims: 1D (N,), 2D and 3D split N = 2^k as evenly as possible,
+                       e.g. N = 1024 -> (1024,), (32, 32), (16, 8, 8). Rows compare at equal N across dims.
+
+Suites (--suite):
+  attention  every attention type. Token layers (MHA, MHLA, KVT, ConvNN) are timed *including* their flatten to
+             a (B, N, C) sequence and back; ConvMHA and CLA work on (B, C, *S) directly, no flattening.
+             Softmax attention appears twice: "(SDPA)" = F.scaled_dot_product_attention (FlashAttention /
+             memory-efficient kernels where available) and "(explicit)" = softmax(Q K^T / sqrt(d)) V with the
+             full N x N matrix in memory, the standard baseline (it runs out of memory first).
+  cla        CLA options: feature maps, conv backend, QKV kernel 3, K/V stride 2, local branch, block mixing,
+             causal (1D), and "flattened to 1D" (a channel-first flatten is a free view: this row isolates the
+             cost of the token layers' (B, N, C) transpose).
+  all        both.
 
 Each cell is the median of --repeats timings of --iters steps (after --warmup steps), with the min-max range.
 On CUDA:
@@ -21,6 +34,7 @@ sizes are marked "skip" instead of being run.
 
 import argparse
 import json
+import math
 import os
 import platform
 import statistics
@@ -29,22 +43,96 @@ import time
 import torch
 import torch.nn as nn
 
-from Module import CLA2d, ConvMultiHeadAttention, MultiHeadAttention, MultiHeadLinearAttention
+from Module import ConvLinearAttention, ConvMultiHeadAttention, MultiHeadAttention, MultiHeadLinearAttention
 from Module.factory import build_token_attention
 
 
 class OnTokens(nn.Module):
-    """Wrap a (B, N, C) layer so it consumes and returns (B, C, H, W)."""
+    """Wrap a (B, N, C) layer so it consumes and returns (B, C, *S): flatten to a sequence and back."""
 
     def __init__(self, layer):
         super().__init__()
         self.layer = layer
 
     def forward(self, x):
-        B, C, H, W = x.shape
         y = self.layer(x.flatten(2).transpose(1, 2))
-        return y.transpose(1, 2).reshape(B, C, H, W)
+        return y.transpose(1, 2).reshape(x.shape)
 
+
+class Flattened1d(nn.Module):
+    """Run a 1D channel-first layer on (B, C, *S) flattened to (B, C, N): a free view for contiguous input."""
+
+    def __init__(self, layer):
+        super().__init__()
+        self.layer = layer
+
+    def forward(self, x):
+        return self.layer(x.flatten(2)).reshape(x.shape)
+
+
+# ---------------------------------------------------------------- layers
+# (name, suite, build(C, heads, dims, device) -> module or None when it does not apply to these dims)
+
+def _cla(**kw):
+    return lambda C, h, d, dev: ConvLinearAttention(C, h, dims=d, **kw)
+
+
+def _tokens(kind, **kw):
+    return lambda C, h, d, dev: OnTokens(build_token_attention(kind, C, h, **kw))
+
+
+def _fast_convnn(C, h, d, dev):
+    if dev.type != "cuda":
+        return None
+    try:
+        return OnTokens(build_token_attention("convnn-fast", C, h, convnn_k=9))
+    except ImportError:
+        return None
+
+
+LAYERS = [
+    ("MHA, flattened tokens (SDPA)", "attention", lambda C, h, d, dev: OnTokens(MultiHeadAttention(C, h))),
+    ("MHA, flattened tokens (explicit)", "attention",
+     lambda C, h, d, dev: OnTokens(MultiHeadAttention(C, h, fused=False))),
+    ("ConvMHA, channel-first (SDPA)", "attention", lambda C, h, d, dev: ConvMultiHeadAttention(C, h, dims=d)),
+    ("ConvMHA, channel-first (explicit)", "attention",
+     lambda C, h, d, dev: ConvMultiHeadAttention(C, h, dims=d, fused=False)),
+    ("MHLA, flattened tokens", "attention", lambda C, h, d, dev: OnTokens(MultiHeadLinearAttention(C, h))),
+    ("CLA (elu, bmm)", "attention", _cla(backend="einsum")),
+    ("CLA conv backend", "attention", _cla(backend="conv")),
+    ("KVT top-100, flattened", "attention", _tokens("kvt", topk=100)),
+    ("ConvNN k=9, flattened", "attention", _tokens("convnn", convnn_k=9)),
+    ("ConvNN sampled 32, flattened", "attention", _tokens("convnn-sampled", convnn_k=9, num_samples=32)),
+    ("ConvNN fast k=9, flattened", "attention", _fast_convnn),
+    ("CLA relu", "cla", _cla(feature_map="relu")),
+    ("CLA softmax feature map", "cla", _cla(feature_map="softmax")),
+    ("CLA focused", "cla", _cla(feature_map="focused")),
+    ("CLA qkv kernel 3", "cla", _cla(qkv_kernel_size=3)),
+    ("CLA kv_stride 2", "cla", _cla(kv_stride=2)),
+    ("CLA local 3", "cla", _cla(local_kernel_size=3)),
+    ("CLA blocks 4", "cla", _cla(num_blocks=4)),
+    ("CLA blocks 4 + local 3", "cla", _cla(num_blocks=4, local_kernel_size=3)),
+    ("CLA causal (1D, chunked)", "cla",
+     lambda C, h, d, dev: ConvLinearAttention(C, h, dims=1, causal=True) if d == 1 else None),
+    ("CLA flattened to 1D", "cla",
+     lambda C, h, d, dev: Flattened1d(ConvLinearAttention(C, h, dims=1)) if d > 1 else None),
+]
+# Names used before --dims existed, for --layers filters written against the old table.
+ALIASES = {"MHA (tokens, SDPA)": "MHA, flattened tokens (SDPA)", "ConvMHA (SDPA)": "ConvMHA, channel-first (SDPA)",
+           "MHLA (tokens)": "MHLA, flattened tokens", "CLA2d einsum": "CLA (elu, bmm)", "CLA2d conv": "CLA conv backend",
+           "CLA2d blocks 4x4": "CLA blocks 4"}
+
+
+def shape_for(n, dims):
+    """Split n = 2^k positions over dims as evenly as possible (larger factors first)."""
+    k = round(math.log2(n))
+    if 2 ** k != n:
+        raise ValueError(f"--tokens values must be powers of 2, got {n}")
+    base, extra = divmod(k, dims)
+    return tuple(2 ** (base + (1 if i < extra else 0)) for i in range(dims))
+
+
+# ---------------------------------------------------------------- timing
 
 def sync(device):
     if device.type == "cuda":
@@ -85,6 +173,8 @@ def bench(step, device, iters, warmup, repeats):
     return times, mem
 
 
+# ---------------------------------------------------------------- reporting
+
 def cpu_model():
     try:
         with open("/proc/cpuinfo") as f:
@@ -109,27 +199,6 @@ def environment(device, args):
     return env
 
 
-def build_layers(C, h, device):
-    layers = {
-        "MHA (tokens, SDPA)": lambda: OnTokens(MultiHeadAttention(C, h)),
-        "ConvMHA (SDPA)": lambda: ConvMultiHeadAttention(C, h),
-        "MHLA (tokens)": lambda: OnTokens(MultiHeadLinearAttention(C, h)),
-        "CLA2d einsum": lambda: CLA2d(C, h, backend="einsum"),
-        "CLA2d conv": lambda: CLA2d(C, h, backend="conv"),
-        "CLA2d blocks 4x4": lambda: CLA2d(C, h, num_blocks=4),
-        "KVT top-100 (tokens)": lambda: OnTokens(build_token_attention("kvt", C, h, topk=100)),
-        "ConvNN k=9 (tokens)": lambda: OnTokens(build_token_attention("convnn", C, h, convnn_k=9)),
-        "ConvNN sampled 32": lambda: OnTokens(build_token_attention("convnn-sampled", C, h, convnn_k=9, num_samples=32)),
-    }
-    if device.type == "cuda":
-        try:
-            build_token_attention("convnn-fast", C, h, convnn_k=9)
-            layers["ConvNN fast k=9"] = lambda: OnTokens(build_token_attention("convnn-fast", C, h, convnn_k=9))
-        except ImportError:
-            print("(convnn-fast skipped: triton is not installed)")
-    return layers
-
-
 def cell_text(cell):
     if cell["status"] != "ok":
         return cell["status"]
@@ -138,31 +207,39 @@ def cell_text(cell):
     return fmt(med) if len(cell["ms"]) == 1 else f"{fmt(med)} ({fmt(lo)}–{fmt(hi)})"
 
 
-def markdown(results, sizes, env, args, device):
+def markdown(results, columns, env, args, device):
     what = "forward" if args.forward_only else "forward + backward"
     where = f"{env.get('gpu', '')} ({env['device']})" if device.type == "cuda" else \
         f"{env['cpu']}, {env['torch_threads']} threads"
     precision = args.amp if args.amp != "none" else ("fp32, TF32 on" if args.tf32 and device.type == "cuda" else "fp32")
     lines = [f"**{where}**, PyTorch {env['torch']}, {precision}. {what} time in ms, C = {args.dim}, {args.heads} heads, "
-             f"batch {args.batch}; median of {args.repeats} runs of {args.iters} steps (min–max).", "",
-             "| Layer | " + " | ".join(f"{s}² (N={s * s:,})" for s in sizes) + " |",
-             "|---|" + "---|" * len(sizes)]
-    lines += [f"| {name} | " + " | ".join(cell_text(row[str(s)]) for s in sizes) + " |" for name, row in results.items()]
-    if device.type == "cuda":
-        lines += ["", "Peak GPU memory (MiB):", "",
-                  "| Layer | " + " | ".join(f"{s}²" for s in sizes) + " |", "|---|" + "---|" * len(sizes)]
-        lines += [f"| {name} | " + " | ".join(f"{row[str(s)]['peak_mib']:.0f}" if row[str(s)].get("peak_mib")
-                                               else row[str(s)]["status"] for s in sizes) + " |"
-                  for name, row in results.items()]
-    return "\n".join(lines) + "\n"
+             f"batch {args.batch}; median of {args.repeats} runs of {args.iters} steps (min–max).", ""]
+    for dkey, rows in results.items():
+        cols = columns[dkey]
+        head = [f"N={n:,} ({'×'.join(map(str, shape))})" for n, shape in cols]
+        lines += [f"#### {dkey.upper()}", "", "| Layer | " + " | ".join(head) + " |", "|---|" + "---|" * len(cols)]
+        lines += [f"| {name} | " + " | ".join(cell_text(row[str(n)]) for n, _ in cols) + " |" for name, row in rows.items()]
+        if device.type == "cuda":
+            lines += ["", f"Peak GPU memory, {dkey.upper()} (MiB):", "",
+                      "| Layer | " + " | ".join(f"N={n:,}" for n, _ in cols) + " |", "|---|" + "---|" * len(cols)]
+            lines += [f"| {name} | " + " | ".join(f"{row[str(n)]['peak_mib']:.0f}" if row[str(n)].get("peak_mib")
+                                                   else row[str(n)]["status"] for n, _ in cols) + " |"
+                      for name, row in rows.items()]
+        lines.append("")
+    return "\n".join(lines)
 
+
+# ---------------------------------------------------------------- main
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--dim", type=int, default=256)
     p.add_argument("--heads", type=int, default=8)
     p.add_argument("--batch", type=int, default=8)
-    p.add_argument("--sizes", type=int, nargs="+", default=[16, 32, 64, 128])
+    p.add_argument("--sizes", type=int, nargs="+", default=None, help="2D side lengths S (S x S maps)")
+    p.add_argument("--tokens", type=int, nargs="+", default=None, help="positions N (powers of 2), in each of --dims")
+    p.add_argument("--dims", type=int, nargs="+", choices=[1, 2, 3], default=[2], help="with --tokens")
+    p.add_argument("--suite", choices=["attention", "cla", "all"], default="attention")
     p.add_argument("--iters", type=int, default=10, help="timed steps per repeat")
     p.add_argument("--warmup", type=int, default=3)
     p.add_argument("--repeats", type=int, default=1, help="timings per cell; the table shows the median (min-max)")
@@ -176,6 +253,14 @@ def main():
     p.add_argument("--max-ms", type=float, default=60_000, help="stop a layer's larger sizes past this ms per step")
     p.add_argument("--out", default=None, help="write the results as JSON here, and a Markdown table next to it")
     args = p.parse_args()
+    if args.sizes and args.tokens:
+        p.error("give --sizes (2D side lengths) or --tokens (positions per dims), not both")
+
+    # columns per dims: [(N, shape), ...]
+    if args.tokens:
+        columns = {f"{d}d": [(n, shape_for(n, d)) for n in args.tokens] for d in args.dims}
+    else:
+        columns = {"2d": [(s * s, (s, s)) for s in (args.sizes or [16, 32, 64, 128])]}
 
     device = torch.device(
         args.device or ("cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu")
@@ -190,46 +275,59 @@ def main():
 
     env = environment(device, args)
     C, h = args.dim, args.heads
-    layers = build_layers(C, h, device)
-    if args.layers:
-        layers = {k: v for k, v in layers.items() if any(s.lower() in k.lower() for s in args.layers)}
+    wanted = [ALIASES.get(s, s).lower() for s in args.layers] if args.layers else None
+    layers = [(name, build) for name, suite, build in LAYERS
+              if (args.suite == "all" or suite == args.suite) and (not wanted or any(w in name.lower() for w in wanted))]
 
     print(" ".join(f"{k}={v}" for k, v in env.items()))
-    print(f"dim={C}  heads={h}  batch={args.batch}  iters={args.iters}x{args.repeats}  "
+    print(f"dim={C}  heads={h}  batch={args.batch}  iters={args.iters}x{args.repeats}  suite={args.suite}  "
           f"({'forward' if args.forward_only else 'forward+backward'}, median ms | peak MiB on CUDA)")
-    print(f"{'layer':<22}" + "".join(f"{f'{s}x{s} (N={s*s})':>22}" for s in args.sizes))
+    if device.type == "cuda" and any(name.startswith("ConvNN fast") for name, _ in layers):
+        try:
+            import triton  # noqa: F401
+        except ImportError:
+            print("(ConvNN fast skipped: triton is not installed)")
     results = {}
-    for name, make in layers.items():
-        torch.manual_seed(0)
-        layer = make().to(device)
-        row, text, stop = {}, f"{name:<22}", None
-        for s in args.sizes:
-            if stop:
-                row[str(s)] = {"status": "skip", "reason": stop}
-                text += f"{'skip':>22}"
+    for dkey, cols in columns.items():
+        d = int(dkey[0])
+        print(f"\n{dkey.upper()}")
+        print(f"{'layer':<32}" + "".join(f"{f'N={n} ' + 'x'.join(map(str, shape)):>24}" for n, shape in cols))
+        results[dkey] = {}
+        for name, build in layers:
+            torch.manual_seed(0)
+            layer = build(C, h, d, device)
+            if layer is None:   # does not apply to these dims, or not available on this device
                 continue
-            try:
-                x = torch.randn(args.batch, C, s, s, device=device, requires_grad=not args.forward_only)
-                times, mem = bench(make_step(layer, x, amp_dtype, args.forward_only), device, args.iters,
-                                   args.warmup, args.repeats)
-                med = statistics.median(times)
-                row[str(s)] = {"status": "ok", "ms": times, "median_ms": med, "peak_mib": mem}
-                text += f"{med:>13.2f}" + (f" |{mem:>6.0f}" if mem is not None else "       ")
-                if med > args.max_ms:
-                    stop = f"{s}x{s} took {med:.0f} ms per step"
-            except RuntimeError as e:  # out of memory at large N (torch.OutOfMemoryError is a RuntimeError)
-                oom = any(k in str(e).lower() for k in ("out of memory", "buffer size", "can't allocate"))
-                status = "OOM" if oom else "error"
-                row[str(s)] = {"status": status, "reason": str(e).splitlines()[0][:200]}
-                text += f"{status:>20}  "
-                stop = f"{status} at {s}x{s}"
-            finally:
+            layer = layer.to(device)
+            row, text, stop = {}, f"{name:<32}", None
+            for n, shape in cols:
+                if stop:
+                    row[str(n)] = {"status": "skip", "reason": stop}
+                    text += f"{'skip':>24}"
+                    continue
                 x = None
-                if device.type == "cuda":
-                    torch.cuda.empty_cache()
-        results[name] = row
-        print(text, flush=True)
-        del layer
+                try:
+                    x = torch.randn(args.batch, C, *shape, device=device, requires_grad=not args.forward_only)
+                    times, mem = bench(make_step(layer, x, amp_dtype, args.forward_only), device, args.iters,
+                                       args.warmup, args.repeats)
+                    med = statistics.median(times)
+                    row[str(n)] = {"status": "ok", "shape": list(shape), "ms": times, "median_ms": med, "peak_mib": mem}
+                    text += f"{med:>15.2f}" + (f" |{mem:>6.0f}" if mem is not None else "       ")
+                    if med > args.max_ms:
+                        stop = f"N={n} took {med:.0f} ms per step"
+                except RuntimeError as e:  # out of memory at large N (torch.OutOfMemoryError is a RuntimeError)
+                    oom = any(k in str(e).lower() for k in ("out of memory", "buffer size", "can't allocate"))
+                    status = "OOM" if oom else "error"
+                    row[str(n)] = {"status": status, "shape": list(shape), "reason": str(e).splitlines()[0][:200]}
+                    text += f"{status:>22}  "
+                    stop = f"{status} at N={n}"
+                finally:
+                    del x
+                    if device.type == "cuda":
+                        torch.cuda.empty_cache()
+            results[dkey][name] = row
+            print(text, flush=True)
+            del layer
 
     if args.out:
         os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
@@ -237,7 +335,7 @@ def main():
             json.dump({"env": env, "args": vars(args), "results": results}, f, indent=2)
         md_path = os.path.splitext(args.out)[0] + ".md"
         with open(md_path, "w") as f:
-            f.write(markdown(results, args.sizes, env, args, device))
+            f.write(markdown(results, columns, env, args, device))
         print(f"Saved {args.out} and {md_path}")
 
 

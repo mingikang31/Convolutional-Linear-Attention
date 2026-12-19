@@ -11,11 +11,18 @@
 #   gpu_bf16_batch16    forward+backward, bf16, batch 16 (closer to a training batch)
 #   cpu_fp32            forward+backward on the CPU, all cores
 #   cpu_fp32_inference  forward only on the CPU, all cores
+#   gpu_bf16_dims       1D / 2D / 3D at equal token counts N, every attention + every CLA option, bf16
+#   gpu_fp32_dims       the same in fp32 (TF32 off)
+#   cpu_fp32_dims       the same on the CPU (smaller N)
+# The *_dims passes split N = 2^k over the dims, e.g. N = 4096 -> (4096,), (64, 64), (16, 16, 16). Token layers
+# are timed including their flatten to a (B, N, C) sequence and back; CLA and ConvMHA never flatten.
 # Each cell: median of 3 runs of 10 steps (min-max), the same format as the MPS table in the README.
 #
 # Use an idle GPU and node: a training job on the same GPU or CPUs changes every number. The script stops if
-# the GPU already runs a process (ALLOW_BUSY_GPU=1 to run anyway). Expect ~20-40 minutes in total; softmax,
-# KVT and ConvNN build N x N scores, so at 128x128 (N = 16,384) they may run out of memory: reported as OOM.
+# the GPU already runs a process (ALLOW_BUSY_GPU=1 to run anyway). Expect roughly 1-2 hours in total (not yet
+# measured on an A100); softmax, KVT and ConvNN build N x N scores, so at large N they may run out of memory or
+# pass --max-ms: reported as OOM / skip, and the larger sizes of that layer are skipped.
+# Run only some passes with PASSES, e.g. PASSES="gpu_bf16_dims cpu_fp32_dims" bash run_benchmarks.sh
 #
 # Settings can be overridden from the environment, e.g. GPU_SIZES="16 32 64" CPU_THREADS=16 bash run_benchmarks.sh
 
@@ -34,6 +41,11 @@ GPU_SIZES=${GPU_SIZES:-"16 32 64 96 128"}
 CPU_SIZES=${CPU_SIZES:-"16 32 64"}
 CPU_ITERS=${CPU_ITERS:-5}
 CPU_THREADS=${CPU_THREADS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu)}
+GPU_TOKENS=${GPU_TOKENS:-"256 1024 4096 16384 65536"}   # *_dims passes
+CPU_TOKENS=${CPU_TOKENS:-"256 1024 4096"}
+ALL_PASSES="gpu_fp32 gpu_tf32 gpu_bf16 gpu_bf16_inference gpu_bf16_batch16 cpu_fp32 cpu_fp32_inference
+            gpu_bf16_dims gpu_fp32_dims cpu_fp32_dims"
+PASSES=${PASSES:-$ALL_PASSES}
 
 cd "$REPO"
 mkdir -p "$OUT"
@@ -50,9 +62,10 @@ fi
 lscpu 2>/dev/null | grep -E "Model name|^CPU\(s\)|Thread|Socket" || true
 
 FAILED=()
-run() {  # run NAME ARGS...: one benchmark.py call, its output also in NAME.log
+run() {  # run NAME ARGS...: one benchmark.py call, its output also in NAME.log (only if NAME is in PASSES)
   local name=$1
   shift
+  [[ " $(echo $PASSES) " == *" $name "* ]] || return 0
   echo
   echo "=== $name: $* ($(date +%H:%M:%S))"
   if ! "$PY" -m Module.benchmark --dim "$DIM" --heads "$HEADS" --repeats "$REPEATS" --out "$OUT/$name.json" "$@" \
@@ -71,9 +84,15 @@ run gpu_bf16_batch16   --device cuda --batch 16       --iters "$ITERS" --sizes $
 run cpu_fp32           --device cpu  --batch "$BATCH" --iters "$CPU_ITERS" --sizes $CPU_SIZES --threads "$CPU_THREADS"
 run cpu_fp32_inference --device cpu  --batch "$BATCH" --iters "$CPU_ITERS" --sizes $CPU_SIZES --threads "$CPU_THREADS" \
     --forward-only
+run gpu_bf16_dims      --device cuda --batch "$BATCH" --iters "$ITERS" --dims 1 2 3 --tokens $GPU_TOKENS --suite all \
+    --amp bf16
+run gpu_fp32_dims      --device cuda --batch "$BATCH" --iters "$ITERS" --dims 1 2 3 --tokens $GPU_TOKENS --suite all \
+    --no-tf32
+run cpu_fp32_dims      --device cpu  --batch "$BATCH" --iters "$CPU_ITERS" --dims 1 2 3 --tokens $CPU_TOKENS --suite all \
+    --threads "$CPU_THREADS"
 }
 
-for name in gpu_fp32 gpu_tf32 gpu_bf16 gpu_bf16_inference gpu_bf16_batch16 cpu_fp32 cpu_fp32_inference; do
+for name in $ALL_PASSES; do
   [ -f "$OUT/$name.md" ] && { echo "### $name"; echo; cat "$OUT/$name.md"; echo; }
 done > "$OUT/all.md"
 

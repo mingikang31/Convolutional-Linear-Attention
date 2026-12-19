@@ -13,8 +13,11 @@ Diffusion/DiT/eval/
 Segmentation/results/
 Segmentation/eval/
 Segmentation/data/
+3D-problems/results/
+3D-problems/data/
 *.pt
 *.npz
 
 # unpublished paper draft
 Fully_Convolutional_Transformers_with_Convolutional_Linear_Attention.pdf
+cla_sections.tex
