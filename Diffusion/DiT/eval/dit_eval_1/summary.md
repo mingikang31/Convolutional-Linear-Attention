@@ -5,3 +5,4 @@
 | 03_dit_b2_cla_3000ep_ema_cfg1.5 | DiT-B/2 | cla feature_map=elu backend=einsum num_blocks=None local_kernel_size=0 qkv_kernel_size=1 | 97.50 | 69.14 | 13.49 | 0.157 | 0.234 | 129.8 | 0.1251 | 1.95 | 62.63 |
 | 04_fcdit_b2_cla_3000ep_ema_cfg1.5 | FCDiT-B/2 | cla feature_map=elu backend=einsum num_blocks=None local_kernel_size=0 qkv_kernel_size=1 | 97.21 | 70.18 | 13.46 | 0.157 | 0.216 | 129.8 | 0.1241 | 1.94 | 62.91 |
 | 05_fcdit_b2_mha_3000ep_ema_cfg1.5 | FCDiT-B/2 | mha | 36.04 | 50.71 | 13.57 | 0.408 | 0.298 | 129.8 | 0.1250 | 1.98 | 61.53 |
+| 06_fcdit_b2_cla_blk_loc_3000ep_ema_cfg1.5 | FCDiT-B/2 | cla feature_map=elu backend=einsum num_blocks=2 local_kernel_size=3 qkv_kernel_size=1 | 44.88 | 55.74 | 13.77 | 0.359 | 0.285 | 129.8 | 0.1193 | 1.78 | 55.76 |

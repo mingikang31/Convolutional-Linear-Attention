@@ -1,0 +1,8 @@
+{
+  "name": "06_fcdit_b2_cla_blk_loc",
+  "model": "FCDiT-B/2",
+  "attention": "--attention cla --attn-num-blocks 2 --attn-local-kernel 3",
+  "epochs": 3000,
+  "batch": 64,
+  "exp_dir": "/home/exouser/Convolutional-Linear-Attention/Diffusion/DiT/results_experiments/06_fcdit_b2_cla_blk_loc_3000ep_256px_64bs/000-FCDiT-B-2"
+}

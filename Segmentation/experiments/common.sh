@@ -31,6 +31,7 @@ LR=${LR:-3e-4}
 NUM_WORKERS=${NUM_WORKERS:-8}
 SAVE_VIS=${SAVE_VIS:-8}                           # columns in vis_test.png
 EXTRA_TRAIN_ARGS=${EXTRA_TRAIN_ARGS:-}            # added to every train.py call, e.g. "--eval-every 10"
+ONLY=${ONLY:-}                                    # bash regex on config names, e.g. ONLY=_mha runs only softmax configs
 
 SEG_DIR=$REPO/Segmentation
 RESULTS_ROOT=${RESULTS_ROOT:-$SEG_DIR/results/experiments}
@@ -132,6 +133,12 @@ run_one() {
 run_group() {
   local group=$1 title=$2 failed=0 dataset entry name model flags
   shift 2
+  if [ -n "$ONLY" ]; then
+    local kept=()
+    for entry in "$@"; do [[ ${entry%%|*} =~ $ONLY ]] && kept+=("$entry"); done
+    if [ ${#kept[@]} -eq 0 ]; then echo "##### $group: no configuration matches ONLY=$ONLY"; return 0; fi
+    set -- "${kept[@]}"
+  fi
   { echo "# $title"; printf '%s\n' "$@"; } > "$EVAL_ROOT/groups/$group.txt"
   echo "##### $group: $title"
   echo "##### datasets: $DATASETS; $(( $# )) configurations each"

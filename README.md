@@ -39,7 +39,7 @@ Until 2026-12-19, `ConvMultiHeadAttention` passed PyTorch's SDPA a non-contiguou
   ~/dit-venv/bin/python aggregate_results.py --roots eval/experiments --out eval/experiments/report
   ```
 - [ ] **Segmentation training time and peak memory** (`history.json`, the training log) of the `mha` runs are still from the old layer. Don't quote them, or retrain those configs (move their `results/experiments/<dataset>/<name>/` folders aside first) if the paper compares training cost. The 512 px `mha` runs in `06_resolution.sh` are where the difference is largest.
-- [ ] **FCDiT-B/2 MHA (`05`)**: its FID and samples stand, but its training speed, memory and sampling time are from the old layer. Re-measure them before comparing FCDiT-MHA's cost with DiT-B/2 or FCDiT-CLA.
+- [ ] **FCDiT-B/2 MHA (`05`)**: its FID (36.04) and samples stand, but its training speed, memory and sampling time are from the old layer. At 256 tokens the effect was small (1.98 vs. 2.04 steps/s for DiT-B/2 MHA), but re-measure before comparing FCDiT-MHA's cost with DiT-B/2 or FCDiT-CLA.
 - [ ] **Paper (`cla_sections.tex`)**: Table 1 has no ConvMHA row, so it's unaffected. Fill the `ms/img` column of the segmentation table only from the re-evaluated runs, and delete the `% NOTE` above the segmentation results once that's done.
 
 ---
@@ -317,7 +317,7 @@ Related Work should cite and position against:
 For the dynamic-conv framing, also cite Squeeze-and-Excitation, CondConv and Dynamic Convolution ([What CLA is](#what-cla-is)).
 
 ### Plain linear attention loses quality in DiT
-In Zhang et al., DiT-S/2 FID is 68.4 with softmax, 89.7 with plain linear attention, and 59.8 with block mixing. Expect plain CLA to trail softmax in diffusion. The options that target that gap are `num_blocks`, `feature_map="focused"`, `local_kernel_size` and `qkv_kernel_size > 1`. Ablate them.
+In Zhang et al., DiT-S/2 FID is 68.4 with softmax, 89.7 with plain linear attention, and 59.8 with block mixing. Expect plain CLA to trail softmax in diffusion. The options that target that gap are `num_blocks`, `feature_map="focused"`, `local_kernel_size` and `qkv_kernel_size > 1`. Ablate them. **Confirmed in our DiT-B/2 runs on Imagenette:** softmax reaches FID 36, plain MHLA 92 and plain CLA 97, a larger gap than Zhang et al.'s ([first results](#first-results-dit-b2-and-fcdit-b2-on-imagenette-2026-12-19)).
 
 ### Paper sections the implementation had to interpret
 - **§4.3, Kernel reduction,** is cut off mid-sentence ("the output channel dimension C_{k,q,v}"). I implemented it as `qk_dim`/`v_dim`, which sets the dynamic kernel size, plus `kv_stride`. Check that this matches what you meant.
@@ -463,6 +463,31 @@ from timm.models.vision_transformer import PatchEmbed
   - Every model/attention pair ran forward, with guidance, and backward, at 64 and 256 tokens.
   - `sample.py` ran end to end on a fake checkpoint.
   - `train.py` and `sample_ddp.py` need CUDA and NCCL, so they were only checked for argument parsing.
+
+#### First results: DiT-B/2 and FCDiT-B/2 on Imagenette (2026-12-19)
+
+Scripts 01–05 finished. Each model was trained once (seed 0) for 3,000 epochs (441K steps, batch 64) on one A100 40GB, then 10K samples from the EMA weights (250 DDPM steps, cfg 1.5) were scored against the 9,469 Imagenette training images. Source: `Diffusion/DiT/eval/dit_eval_1/summary.md`; checkpoints and 5×2 sample grids (cfg 4.0, seed 0, one image per class) are in `Diffusion/DiT/results_experiments/<script>/000-*/` (both git-ignored). All five models have 129.75M parameters.
+
+| Script | Model | Attention | `nn.Linear` | FID ↓ | sFID ↓ | IS ↑ | Precision ↑ | Recall ↑ | Final loss | Steps/s | Train h |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 01 | DiT-B/2 | softmax | 64 | 36.27 | **50.32** | 13.30 | 0.402 | 0.289 | 0.1247 | 2.04 | 59.9 |
+| 02 | DiT-B/2 | MHLA (elu) | 64 | 91.85 | 67.31 | 13.62 | 0.169 | 0.217 | 0.1254 | 2.00 | 61.0 |
+| 03 | DiT-B/2 | CLA (elu) | 40 | 97.50 | 69.14 | 13.49 | 0.157 | 0.234 | 0.1251 | 1.95 | 62.6 |
+| 04 | FCDiT-B/2 | CLA (elu) | 0 | 97.21 | 70.18 | 13.46 | 0.157 | 0.216 | 0.1241 | 1.94 | 62.9 |
+| 05 | FCDiT-B/2 | softmax (`ConvMultiHeadAttention`) | 0 | **36.04** | 50.71 | 13.57 | **0.408** | **0.298** | 0.1250 | 1.98 | 61.5 |
+
+Not run yet: 06 (CLA + 2×2 blocks + 3×3 local branch) and 07–10 (KVT, ConvNN).
+
+What the results show:
+
+- **The fully convolutional design costs nothing.** With the same attention, FCDiT-B/2 and DiT-B/2 reach the same FID: 36.04 vs. 36.27 with softmax, 97.21 vs. 97.50 with CLA. Same parameters, same training speed, and no linear layers instead of 64. One seed per model can't resolve differences this small, so the claim is "matches DiT", not "beats it".
+- **Global linear attention costs most of the sample quality.** Replacing softmax with linear attention raises FID from about 36 to 92–97 (2.5–2.7×), cuts precision by more than half (0.16–0.17 vs. 0.40–0.41) and lowers recall (0.22–0.23 vs. 0.29–0.30). This holds for both the token form (MHLA) and the convolutional form (CLA). The gap is larger than Zhang et al.'s DiT-S/2 on ImageNet (68.4 → 89.7, see [Things to know](#plain-linear-attention-loses-quality-in-dit)).
+- **CLA vs. MHLA in DiT-B/2: 97.50 vs. 91.85**, although both compute elu+1 linear attention with the same heads. With one run each, this may be seed variance. One real difference is the initialization: MHLA has one fused `qkv` layer (C → 3C), CLA has separate `q` (C → C) and `kv` (C → 2C) layers, so under DiT's Xavier init CLA's Q weights start √2 larger and its K/V weights √(4/3) larger. A second seed of 02 and 03 would settle it.
+- **The training loss doesn't see the difference.** All five end at 0.124–0.125, and the loss curves track each other step for step (same seed and data order). Compare attentions by FID, not loss.
+- **IS is flat** (13.3–13.6) and does not separate the models on this 10-class dataset. FID, sFID and precision do.
+- **What the samples show:** for a given seed and class, every model produces the same layout, colors and object class. With softmax, objects are coherent: the French horn's tubing, the garbage truck and the golf ball's dimples. With linear attention (02, 03, 04), the same objects break into patchy, faceted fragments: a melted horn, a truck that looks like a collage, a faceted golf ball. This is the known weakness of a single global context: every query gets the same low-rank summary, so it can't focus on the nearby tokens that define local structure. Block mixing and the local branch (script 06) target exactly this.
+- **Speed:** every model trains at 1.94–2.08 steps/s (60–63 h). At 256 tokens CLA is slower than fused softmax attention ([Benchmark](#benchmark)), and attention is a small part of the step anyway, so DiT-B/2 is a quality comparison only. FCDiT-MHA trained with the pre-fix `ConvMultiHeadAttention`, but at 256 tokens that cost only about 3% in steps/s.
+- **Next:** script 06 is the main open question: how much of the 61-point FID gap block mixing and the local branch recover. Then a second seed for 02 and 03, and the focused feature map.
 
 ### Segmentation (`Segmentation/`)
 
@@ -639,11 +664,3 @@ bash ~/Convolutional-Linear-Attention/3D-problems/experiments/run_all.sh 2>&1 | 
 
 
 ### Additional info
-
-cd ~/Convolutional-Linear-Attention/Segmentation
-DATASETS=pets bash experiments/02_conv_replace.sh 2>&1 | tee ~/seg_02_pets_lv5.log ** Doing rn on 2 of 4 **
-
-cd ~/Convolutional-Linear-Attention/Segmentation
-bash experiments/06_resolution.sh 2>&1 | tee ~/seg_06_lv5.log
-
-~/dit-venv/bin/python aggregate_results.py --roots eval/experiments --out eval/experiments/report
