@@ -1,0 +1,23 @@
+{
+  "miou": 0.9122252004546624,
+  "pixel_acc": 0.9788694902906618,
+  "mean_acc": 0.9560779094072562,
+  "mdice": 0.952932147642088,
+  "iou_per_class": {
+    "background": 0.9760352588949104,
+    "bird": 0.8484151420144144
+  },
+  "fg_iou": 0.8484151420144144,
+  "fg_dice": 0.9179919843004599,
+  "ms_per_image": 9.783703377721126,
+  "checkpoint": "/home/exouser/Convolutional-Linear-Attention/Segmentation/results_sameinit/cub/segformer_b1_cla_convbackend/000-cub-segformer-b1-cla-convbk/last.pt",
+  "epoch": 50,
+  "split": "test",
+  "num_images": 5794,
+  "dataset": "cub",
+  "model": "segformer-b1",
+  "attention": "cla-convbk",
+  "image_size": 256,
+  "params": 11806914,
+  "val_miou": 0.9074666317328934
+}

@@ -1,0 +1,4 @@
+# SegFormer-B1, same attention init and LayerNorm after the mha K/V reduction
+segformer_b1_mha|segformer-b1|--attention mha --segformer-same-init
+segformer_b1_mhla|segformer-b1|--attention mhla --segformer-same-init
+segformer_b1_cla|segformer-b1|--attention cla --segformer-same-init

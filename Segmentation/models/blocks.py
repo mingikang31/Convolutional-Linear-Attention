@@ -146,6 +146,19 @@ class TransformerBlock2d(nn.Module):
         return x + self.drop_path(self.mlp(self.norm2(x)))
 
 
+def init_attention_projections(model, std=0.02):
+    """The same init for every attention type, in every transformer block of the model: nn.Linear and 1x1 Conv2d
+    weights of the attention ~ truncated normal, zero bias (SegFormer's and ViT's init)."""
+    for block in model.modules():
+        if not isinstance(block, TransformerBlock2d) or block.attn is None:
+            continue
+        for m in block.attn.modules():
+            if isinstance(m, nn.Linear) or (isinstance(m, nn.Conv2d) and m.kernel_size == (1, 1)):
+                nn.init.trunc_normal_(m.weight, std=std)
+                if m.bias is not None:
+                    nn.init.zeros_(m.bias)
+
+
 class AttentionStage(nn.Sequential):
     """Conv-free stand-in for a stack of 3x3 convs (cin -> cout channels, same resolution): a 1x1 projection,
     cfg.depth transformer blocks with a pointwise FFN, and a final LayerNorm. Its only spatial mixing is the

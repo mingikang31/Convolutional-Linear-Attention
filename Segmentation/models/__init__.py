@@ -26,7 +26,7 @@ _REPO = os.environ.get("CLA_REPO", str(Path(__file__).resolve().parents[2]))
 if _REPO not in sys.path:
     sys.path.insert(0, _REPO)
 
-from .blocks import ATTENTIONS, AttentionConfig  # noqa: E402
+from .blocks import ATTENTIONS, AttentionConfig, init_attention_projections  # noqa: E402
 from .deeplabv3plus import DeepLabV3Plus  # noqa: E402
 from .fcn import FCN8s  # noqa: E402
 from .pspnet import PSPNet  # noqa: E402
@@ -50,6 +50,10 @@ def add_model_args(parser):
     g.add_argument("--attention", choices=ATTENTIONS, default=None,
                    help="none | mha (softmax) | cla (convolutional linear) | mhla (multi-head linear) | kvt (top-k "
                         "softmax) | convnn | convnn-sampled | convnn-fast (Triton). Default: none, or cla for segformer")
+    g.add_argument("--attn-same-init", "--segformer-same-init", dest="attn_same_init",
+                   action=argparse.BooleanOptionalAction, default=True,
+                   help="same projection init (truncated normal, std 0.02) for every attention type, and in segformer a "
+                        "LayerNorm after mha's K/V reduction; --no-attn-same-init reproduces the runs before 2026-12-23")
     g.add_argument("--attn-mode", choices=["insert", "replace"], default="insert",
                    help="insert: attention blocks after the convs; replace: attention stages instead of the convs "
                         f"({', '.join(REPLACE_MODELS)})")
@@ -100,8 +104,20 @@ def attention_config(args):
     return AttentionConfig(attention=attention, **fields)
 
 
+def same_init(args):
+    """Checkpoints from before the option existed: False. The first SegFormer runs stored it as segformer_same_init."""
+    return getattr(args, "attn_same_init", getattr(args, "segformer_same_init", False))
+
+
 def build_model(args, num_classes, pretrained_backbone=None):
     """pretrained_backbone overrides args (evaluate.py passes False: the weights come from the checkpoint)."""
+    model = _build_model(args, num_classes, pretrained_backbone)
+    if same_init(args):
+        init_attention_projections(model)
+    return model
+
+
+def _build_model(args, num_classes, pretrained_backbone):
     attn = attention_config(args)
     pretrained = args.pretrained_backbone if pretrained_backbone is None else pretrained_backbone
     if args.model == "unet":
@@ -111,7 +127,8 @@ def build_model(args, num_classes, pretrained_backbone=None):
     if args.model == "segnet":
         return SegNet(num_classes, attn, pretrained_backbone=pretrained)
     if args.model.startswith("segformer"):
-        return SegFormer(num_classes, attn, variant=args.model.split("-")[1])
+        return SegFormer(num_classes, attn, variant=args.model.split("-")[1],
+                         same_init=same_init(args))
     raise ValueError(f"unknown model {args.model!r}")
 
 

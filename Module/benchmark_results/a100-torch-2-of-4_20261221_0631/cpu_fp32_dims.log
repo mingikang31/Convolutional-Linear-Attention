@@ -1,0 +1,69 @@
+host=a100-torch-2-of-4 device=cpu torch=2.15.0+cu132 cpu=AMD EPYC-Milan Processor cpu_count=32 torch_threads=32 amp=none tf32=None forward_only=False
+dim=256  heads=8  batch=4  iters=5x3  suite=all  (forward+backward, median ms | peak MiB on CUDA)
+
+1D
+layer                                          N=256 256             N=1024 1024             N=4096 4096
+MHA, flattened tokens (SDPA)               7.94                 43.73                274.45       
+MHA, flattened tokens (explicit)          14.55                160.14               2012.04       
+ConvMHA, channel-first (SDPA)              9.71                 36.93                261.69       
+ConvMHA, channel-first (explicit)          10.71                148.08               1928.51       
+MHLA, flattened tokens                     7.94                 19.65                110.71       
+CLA (elu, bmm)                            10.61                 22.68                107.20       
+CLA conv backend                          11.18                 22.97                102.71       
+KVT top-100, flattened                    11.26                339.73               4411.17       
+ConvNN k=9, flattened                     12.19                196.54               2172.26       
+ConvNN sampled 32, flattened              13.46                108.79                485.09       
+CLA relu                                  10.80                 21.85                 86.59       
+CLA softmax feature map                   12.65                 27.30                110.05       
+CLA focused                               26.78                 87.27                280.22       
+CLA qkv kernel 3                          11.86                 29.45                123.47       
+CLA kv_stride 2                           10.87                 22.84                 98.76       
+CLA local 3                               13.21                 30.26                143.28       
+CLA blocks 4                              13.92                 30.03                114.93       
+CLA blocks 4 + local 3                    16.04                 28.24                133.98       
+CLA causal (1D, chunked)                  14.65                 34.93                161.50       
+
+2D
+layer                                        N=256 16x16            N=1024 32x32            N=4096 64x64
+MHA, flattened tokens (SDPA)               6.82                 28.45                261.35       
+MHA, flattened tokens (explicit)           7.75                150.79               2028.63       
+ConvMHA, channel-first (SDPA)             10.59                 30.94                254.98       
+ConvMHA, channel-first (explicit)          10.51                142.58               1872.34       
+MHLA, flattened tokens                     7.76                 25.36                116.33       
+CLA (elu, bmm)                            10.34                 20.42                102.69       
+CLA conv backend                          11.55                 26.47                109.45       
+KVT top-100, flattened                     9.93                323.98               4550.89       
+ConvNN k=9, flattened                     14.96                205.28               2097.59       
+ConvNN sampled 32, flattened              13.62                104.17                477.47       
+CLA relu                                  10.66                 17.55                 94.49       
+CLA softmax feature map                   10.82                 29.52                114.83       
+CLA focused                               23.80                 91.78                263.53       
+CLA qkv kernel 3                          14.03                 39.80                155.15       
+CLA kv_stride 2                            9.61                 19.87                 74.34       
+CLA local 3                               12.59                 28.05                123.24       
+CLA blocks 4                              15.24                 26.08                 99.08       
+CLA blocks 4 + local 3                    15.28                 27.47                105.10       
+CLA flattened to 1D                       10.09                 26.79                105.36       
+
+3D
+layer                                        N=256 8x8x4           N=1024 16x8x8         N=4096 16x16x16
+MHA, flattened tokens (SDPA)               6.42                 30.79                256.86       
+MHA, flattened tokens (explicit)           7.01                141.55               1899.30       
+ConvMHA, channel-first (SDPA)              9.63                 33.28                258.76       
+ConvMHA, channel-first (explicit)           9.16                142.46               1857.61       
+MHLA, flattened tokens                     8.11                 21.43                104.92       
+CLA (elu, bmm)                            10.04                 23.46                100.94       
+CLA conv backend                          10.63                 26.01                103.28       
+KVT top-100, flattened                    10.53                322.60               4545.04       
+ConvNN k=9, flattened                     14.61                213.21               2117.03       
+ConvNN sampled 32, flattened              14.13                114.92                486.05       
+CLA relu                                   9.48                 20.14                107.26       
+CLA softmax feature map                   11.42                 23.86                115.45       
+CLA focused                               21.32                 79.26                285.60       
+CLA qkv kernel 3                          83.69                226.73               1165.21       
+CLA kv_stride 2                           12.41                 23.81                 70.29       
+CLA local 3                               19.40                 38.71                137.49       
+CLA blocks 4                              24.73                 40.83                113.24       
+CLA blocks 4 + local 3                    42.62                 61.73                133.68       
+CLA flattened to 1D                       11.03                 23.53                105.78       
+Saved /home/exouser/Convolutional-Linear-Attention/Module/benchmark_results/a100-torch-2-of-4_20261221_0631/cpu_fp32_dims.json and /home/exouser/Convolutional-Linear-Attention/Module/benchmark_results/a100-torch-2-of-4_20261221_0631/cpu_fp32_dims.md

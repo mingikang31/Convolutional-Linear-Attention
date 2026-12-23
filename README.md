@@ -515,7 +515,7 @@ What the results show:
   | DeepLabV3+ | ASPP |
 
   With `--attention none`, the stage keeps only its pointwise layers. That control shows what the spatial mixing contributes. Run names start with `rep-`, e.g. `rep-cla-lv2`.
-- **SegFormer** is written channel-first, so with `cla` it is a fully convolutional transformer. Its `mha` is SegFormer's own reduced attention: K/V are shrunk by each stage's ratio, which also adds parameters (15.1M vs 11.8M for B1). Compare attention types within one architecture.
+- **SegFormer** is written channel-first, so with `cla` it is a fully convolutional transformer. Its `mha` is SegFormer's own reduced attention: K/V are shrunk by each stage's ratio, which also adds parameters (13.7M vs 11.8M for B1; 15.1M before the 2026-12-23 fix). Compare attention types within one architecture.
 - **Attention options:** the same as DiT, plus `--attn-mode`, `--attn-head-dim`, `--attn-depth`, `--attn-levels` and `--attn-kv-stride`.
 
 **Datasets**
@@ -647,8 +647,22 @@ Adding CLA helps by 0.7–1.1 points on CUB and Pets, and by 4.4 on VOC when add
 | B2, MHLA | 91.6 | 94.4 | 23.7 | 20.4 | 15.9 | 0.37 | 2.8 |
 | B2, **CLA** | 91.1 | 92.8 | 19.1 | 20.4 | 16.8 | 0.39 | 2.9 |
 
-- **CLA is far above softmax (3–16 points on CUB and Pets), but this is not a clean win for linear attention.** Softmax SegFormer gets worse from B0 to B1 and varies by up to 11 points between identical runs, so it is training poorly from scratch. It also differs in design: its K/V maps are shrunk 8/4/2/1×, while CLA and MHLA see full-resolution K/V. Pretrain, or tune the recipe, before claiming this in the paper.
-- **MHLA beats CLA in every SegFormer pair,** by 0.6–2.2 points on CUB and Pets and 4.6–5.9 on VOC, although both compute the same attention with the same parameter count. In U-Net they tie. The cause is not known; as in DiT, check the initialization and run more seeds.
+**These rows, the SegFormer 512 px rows and the SegFormer CLA options below are superseded** (setup problems found on 2026-12-23). Don't draw conclusions about attention types from them:
+- **Different init.** SegFormer's init covered only conv layers, so CLA's and softmax's 1×1-conv projections started 1.7–2.4× larger than MHLA's `nn.Linear` ones.
+- **Missing LayerNorm.** Softmax's K/V reduction lacked the LayerNorm of the original SegFormer.
+
+Both are fixed in [`segformer.py`](Segmentation/models/segformer.py) (`--attn-same-init`, on by default; `--no-attn-same-init` gives the old model). B1 retrained, same settings and seed ([`comparison.md`](Segmentation/eval_sameinit/comparison.md)):
+
+| B1, test mIoU (old → new) | CUB | Pets | VOC | Params (M) | ms/img (CUB) |
+|---|---|---|---|---|---|
+| Softmax | 74.8 → 90.5 | 79.6 → 93.4 | 4.7 → 24.0 | 13.7 | 7.9 |
+| MHLA | 91.0 → 91.0 | 93.9 → 93.8 | 22.8 → 23.0 | 11.8 | 8.6 |
+| **CLA** | 90.1 → 91.1 | 91.8 → 93.4 | 17.3 → 24.9 | 11.8 | 9.3 |
+
+- **The three attention types perform about the same.** The remaining gaps (at most 0.6 points on CUB and Pets, 1.9 on VOC) are too small to rank with one seed. The old CLA–softmax and MHLA–CLA gaps came from the setup.
+- **CLA is not faster here:** SegFormer's softmax attention has reduced K/V. CLA has 14% fewer parameters.
+
+The whole suite is being rerun with the shared init in every model (`Segmentation/test_scripts_sameinit/run_all_sameinit.sh` → `results_sameinit/`, `eval_sameinit/`).
 
 **512 px**
 

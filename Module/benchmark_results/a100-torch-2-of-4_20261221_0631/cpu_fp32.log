@@ -1,0 +1,16 @@
+host=a100-torch-2-of-4 device=cpu torch=2.15.0+cu132 cpu=AMD EPYC-Milan Processor cpu_count=32 torch_threads=32 amp=none tf32=None forward_only=False
+dim=256  heads=8  batch=4  iters=5x3  suite=attention  (forward+backward, median ms | peak MiB on CUDA)
+
+2D
+layer                                        N=256 16x16            N=1024 32x32            N=4096 64x64
+MHA, flattened tokens (SDPA)               8.47                 40.14                255.07       
+MHA, flattened tokens (explicit)          10.65                156.09               1940.85       
+ConvMHA, channel-first (SDPA)              9.98                 57.26                289.58       
+ConvMHA, channel-first (explicit)           9.75                144.33               2016.17       
+MHLA, flattened tokens                     8.27                 18.96                111.30       
+CLA (elu, bmm)                            10.91                 22.70                111.40       
+CLA conv backend                          11.51                 27.46                101.61       
+KVT top-100, flattened                    10.67                219.43               4489.05       
+ConvNN k=9, flattened                     13.59                121.70               2037.68       
+ConvNN sampled 32, flattened              12.83                 57.25                470.73       
+Saved /home/exouser/Convolutional-Linear-Attention/Module/benchmark_results/a100-torch-2-of-4_20261221_0631/cpu_fp32.json and /home/exouser/Convolutional-Linear-Attention/Module/benchmark_results/a100-torch-2-of-4_20261221_0631/cpu_fp32.md

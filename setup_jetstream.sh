@@ -32,4 +32,4 @@ deactivate
 
 # Hugging Face token: train.py / sample.py / sample_ddp.py read it from the repo's .env (git-ignored, see DiT/env.py).
 # Replace hf_... with your token; it is never committed:
-echo 'HF_TOKEN=hf_...' > ~/Convolutional-Linear-Attention/.env
+echo 'HF_TOKEN=' > ~/Convolutional-Linear-Attention/.env

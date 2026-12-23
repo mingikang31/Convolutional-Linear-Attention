@@ -1,0 +1,11 @@
+# CLA ablations (SegFormer-B1 and U-Net with CLA stages)
+segformer_b1_cla|segformer-b1|--attention cla
+segformer_b1_cla_relu|segformer-b1|--attention cla --attn-feature-map relu
+segformer_b1_cla_softmax|segformer-b1|--attention cla --attn-feature-map softmax
+segformer_b1_cla_focused|segformer-b1|--attention cla --attn-feature-map focused
+segformer_b1_cla_blk2|segformer-b1|--attention cla --attn-num-blocks 2
+segformer_b1_cla_blk4|segformer-b1|--attention cla --attn-num-blocks 4
+segformer_b1_cla_loc3|segformer-b1|--attention cla --attn-local-kernel 3
+segformer_b1_cla_blk2_loc3|segformer-b1|--attention cla --attn-num-blocks 2 --attn-local-kernel 3
+segformer_b1_cla_kv2|segformer-b1|--attention cla --attn-kv-stride 2
+segformer_b1_cla_convbackend|segformer-b1|--attention cla --attn-backend conv

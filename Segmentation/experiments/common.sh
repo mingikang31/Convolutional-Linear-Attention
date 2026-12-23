@@ -31,6 +31,7 @@ LR=${LR:-3e-4}
 NUM_WORKERS=${NUM_WORKERS:-8}
 SAVE_VIS=${SAVE_VIS:-8}                           # columns in vis_test.png
 EXTRA_TRAIN_ARGS=${EXTRA_TRAIN_ARGS:-}            # added to every train.py call, e.g. "--eval-every 10"
+HALF_CKPT=${HALF_CKPT:-0}                         # 1: after its evaluation, store a run's last.pt in fp16 (half the disk)
 ONLY=${ONLY:-}                                    # bash regex on config names, e.g. ONLY=_mha runs only softmax configs
 
 SEG_DIR=$REPO/Segmentation
@@ -125,6 +126,9 @@ run_one() {
       --device "$DEVICE"; then
     record_failure "$group $dataset $name: evaluation"
     return 1
+  fi
+  if [ "$HALF_CKPT" = 1 ]; then
+    "$PY" experiments/halve_ckpt.py "$run_dir/last.pt" || echo "could not halve $run_dir/last.pt (kept as is)"
   fi
 }
 

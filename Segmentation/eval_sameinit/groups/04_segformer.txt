@@ -1,0 +1,12 @@
+# SegFormer B0 / B1 / B2 with interchangeable attention
+segformer_b0_mha|segformer-b0|--attention mha
+segformer_b0_mhla|segformer-b0|--attention mhla
+segformer_b0_cla|segformer-b0|--attention cla
+segformer_b1_mha|segformer-b1|--attention mha
+segformer_b1_mhla|segformer-b1|--attention mhla
+segformer_b1_cla|segformer-b1|--attention cla
+segformer_b2_mha|segformer-b2|--attention mha
+segformer_b2_mhla|segformer-b2|--attention mhla
+segformer_b2_cla|segformer-b2|--attention cla
+segformer_b0_kvt|segformer-b0|--attention kvt --attn-topk 64
+segformer_b0_convnn|segformer-b0|--attention convnn --attn-convnn-k 9

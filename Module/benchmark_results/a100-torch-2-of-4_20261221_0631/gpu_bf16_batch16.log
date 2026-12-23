@@ -1,0 +1,19 @@
+host=a100-torch-2-of-4 device=cuda torch=2.15.0+cu132 cpu=AMD EPYC-Milan Processor cpu_count=32 torch_threads=32 amp=bf16 tf32=False forward_only=False gpu=NVIDIA A100-SXM4-40GB gpu_memory_gib=39.5 cuda=13.2 cudnn=92600
+dim=256  heads=8  batch=16  iters=10x3  suite=attention  (forward+backward, median ms | peak MiB on CUDA)
+
+2D
+layer                                        N=256 16x16            N=1024 32x32            N=4096 64x64            N=9216 96x96         N=16384 128x128
+MHA, flattened tokens (SDPA)               1.47 |    37           1.72 |   139          10.49 |   550          42.56 |  1235         124.47 |  2194
+MHA, flattened tokens (explicit)           2.38 |   150           8.30 |  2130                   OOM                      skip                    skip
+ConvMHA, channel-first (SDPA)              1.74 |    39           1.61 |   147          10.29 |   582          43.18 |  1307         125.05 |  2322
+ConvMHA, channel-first (explicit)           2.35 |   148           8.10 |  2122         111.70 | 33058                   OOM                      skip
+MHLA, flattened tokens                     2.61 |    64           2.72 |   228          10.13 |   905          22.35 |  2032          39.14 |  3611
+CLA (elu, bmm)                             2.74 |    59           2.65 |   228           8.74 |   905          19.33 |  2032          33.40 |  3611
+CLA conv backend                           2.66 |    59           3.29 |   228           8.56 |   905          17.18 |  2032          28.62 |  3611
+KVT top-100, flattened                     2.36 |   168          17.00 |  2250         217.76 | 35106                   OOM                      skip
+ConvNN k=9, flattened                      3.41 |   188          15.91 |   768         107.20 |  8578                   OOM                      skip
+ConvNN sampled 32, flattened               3.77 |   223          18.85 |   884         144.71 |  3527         538.48 |  7933        1173.10 | 14099
+/home/exouser/dit-venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+ConvNN fast k=9, flattened                 2.82 |   142          10.57 |   610          85.29 |  8578                   OOM                      skip
+Saved /home/exouser/Convolutional-Linear-Attention/Module/benchmark_results/a100-torch-2-of-4_20261221_0631/gpu_bf16_batch16.json and /home/exouser/Convolutional-Linear-Attention/Module/benchmark_results/a100-torch-2-of-4_20261221_0631/gpu_bf16_batch16.md
