@@ -22,7 +22,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 from timm.models.vision_transformer import PatchEmbed
 
-from models import DiT, LabelEmbedder, TimestepEmbedder, get_2d_sincos_pos_embed
+from models import DiT, LabelEmbedder, TimestepEmbedder, get_2d_sincos_pos_embed, match_fused_qkv_init
 from Module import CLA2d, ConvMultiHeadAttention
 
 
@@ -121,8 +121,10 @@ class FCDiT(nn.Module):
         learn_sigma=True,
         attention="cla",
         attn_kwargs=None,
+        attn_init="fused",
     ):
         super().__init__()
+        self.attn_init = attn_init
         self.learn_sigma = learn_sigma
         self.in_channels = in_channels
         self.out_channels = in_channels * 2 if learn_sigma else in_channels
@@ -171,6 +173,10 @@ class FCDiT(nn.Module):
         nn.init.constant_(self.final_layer.adaLN_modulation[-1].bias, 0)
         nn.init.constant_(self.final_layer.conv.weight, 0)
         nn.init.constant_(self.final_layer.conv.bias, 0)
+
+        # Same Q/K/V weight scale as DiT's fused qkv layer:
+        if self.attn_init == "fused":
+            match_fused_qkv_init(self.blocks, self.pos_embed.shape[1])
 
     def forward(self, x, t, y):
         """

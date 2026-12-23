@@ -23,7 +23,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 NAME=05_fcdit_b2_mha
 MODEL=FCDiT-B/2
-ATTN_ARGS=(--attention mha)
+ATTN_ARGS=(--attention mha --attn-init legacy)   # the init this run was trained with
 
 MODEL_TAG=${MODEL//\//-}   # DiT-B/2 -> DiT-B-2 (how train.py names the experiment folder)
 RESULTS_DIR=$RESULTS_ROOT/${NAME}_${EPOCHS}ep_${IMAGE_SIZE}px_${BATCH}bs

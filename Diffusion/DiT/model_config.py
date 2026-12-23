@@ -21,10 +21,14 @@ Model registry and the attention command-line options shared by train.py, sample
     --attn-num-samples     convnn-sampled        32       keys sampled per forward pass
     --attn-sampling        convnn-sampled        random   random | spatial
     --attn-sample-padding  convnn-sampled        0        spatial sampling: tokens skipped at both ends
+    --attn-init            cla, convnn*, FCDiT   fused    Q/K/V weight scale at the start of training: fused (that of
+                                                          mha/mhla/kvt's single qkv layer) | legacy (runs before
+                                                          2026-12-23, 1.15-1.41x larger). No effect on the others
 
 train.py saves the resolved values in the checkpoint's "args". sample.py and sample_ddp.py read them
 back, so a checkpoint is sampled with the attention it was trained with unless a flag overrides it.
-Options missing from a checkpoint (it predates them) take their defaults; old checkpoints resolve to mha.
+Options missing from a checkpoint (it predates them) take their defaults; old checkpoints resolve to mha and to
+--attn-init legacy.
 """
 
 from models import DiT_models
@@ -58,6 +62,9 @@ OPTIONS = {
 }
 
 
+ATTN_INITS = ("fused", "legacy")
+
+
 def default_attention(model_name):
     return "cla" if model_name.startswith("FCDiT") else "mha"
 
@@ -66,6 +73,9 @@ def add_attention_args(parser):
     g = parser.add_argument_group("attention (defaults: from the checkpoint when sampling; see model_config.py)")
     g.add_argument("--attention", type=str, choices=ATTENTIONS, default=None,
                    help="Default: mha for DiT-*, cla for FCDiT-*.")
+    g.add_argument("--attn-init", choices=ATTN_INITS, default=None,
+                   help="Q/K/V weight scale at the start of training: fused = the same for every attention type, "
+                        "legacy = runs before 2026-12-23 (default fused; legacy for checkpoints without the option)")
     for dest, (default, users, _, kind, help_text) in OPTIONS.items():
         g.add_argument("--" + dest.replace("_", "-"), default=None, **kind,
                        help=f"{', '.join(users)}: {help_text} (default {default})")
@@ -78,6 +88,8 @@ def resolve_attention_args(args, ckpt_args=None):
         if getattr(args, name) is None:
             saved = getattr(ckpt_args, name, None) if ckpt_args is not None else None
             setattr(args, name, default if saved is None else saved)
+    if args.attn_init is None:
+        args.attn_init = "fused" if ckpt_args is None else getattr(ckpt_args, "attn_init", "legacy")
     unused = [f"--{dest.replace('_', '-')}" for dest, (default, users, *_) in OPTIONS.items()
               if args.attention not in users and getattr(args, dest) != default]
     if unused:
@@ -94,7 +106,10 @@ def attention_kwargs(args):
 
 
 def attention_summary(args):
-    return " ".join([args.attention] + [f"{k}={v}" for k, v in attention_kwargs(args).items()])
+    parts = [args.attention] + [f"{k}={v}" for k, v in attention_kwargs(args).items()]
+    if args.model.startswith("FCDiT") or args.attention not in ("mha", "mhla", "kvt"):  # separate Q/K/V layers
+        parts.append(f"init={args.attn_init}")
+    return " ".join(parts)
 
 
 def build_model(args, latent_size):
@@ -103,4 +118,5 @@ def build_model(args, latent_size):
         num_classes=args.num_classes,
         attention=args.attention,
         attn_kwargs=attention_kwargs(args),
+        attn_init=args.attn_init,
     )

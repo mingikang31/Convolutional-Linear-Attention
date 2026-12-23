@@ -119,6 +119,30 @@ encoder. It was fragmentation, not a real shortage: about 19 GB was reserved by 
 unusable. Setting `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` before training fixes it
 (peak about 35.6 GB of 40 GB, 1.08 steps/sec). `dit_script_3.sh` sets it. No code change.
 
+## 8. Attention types started from different weight scales
+
+Xavier's range depends on the layer's output size. `mha`, `mhla` and `kvt` in DiT compute Q, K and V with one
+fused layer (D -> 3D), while CLA, ConvNN and both FCDiT attentions use separate layers, which therefore started
+with larger weights. Std at initialization for DiT-B/2:
+
+| Attention | Q | K, V | output |
+|---|---|---|---|
+| `mha`, `mhla`, `kvt` (DiT) | 0.0255 | 0.0255 | 0.0361 |
+| `cla` (DiT), `cla` and `mha` (FCDiT), legacy | 0.0361 | 0.0295 | 0.0361 |
+| `convnn*`, legacy | 0.0361 | 0.0361 | 0.0361 |
+| every type with `--attn-init fused` | 0.0255 | 0.0255 | 0.0361 |
+
+Fix: `match_fused_qkv_init` (`models.py`) rescales the separate Q/K/V weights after the model's own init. It draws
+no random numbers, so with the same seed only the scale changes. `--attn-init fused` is the default for new
+training; `legacy` gives the old weights, and checkpoints without the option resolve to it. The layers in `Module/`
+did not change. This is recipe B of `Segmentation/ATTENTION_INIT_FIX.md`.
+
+- Runs 01, 02 and 07 are unaffected: their initial weights are identical under both settings.
+- Runs 03-06 used the legacy init, and their scripts now pin it. `11_dit_b2_cla_sameinit.sh` is 03 with the fix.
+- Inside FCDiT (04 vs. 05), both attentions had the same scales. Only FCDiT vs. DiT comparisons are affected.
+- 08-10 had not been run before the fix and use the new default.
+- The effect on FID is not known yet. Compare 03 with 11.
+
 ## Evaluation metrics (`evaluate_metrics.py`)
 
 The DiT paper measures quality with ADM's TensorFlow evaluator: FID, sFID, Inception Score,

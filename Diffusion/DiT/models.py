@@ -35,6 +35,26 @@ def modulate(x, shift, scale):
 #                         Interchangeable Attention Layers                      #
 #################################################################################
 
+def match_fused_qkv_init(blocks, dim):
+    """Give separate Q/K/V projections the weight scale of one Xavier-initialized nn.Linear(dim, 3 * dim).
+
+    Xavier's range depends on fan-out, so CLA's q_proj / kv_proj and ConvNN's W_q / W_k / W_v start 1.15-1.41x
+    larger than the fused qkv layer of mha, mhla and kvt (see fixed_errors.md, section 8). Call this after the
+    model's Xavier init: it rescales those weights and draws no random numbers, so with the same seed only the
+    scale differs from the legacy init. Fused qkv layers and output projections are left alone.
+    """
+    for block in blocks:
+        for name, m in block.attn.named_modules():
+            if name.split(".")[-1] not in ("q", "kv", "q_proj", "kv_proj", "W_q", "W_k", "W_v"):
+                continue
+            if m.weight[0, 0].numel() != 1:
+                raise ValueError("the fused-qkv init only covers pointwise Q/K/V projections; "
+                                 "use --attn-init legacy with --attn-qkv-kernel > 1")
+            fan_out, fan_in = m.weight.shape[:2]
+            with torch.no_grad():
+                m.weight.mul_(math.sqrt((fan_in + fan_out) / (dim + 3 * dim)))
+
+
 class TokenCLA(nn.Module):
     """CLA2d on DiT's (N, T, D) tokens: the square token grid is viewed as a (N, D, h, w) map."""
     def __init__(self, dim, num_heads, **cla_kwargs):
@@ -200,8 +220,10 @@ class DiT(nn.Module):
         learn_sigma=True,
         attention="mha",
         attn_kwargs=None,
+        attn_init="fused",
     ):
         super().__init__()
+        self.attn_init = attn_init
         self.learn_sigma = learn_sigma
         self.in_channels = in_channels
         self.out_channels = in_channels * 2 if learn_sigma else in_channels
@@ -261,6 +283,10 @@ class DiT(nn.Module):
         nn.init.constant_(self.final_layer.adaLN_modulation[-1].bias, 0)
         nn.init.constant_(self.final_layer.linear.weight, 0)
         nn.init.constant_(self.final_layer.linear.bias, 0)
+
+        # Same Q/K/V weight scale for every attention type:
+        if self.attn_init == "fused":
+            match_fused_qkv_init(self.blocks, self.pos_embed.shape[-1])
 
     def unpatchify(self, x):
         """

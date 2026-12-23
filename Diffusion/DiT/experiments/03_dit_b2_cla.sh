@@ -24,7 +24,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 NAME=03_dit_b2_cla
 MODEL=DiT-B/2
-ATTN_ARGS=(--attention cla)
+ATTN_ARGS=(--attention cla --attn-init legacy)   # the init this run was trained with
 
 MODEL_TAG=${MODEL//\//-}   # DiT-B/2 -> DiT-B-2 (how train.py names the experiment folder)
 RESULTS_DIR=$RESULTS_ROOT/${NAME}_${EPOCHS}ep_${IMAGE_SIZE}px_${BATCH}bs
