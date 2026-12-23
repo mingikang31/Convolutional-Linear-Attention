@@ -24,3 +24,6 @@ cla_sections.tex
 
 old
 old/*
+
+.Rhistory
+.Rapp.history

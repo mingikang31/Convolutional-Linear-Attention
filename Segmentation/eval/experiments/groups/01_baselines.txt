@@ -1,0 +1,8 @@
+# Classic models without attention, and SegFormer-B1
+unet|unet|--attention none
+fcn8s|fcn8s|--attention none
+segnet|segnet|--attention none
+pspnet|pspnet|--attention none
+deeplabv3plus|deeplabv3plus|--attention none
+segformer_b1_mha|segformer-b1|--attention mha
+segformer_b1_cla|segformer-b1|--attention cla

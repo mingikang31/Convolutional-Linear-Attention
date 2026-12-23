@@ -1,0 +1,23 @@
+{
+  "miou": 0.9791739049707822,
+  "pixel_acc": 0.9905114547820602,
+  "mean_acc": 0.9912543693977526,
+  "mdice": 0.9894664875025136,
+  "iou_per_class": {
+    "background": 0.9856717775226295,
+    "pet": 0.9726760324189347
+  },
+  "fg_iou": 0.9726760324189347,
+  "fg_dice": 0.9861487810811185,
+  "ms_per_image": 8.200330502131122,
+  "checkpoint": "/home/exouser/Convolutional-Linear-Attention/Segmentation/results/experiments/pets/deeplabv3plus_rep_convnn/000-pets-deeplabv3plus-rep-convnn-k9-depthwise/last.pt",
+  "epoch": 80,
+  "split": "test",
+  "num_images": 3669,
+  "dataset": "pets",
+  "model": "deeplabv3plus",
+  "attention": "rep-convnn-k9-depthwise",
+  "image_size": 256,
+  "params": 26390562,
+  "val_miou": 0.9869766093690292
+}

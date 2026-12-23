@@ -1,0 +1,23 @@
+{
+  "miou": 0.9139546091440655,
+  "pixel_acc": 0.9589857719557935,
+  "mean_acc": 0.960700553829021,
+  "mdice": 0.9548651892631083,
+  "iou_per_class": {
+    "background": 0.9389289739129556,
+    "pet": 0.8889802443751753
+  },
+  "fg_iou": 0.8889802443751753,
+  "fg_dice": 0.9412276777613695,
+  "ms_per_image": 11.562745506137444,
+  "checkpoint": "/home/exouser/Convolutional-Linear-Attention/Segmentation/results/experiments/pets/segformer_b1_cla_focused/000-pets-segformer-b1-cla-focused/last.pt",
+  "epoch": 80,
+  "split": "test",
+  "num_images": 3669,
+  "dataset": "pets",
+  "model": "segformer-b1",
+  "attention": "cla-focused",
+  "image_size": 256,
+  "params": 11808962,
+  "val_miou": 0.9235884072260301
+}

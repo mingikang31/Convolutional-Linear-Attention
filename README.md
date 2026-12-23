@@ -18,29 +18,20 @@ The attention layers live in [`Module/`](Module/). Each one is tested against an
 
 ## TODO: redo timings after the `ConvMultiHeadAttention` fix (2026-12-19)
 
-Until 2026-12-19, `ConvMultiHeadAttention` passed PyTorch's SDPA a non-contiguous view, so it fell back to the unfused math kernel and built the full N×N matrix: 16× slower and 60× more memory than fused SDPA at 64² on the A100 ([Benchmark](#benchmark)). `_tokens` in [`Module/MHA.py`](Module/MHA.py) now returns a contiguous tensor. The math is the same, so **mIoU, FID and samples from earlier runs are still valid**; only their **speed and memory** overstate softmax attention's cost.
+`ConvMultiHeadAttention` passed PyTorch's SDPA a transposed view. For a plain channel-first (NCHW) input, its last dimension is not contiguous, so SDPA fell back to the unfused math kernel and built the full N×N matrix: 16× slower and 60× more memory than fused SDPA at 64² on the A100 ([Benchmark](#benchmark)). `_tokens` in [`Module/MHA.py`](Module/MHA.py) now returns a contiguous tensor. The outputs are the same.
 
-**Affected:** every Segmentation `--attention mha` config (U-Net, DeepLabV3+, PSPNet and SegFormer, in 01, 02, 03, 04 and 06) and FCDiT-B/2 MHA (`Diffusion/DiT/experiments/05_fcdit_b2_mha.sh`). **Not affected:** DiT-B/2 MHA (`01`, timm's token attention), every CLA / MHLA / KVT / ConvNN run, and `3D-problems/` (token-layout `MultiHeadAttention`).
+**Correction (2026-12-22): only the layer benchmark was affected.** This section used to say that the Segmentation `mha` and FCDiT-B/2 MHA runs overstated softmax's cost. They did not. Their blocks apply a channel LayerNorm just before the attention, which leaves the tensor in channels-last memory order, so the last dimension was already contiguous and SDPA already used a fused kernel. The retrained Segmentation runs confirm it: U-Net level 3 at 512 px takes 71.3 ms per image, against 71.0 before. In these models the fix only adds a copy: the retrained runs are typically 2–3% slower (at most 9% per image and 16% in training time) and use up to 3% more memory.
 
-- [ ] **Sync and test on the server.** Copy `Module/MHA.py`, then run `~/dit-venv/bin/python -m Module.test_attention`. Python loads the module when a run starts, so jobs that are already running keep the old version.
-- [ ] **Rerun the GPU benchmark** and update the ConvMHA rows in [Benchmark](#benchmark). ConvMHA should now match token MHA (SDPA), about 3.5 ms and 139 MiB at 64² in bf16. The CPU passes were affected too (2,014 ms vs. 245 for token SDPA at 64²).
+- [x] **Segmentation `mha` runs:** retrained and merged into `Segmentation/eval` and `Segmentation/results` ([results](#results-80-configurations-on-cub-pets-and-voc-2026-12-22)).
+- [x] **FCDiT-B/2 MHA (`05`):** nothing to redo. Its speed and memory are valid too.
+- [ ] **Rerun the benchmark** and update the ConvMHA rows in [Benchmark](#benchmark). ConvMHA should now match token MHA (SDPA), about 3.5 ms and 139 MiB at 64² in bf16.
   ```bash
   cd ~/Convolutional-Linear-Attention
   PASSES="gpu_fp32 gpu_tf32 gpu_bf16 gpu_bf16_inference gpu_bf16_batch16 gpu_bf16_dims gpu_fp32_dims cpu_fp32 cpu_fp32_inference cpu_fp32_dims" \
     bash Module/run_benchmarks.sh
   ```
-- [ ] **Re-evaluate the Segmentation `mha` runs** to re-measure ms/image with the fixed layer. Move their old evaluations aside; the scripts then skip the already-trained runs and only evaluate the missing ones. (`*mha*` does not match `mhla`.)
-  ```bash
-  cd ~/Convolutional-Linear-Attention/Segmentation
-  for d in eval/experiments/*/*mha*/; do
-    mkdir -p "eval/pre_convmha_fix/$d" && mv "$d"metrics.json "eval/pre_convmha_fix/$d"
-  done
-  bash experiments/run_all.sh 2>&1 | tee ~/seg_mha_reeval.log
-  ~/dit-venv/bin/python aggregate_results.py --roots eval/experiments --out eval/experiments/report
-  ```
-- [ ] **Segmentation training time and peak memory** (`history.json`, the training log) of the `mha` runs are still from the old layer. Don't quote them, or retrain those configs (move their `results/experiments/<dataset>/<name>/` folders aside first) if the paper compares training cost. The 512 px `mha` runs in `06_resolution.sh` are where the difference is largest.
-- [ ] **FCDiT-B/2 MHA (`05`)**: its FID (36.04) and samples stand, but its training speed, memory and sampling time are from the old layer. At 256 tokens the effect was small (1.98 vs. 2.04 steps/s for DiT-B/2 MHA), but re-measure before comparing FCDiT-MHA's cost with DiT-B/2 or FCDiT-CLA.
-- [ ] **Paper (`cla_sections.tex`)**: Table 1 has no ConvMHA row, so it's unaffected. Fill the `ms/img` column of the segmentation table only from the re-evaluated runs, and delete the `% NOTE` above the segmentation results once that's done.
+- [ ] **Optional:** copy in `_tokens` only when the last dimension is not contiguous, which avoids the extra cost in the models.
+- [ ] **Paper (`cla_sections.tex`)**: fill the segmentation table from [`summary.csv`](Segmentation/eval/experiments/summary.csv) and delete the `% NOTE` above the segmentation results (it repeats the wrong claim).
 
 ---
 
@@ -222,7 +213,7 @@ In the CPU 1D/2D/3D pass at 64² (N = 4,096): SDPA 247 ms, token linear attentio
 - **The two backends:** the grouped 1×1 conv is 17–30% faster at large N in bf16 and fp32 (9.4 vs. 11.9 ms at 128² and 36.6 vs. 47.7 at 256² in bf16). With TF32 and in bf16 inference they tie. On the CPU neither is consistently faster.
 - **Options (N = 65,536, bf16, vs. CLA bmm 47.7 ms in 2D):** relu costs the same as elu and uses 14% less memory; the softmax feature map costs +16% and focused +44% (and 44% more memory). `kv_stride=2` is the fastest variant (34.2 ms) and saves 16% memory. Block mixing is *not* slower at large N (36.4 ms) but uses 29% more memory, and adds about 1 ms at small N. `qkv_kernel_size=3` costs +21% in 2D and +68% in 3D (3×3×3 convs); in fp32 3D it is 8× slower (632 vs. 75.5 ms). Causal 1D costs +33% over non-causal.
 - **CPU:** at 64², CLA trains 2–2.7× faster than SDPA and as fast as or faster than token linear attention. For inference, token linear attention is fastest (46.7 vs. 55.9 ms).
-- ⚠ **`ConvMultiHeadAttention` got no fused SDPA kernel in this run (fixed since).** It used 8,290 MiB at 64², the same as explicit softmax, and was 16× slower than token MHA (56.4 vs. 3.5 ms). `_tokens` ([`Module/MHA.py`](Module/MHA.py)) passed SDPA a transposed view whose last dimension was not contiguous, so PyTorch fell back to its unfused math kernel. `_tokens` now returns a contiguous tensor; on the CPU at 64² this took ConvMHA from 1,078 to 267 ms, the same as token MHA (268 ms). Segmentation's `mha` and FCDiT's `mha` runs trained before the fix have correct outputs and metrics, but their **time and memory overstate the cost of softmax attention**. Re-time them, and rerun `bash Module/run_benchmarks.sh` for new ConvMHA rows.
+- ⚠ **`ConvMultiHeadAttention` got no fused SDPA kernel in this run (fixed since).** It used 8,290 MiB at 64², the same as explicit softmax, and was 16× slower than token MHA (56.4 vs. 3.5 ms). `_tokens` ([`Module/MHA.py`](Module/MHA.py)) passed SDPA a transposed view whose last dimension was not contiguous, so PyTorch fell back to its unfused math kernel. `_tokens` now returns a contiguous tensor; on the CPU at 64² this took ConvMHA from 1,078 to 267 ms, the same as token MHA (268 ms). This happens only with plain NCHW input, as in this benchmark. Segmentation and FCDiT were not affected ([why](#todo-redo-timings-after-the-convmultiheadattention-fix-2026-12-19)). Rerun `bash Module/run_benchmarks.sh` for new ConvMHA rows.
 
 ### Running it
 
@@ -373,7 +364,7 @@ In Zhang et al., DiT-S/2 FID is 68.4 with softmax, 89.7 with plain linear attent
    - `qkv_kernel_size`
    - backend, to show they are equivalent
 6. **Benchmark on the training GPU.** Done on the A100 (2026-12-19, [Benchmark](#benchmark)): 1D/2D/3D up to N = 65,536, against fused and explicit softmax, with peak memory. CLA beats FlashAttention from 96² in bf16, and the CLA-vs-token gap reproduces at a smaller, stable margin. Left to do:
-   - `ConvMultiHeadAttention` now gets the fused SDPA kernel (it fell back to the math kernel before). Rerun the benchmark and re-time the `mha` runs: see the [checklist at the top](#todo-redo-timings-after-the-convmultiheadattention-fix-2026-12-19).
+   - `ConvMultiHeadAttention` now gets the fused SDPA kernel (it fell back to the math kernel before). Rerun the benchmark: see the [checklist at the top](#todo-redo-timings-after-the-convmultiheadattention-fix-2026-12-19).
 7. **Fused kernel (§4.4).** Write a Triton or CUDA kernel that builds A and applies it in one pass, only if profiling on GPU shows the two-step version is a bottleneck.
 8. **Finish the paper.** Complete the §4.3 text, then the Introduction, Related Work (list [above](#novelty-and-the-closest-prior-work)), Experiments and Discussion.
 
@@ -486,7 +477,7 @@ What the results show:
 - **The training loss doesn't see the difference.** All five end at 0.124–0.125, and the loss curves track each other step for step (same seed and data order). Compare attentions by FID, not loss.
 - **IS is flat** (13.3–13.6) and does not separate the models on this 10-class dataset. FID, sFID and precision do.
 - **What the samples show:** for a given seed and class, every model produces the same layout, colors and object class. With softmax, objects are coherent: the French horn's tubing, the garbage truck and the golf ball's dimples. With linear attention (02, 03, 04), the same objects break into patchy, faceted fragments: a melted horn, a truck that looks like a collage, a faceted golf ball. This is the known weakness of a single global context: every query gets the same low-rank summary, so it can't focus on the nearby tokens that define local structure. Block mixing and the local branch (script 06) target exactly this.
-- **Speed:** every model trains at 1.94–2.08 steps/s (60–63 h). At 256 tokens CLA is slower than fused softmax attention ([Benchmark](#benchmark)), and attention is a small part of the step anyway, so DiT-B/2 is a quality comparison only. FCDiT-MHA trained with the pre-fix `ConvMultiHeadAttention`, but at 256 tokens that cost only about 3% in steps/s.
+- **Speed:** every model trains at 1.94–2.08 steps/s (60–63 h). At 256 tokens CLA is slower than fused softmax attention ([Benchmark](#benchmark)), and attention is a small part of the step anyway, so DiT-B/2 is a quality comparison only. FCDiT-MHA already used a fused SDPA kernel, so its speed is a fair comparison.
 - **Next:** script 06 is the main open question: how much of the 61-point FID gap block mixing and the local branch recover. Then a second seed for 02 and 03, and the focused feature map.
 
 ### Segmentation (`Segmentation/`)
@@ -537,7 +528,7 @@ What the results show:
 - **Augmentation:** random resized crop, flip and color jitter.
 - **Evaluation:** the image is resized to `--image-size`. The logits are resized back to each mask's original resolution before scoring.
 - **Optimization:** AdamW, warmup then polynomial decay, cross-entropy with optional Dice loss, bf16 autocast on CUDA. Pretrained backbones train at 0.1× the learning rate.
-- **Reported:** mIoU, foreground IoU and Dice (2-class datasets), pixel accuracy, per-class IoU, parameter count, ms per image. `history.json` also records training time and peak GPU memory. The `mha` attention is `ConvMultiHeadAttention`, which missed PyTorch's fused SDPA kernel until 2026-12-19, so `mha` runs trained before then overstate softmax attention's ms per image and memory ([Benchmark](#benchmark)).
+- **Reported:** mIoU, foreground IoU and Dice (2-class datasets), pixel accuracy, per-class IoU, parameter count, ms per image. `history.json` also records training time and peak GPU memory. The `mha` attention is `ConvMultiHeadAttention`, which runs on PyTorch's fused SDPA kernel in these models.
 
 **Tested on a Mac:**
 - All model/attention pairs ran forward and backward.
@@ -574,6 +565,112 @@ bash ~/Convolutional-Linear-Attention/Segmentation/experiments/run_all.sh 2>&1 |
   - `eval/experiments/summary.md` and `summary.csv`: the tables.
   - `eval/experiments/logs/`: one log per script.
   - `eval/experiments/report/`: the final report from `aggregate_results.py`, written at the end of `run_all.sh`. Rerun it any time, also mid-suite: `python Segmentation/aggregate_results.py` (scans `eval/` and `results/`, writes `eval/report/`).
+
+#### Results: 80 configurations on CUB, Pets and VOC (2026-12-22)
+
+Test mIoU in %, one run per configuration (seed 0), final-epoch model, 256 px unless stated. Cost columns are from the CUB run on one A100: inference ms per image for the **whole model** (batch 1), training hours, and peak training memory. All 240 runs: [`summary.md`](Segmentation/eval/experiments/summary.md), [`summary.csv`](Segmentation/eval/experiments/summary.csv), and the full [`report.md`](Segmentation/eval/experiments/report/report.md) with per-class IoU and visualizations. The 42 `mha` runs (14 configurations × 3 datasets) were retrained on 2026-12-21/22 and replace the originals.
+
+**In short**
+- **CLA works as a replacement for softmax attention in segmentation.** It is within about 1.5 points of softmax in U-Net at 256 px and ties it in DeepLabV3+ and PSPNet. The large gap seen in [DiT](#first-results-dit-b2-and-fcdit-b2-on-imagenette-2026-12-19) does not appear here.
+- **The speed advantage needs large feature maps.** With attention on 128² maps (U-Net, 512 px), the CLA model is 2.5× faster at inference and 1.6× faster to train than softmax, but scores about 3 points lower on CUB and Pets. At 256 px, softmax is slightly faster and uses less memory.
+- **The best models use pretrained convolutional backbones,** and there the choice of attention hardly matters.
+
+**Noise.** The retrained `mha` runs use the same settings and seed as the originals, so the difference between the two shows run-to-run noise (mean / largest change in mIoU points): DeepLabV3+ and PSPNet 0.1 / 0.5, U-Net 0.9 / 2.8, SegFormer 2.4 / 11.4. Treat U-Net gaps under about 2 points as ties, and don't rank SegFormer `mha` numbers finely.
+
+**Convolutions replaced by attention, U-Net** (trained from scratch). Level 1 is the 16² bottleneck, level 2 adds 32², level 3 adds 64², level 5 is every level up to 256² (no 3×3 conv left). `none` is the control without spatial mixing.
+
+| U-Net | CUB | Pets | VOC | Params (M) | ms/img | Train h | Peak GiB |
+|---|---|---|---|---|---|---|---|
+| Plain U-Net (convolutions) | 92.6 | 94.3 | 15.4 | 31.0 | 3.9 | 0.35 | 4.4 |
+| Level 1, none | 91.4 | 93.1 | 16.9 | 25.8 | 3.9 | 0.35 | 4.5 |
+| Level 1, softmax | 91.4 | 93.3 | 11.7 | 34.2 | 5.0 | 0.38 | 4.7 |
+| Level 1, MHLA | 92.6 | 94.6 | 13.6 | 34.2 | 5.4 | 0.37 | 4.8 |
+| Level 1, **CLA** | 92.6 | 94.5 | 14.8 | 34.2 | 5.6 | 0.38 | 4.8 |
+| Level 2, none | 86.7 | 89.4 | 13.4 | 20.0 | 4.2 | 0.35 | 4.9 |
+| Level 2, softmax | 90.9 | 93.8 | 12.2 | 32.7 | 7.3 | 0.44 | 5.7 |
+| Level 2, MHLA | 90.7 | 93.0 | 13.4 | 32.7 | 8.5 | 0.45 | 6.2 |
+| Level 2, **CLA** | 90.5 | 93.3 | 12.9 | 32.7 | 8.9 | 0.46 | 6.3 |
+| Level 2, **CLA + local 3×3** | 92.9 | 94.7 | 16.4 | 32.7 | 9.5 | 0.48 | 6.5 |
+| Level 3, none | 79.3 | 83.1 | 7.7 | 18.6 | 4.7 | 0.38 | 5.7 |
+| Level 3, softmax | 89.8 | 90.8 | 15.9 | 32.3 | 10.4 | 0.67 | 7.7 |
+| Level 3, MHLA | 88.3 | 91.0 | 17.4 | 32.3 | 12.3 | 0.63 | 9.1 |
+| Level 3, **CLA** | 88.5 | 90.3 | 16.7 | 32.3 | 13.1 | 0.66 | 9.3 |
+| Level 5, none | 63.8 | 68.2 | 4.0 | 18.2 | 6.2 | 0.58 | 10.4 |
+| Level 5, MHLA | 76.4 | 78.8 | 10.1 | 32.2 | 29.2 | 1.66 | 26.0 |
+| Level 5, **CLA** | 76.4 | 75.8 | 9.2 | 32.2 | 26.6 | 1.79 | 27.0 |
+
+- **Attention does real work here:** at level 3, CLA is 7–9 points above the control. At level 1 the control is already about as good as attention.
+- **More replacement costs accuracy.** One level matches the plain U-Net on CUB and Pets; three levels lose about 4 points, and replacing every convolution loses 16–18.
+- **The local branch recovers most of that loss:** at level 2 it adds 1.4–3.5 points and matches the plain U-Net. Block mixing alone adds at most 0.3.
+
+**Attention added after the convolutions, U-Net**
+
+| U-Net | CUB | Pets | VOC | Params (M) | ms/img | Train h | Peak GiB |
+|---|---|---|---|---|---|---|---|
+| Plain U-Net | 92.6 | 94.3 | 15.4 | 31.0 | 3.9 | 0.35 | 4.4 |
+| Bottleneck, softmax | 92.8 | 94.6 | 12.3 | 43.7 | 4.4 | 0.38 | 4.7 |
+| Bottleneck, MHLA | 93.4 | 95.3 | 17.3 | 43.7 | 4.7 | 0.38 | 4.8 |
+| Bottleneck, **CLA** | 93.4 | 95.2 | 15.6 | 43.7 | 4.7 | 0.38 | 4.8 |
+| Down to 64², softmax | 92.9 | 94.9 | 18.4 | 47.6 | 6.8 | 0.49 | 5.9 |
+| Down to 64², MHLA | 93.4 | 95.5 | 20.5 | 47.6 | 7.2 | 0.48 | 6.3 |
+| Down to 64², **CLA** | 93.3 | 95.3 | 19.8 | 47.6 | 7.4 | 0.48 | 6.4 |
+
+Adding CLA helps by 0.7–1.1 points on CUB and Pets, and by 4.4 on VOC when added down to 64². These variants also have 41–53% more parameters, so part of the gain may be model size.
+
+**Context module replaced, pretrained ResNet-50 backbone**
+
+| Model | CUB | Pets | VOC | Params (M) | ms/img | Train h | Peak GiB |
+|---|---|---|---|---|---|---|---|
+| DeepLabV3+ (ASPP) | 95.2 | 97.9 | 76.1 | 40.3 | 7.7 | 0.21 | 2.1 |
+| DeepLabV3+, none | 95.2 | 97.8 | 69.2 | 25.9 | 7.0 | 0.18 | 1.8 |
+| DeepLabV3+, softmax | 95.2 | 97.9 | 75.5 | 26.4 | 7.8 | 0.20 | 1.9 |
+| DeepLabV3+, **CLA** | 95.2 | 97.8 | 75.4 | 26.4 | 8.5 | 0.21 | 1.9 |
+| PSPNet (pyramid pooling) | 94.7 | 97.9 | 73.6 | 46.6 | 7.7 | 0.42 | 3.5 |
+| PSPNet, none | 94.7 | 97.8 | 67.7 | 26.7 | 6.5 | 0.22 | 2.7 |
+| PSPNet, softmax | 94.7 | 98.0 | 75.2 | 28.8 | 7.5 | 0.26 | 3.0 |
+| PSPNet, **CLA** | 94.7 | 97.8 | 75.1 | 28.8 | 7.9 | 0.27 | 3.3 |
+
+- CUB and Pets are saturated: rows of the same model are within 0.3 points. Only VOC separates them, and there global mixing is worth 6–8 points over the control.
+- **PSPNet with CLA beats pyramid pooling on VOC (75.1 vs. 73.6) with 38% fewer parameters** and 35% less training time. DeepLabV3+ with CLA is 0.7 below ASPP with 35% fewer parameters.
+
+**SegFormer** (trained from scratch, no ImageNet pretraining)
+
+| Model | CUB | Pets | VOC | Params (M) | ms/img | Train h | Peak GiB |
+|---|---|---|---|---|---|---|---|
+| B0, softmax | 85.5 | 83.5 | 10.4 | 4.1 | 7.2 | 0.19 | 1.0 |
+| B0, MHLA | 89.3 | 92.1 | 21.6 | 3.2 | 8.7 | 0.22 | 1.2 |
+| B0, **CLA** | 88.4 | 89.9 | 15.7 | 3.2 | 9.3 | 0.23 | 1.2 |
+| B1, softmax | 74.8 | 79.6 | 4.7 | 15.1 | 7.3 | 0.19 | 1.6 |
+| B1, MHLA | 91.0 | 93.9 | 22.8 | 11.8 | 8.8 | 0.22 | 1.8 |
+| B1, **CLA** | 90.1 | 91.7 | 17.3 | 11.8 | 9.2 | 0.23 | 1.8 |
+| B2, softmax | 75.2 | 82.1 | 5.3 | 27.6 | 12.6 | 0.31 | 2.4 |
+| B2, MHLA | 91.6 | 94.4 | 23.7 | 20.4 | 15.9 | 0.37 | 2.8 |
+| B2, **CLA** | 91.1 | 92.8 | 19.1 | 20.4 | 16.8 | 0.39 | 2.9 |
+
+- **CLA is far above softmax (3–16 points on CUB and Pets), but this is not a clean win for linear attention.** Softmax SegFormer gets worse from B0 to B1 and varies by up to 11 points between identical runs, so it is training poorly from scratch. It also differs in design: its K/V maps are shrunk 8/4/2/1×, while CLA and MHLA see full-resolution K/V. Pretrain, or tune the recipe, before claiming this in the paper.
+- **MHLA beats CLA in every SegFormer pair,** by 0.6–2.2 points on CUB and Pets and 4.6–5.9 on VOC, although both compute the same attention with the same parameter count. In U-Net they tie. The cause is not known; as in DiT, check the initialization and run more seeds.
+
+**512 px**
+
+| Model | CUB | Pets | VOC | Params (M) | ms/img | Train h | Peak GiB |
+|---|---|---|---|---|---|---|---|
+| Plain U-Net | 90.5 | 92.4 | 11.1 | 31.0 | 9.0 | 1.34 | 12.1 |
+| U-Net, level 3, softmax | 88.4 | 91.0 | 10.8 | 32.3 | 71.3 | 3.89 | 18.5 |
+| U-Net, level 3, **CLA** | 85.6 | 88.1 | 12.4 | 32.3 | 28.9 | 2.46 | 21.8 |
+| U-Net, level 5, **CLA** (gradient checkpointing) | 73.7 | 71.7 | 8.5 | 32.2 | 101.4 | 10.87 | 14.5 |
+| SegFormer-B1, softmax | 76.4 | 63.3 | 3.7 | 15.1 | 7.3 | 0.49 | 2.9 |
+| SegFormer-B1, MHLA | 92.8 | 94.5 | 28.2 | 11.8 | 9.1 | 0.56 | 3.4 |
+| SegFormer-B1, **CLA** | 92.4 | 93.7 | 20.1 | 11.8 | 9.8 | 0.58 | 3.5 |
+
+- In U-Net, CLA is much faster than softmax (28.9 vs. 71.3 ms) but uses more training memory (21.8 vs. 18.5 GiB), as in the [layer benchmark](#benchmark).
+- SegFormer's softmax attention stays fast at 512 px (7.3 ms) because of its reduced K/V, so CLA has no speed advantage there.
+
+**CLA options** (SegFormer-B1 and U-Net level 2): the feature maps (ELU, ReLU, softmax, focused) are within about 1.5 points of each other, and `focused` is the slowest. The bmm and conv backends agree within 0.2 points. The local branch is the only option with a clear gain: +4.3 points on VOC in SegFormer-B1, and +1.4 to +3.5 in U-Net. K/V stride 2 costs nothing in accuracy on CUB and Pets, but adds 4.6M parameters.
+
+**Limits**
+- One seed per configuration.
+- VOC without a pretrained backbone does not train properly: U-Net and SegFormer reach only 4–28%, against 63–76% with pretraining. Use only the pretrained rows for VOC.
+- The four runs in `failed.txt` (`unet_rep_cla_lv5` on Pets and `unet_rep_cla_lv5_512`) are the first attempts; all four were rerun successfully.
 
 ### 3D problems (`3D-problems/`)
 
@@ -664,3 +761,20 @@ bash ~/Convolutional-Linear-Attention/3D-problems/experiments/run_all.sh 2>&1 | 
 
 
 ### Additional info
+# 1. Copy both changed files from your laptop first: Module/MHA.py and Segmentation/experiments/common.sh
+cd ~/Convolutional-Linear-Attention
+~/dit-venv/bin/python -m Module.test_attention          # expect: all 15 tests passed, 1 skipped
+
+# 2. Make sure nothing old is left that would be skipped (both should print nothing)
+cd Segmentation
+ls -d results/experiments/*/*_mha* eval/experiments/*/*_mha* 2>/dev/null
+
+# 3. Train and evaluate only the softmax (mha) configs, on CUB, Pets and VOC
+ONLY=_mha SCRIPTS="01_baselines 02_conv_replace 03_attention_insert 04_segformer 06_resolution" \
+  bash experiments/run_all.sh 2>&1 | tee ~/seg_mha_rerun.log
+
+
+The results go to Segmentation/results/experiments/ and Segmentation/eval/experiments/, with a report in eval/experiments/report/. That report covers only the mha runs. To get combined tables, copy the old non-mha eval folders back into eval/experiments/<dataset>/ and rerun:
+
+
+~/dit-venv/bin/python aggregate_results.py --roots eval/experiments --out eval/experiments/report

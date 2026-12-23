@@ -1,0 +1,18 @@
+# Attention added after the convolutions (--attn-mode insert)
+unet|unet|--attention none
+unet_mha|unet|--attention mha
+unet_mhla|unet|--attention mhla
+unet_cla|unet|--attention cla
+unet_kvt|unet|--attention kvt --attn-topk 64
+unet_convnn|unet|--attention convnn --attn-convnn-k 9
+unet_convnn_sampled|unet|--attention convnn-sampled --attn-convnn-k 9 --attn-num-samples 64
+unet_mha_lv3|unet|--attention mha --attn-levels 3
+unet_mhla_lv3|unet|--attention mhla --attn-levels 3
+unet_cla_lv3|unet|--attention cla --attn-levels 3
+deeplabv3plus|deeplabv3plus|--attention none
+deeplabv3plus_mha|deeplabv3plus|--attention mha
+deeplabv3plus_cla|deeplabv3plus|--attention cla
+pspnet|pspnet|--attention none
+pspnet_mha|pspnet|--attention mha
+pspnet_cla|pspnet|--attention cla
+unet_convnn_fast|unet|--attention convnn-fast --attn-convnn-k 9

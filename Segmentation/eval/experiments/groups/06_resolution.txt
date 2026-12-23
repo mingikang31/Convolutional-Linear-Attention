@@ -1,0 +1,8 @@
+# 512 px training (batch 8)
+unet_512|unet|--attention none --image-size 512 --batch-size 8
+unet_rep_mha_lv3_512|unet|--attn-mode replace --attn-levels 3 --attention mha --image-size 512 --batch-size 8
+unet_rep_cla_lv3_512|unet|--attn-mode replace --attn-levels 3 --attention cla --image-size 512 --batch-size 8
+unet_rep_cla_lv5_512|unet|--attn-mode replace --attn-levels 5 --attention cla --image-size 512 --batch-size 8 --grad-checkpoint
+segformer_b1_mha_512|segformer-b1|--attention mha --image-size 512 --batch-size 8
+segformer_b1_mhla_512|segformer-b1|--attention mhla --image-size 512 --batch-size 8
+segformer_b1_cla_512|segformer-b1|--attention cla --image-size 512 --batch-size 8

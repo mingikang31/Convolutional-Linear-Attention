@@ -1,0 +1,23 @@
+{
+  "miou": 0.9792264975064249,
+  "pixel_acc": 0.9905335369064755,
+  "mean_acc": 0.9913962929400342,
+  "mdice": 0.9894934173410102,
+  "iou_per_class": {
+    "background": 0.9857013327706414,
+    "pet": 0.9727516622422083
+  },
+  "fg_iou": 0.9727516622422083,
+  "fg_dice": 0.9861876493228643,
+  "ms_per_image": 8.363392358314796,
+  "checkpoint": "/home/exouser/Convolutional-Linear-Attention/Segmentation/results/experiments/pets/pspnet_mha/000-pets-pspnet-mha/last.pt",
+  "epoch": 80,
+  "split": "test",
+  "num_images": 3669,
+  "dataset": "pets",
+  "model": "pspnet",
+  "attention": "mha",
+  "image_size": 256,
+  "params": 49755714,
+  "val_miou": 0.9878226766162863
+}

@@ -1,0 +1,4 @@
+2026-12-15 16:57:59  02_conv_replace pets unet_rep_cla_lv5: training
+2026-12-18 07:27:23  06_resolution cub unet_rep_cla_lv5_512: training
+2026-12-18 17:07:27  06_resolution pets unet_rep_cla_lv5_512: training
+2026-12-18 23:00:53  06_resolution voc unet_rep_cla_lv5_512: training

@@ -1,0 +1,23 @@
+{
+  "miou": 0.9335166898000768,
+  "pixel_acc": 0.9843153834171356,
+  "mean_acc": 0.9668139515184726,
+  "mdice": 0.9649600942666448,
+  "iou_per_class": {
+    "background": 0.9821654892588867,
+    "bird": 0.8848678903412671
+  },
+  "fg_iou": 0.8848678903412671,
+  "fg_dice": 0.9389176768044537,
+  "ms_per_image": 7.211325692249916,
+  "checkpoint": "/home/exouser/Convolutional-Linear-Attention/Segmentation/results/experiments/cub/unet_mhla_lv3/000-cub-unet-mhla-lv3/last.pt",
+  "epoch": 50,
+  "split": "test",
+  "num_images": 5794,
+  "dataset": "cub",
+  "model": "unet",
+  "attention": "mhla-lv3",
+  "image_size": 256,
+  "params": 47647746,
+  "val_miou": 0.930562593650334
+}
