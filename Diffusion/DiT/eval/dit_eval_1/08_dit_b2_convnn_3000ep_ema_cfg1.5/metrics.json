@@ -1,0 +1,11 @@
+{
+  "inception_score": 13.943819046020508,
+  "fid": 40.32482954236747,
+  "sfid": 46.40720570108283,
+  "precision": 0.3794,
+  "recall": 0.3363607561516528,
+  "num_ref_images": 9469,
+  "num_sample_images": 10000,
+  "ref_batch": "/home/exouser/Convolutional-Linear-Attention/Diffusion/DiT/eval/ref_imagenette_train_256.npz",
+  "sample_batch": "/home/exouser/Convolutional-Linear-Attention/Diffusion/DiT/eval/dit_eval_1/08_dit_b2_convnn_3000ep_ema_cfg1.5/DiT-B-2-final_save-size-256-vae-ema-cfg-1.5-seed-0.npz"
+}
