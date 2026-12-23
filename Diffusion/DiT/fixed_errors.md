@@ -140,8 +140,12 @@ did not change. This is recipe B of `Segmentation/ATTENTION_INIT_FIX.md`.
 - Runs 01, 02 and 07 are unaffected: their initial weights are identical under both settings.
 - Runs 03-06 used the legacy init, and their scripts now pin it. `11_dit_b2_cla_sameinit.sh` is 03 with the fix.
 - Inside FCDiT (04 vs. 05), both attentions had the same scales. Only FCDiT vs. DiT comparisons are affected.
-- 08-10 had not been run before the fix and use the new default.
-- The effect on FID is not known yet. Compare 03 with 11.
+- Run 08 (ConvNN) started on 2026-12-19, before the fix, so it also used the legacy init: its Q/K/V weights started
+  1.41x larger. Its script now pins `legacy`.
+- 09 and 10 have not been run. Their original scripts pin `legacy` too, to match 08.
+- `08_dit_b2_convnn_init.sh`, `09_dit_b2_convnn_sampled_init.sh` and `10_dit_b2_convnn_fast_init.sh` are the same
+  experiments with `--attn-init fused`. Not run yet.
+- The effect on FID is not known yet. Compare 03 with 11, and 08 with 08_init.
 
 ## Evaluation metrics (`evaluate_metrics.py`)
 

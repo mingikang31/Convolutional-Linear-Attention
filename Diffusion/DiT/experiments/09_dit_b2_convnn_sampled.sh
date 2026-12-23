@@ -24,7 +24,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 NAME=09_dit_b2_convnn_sampled
 MODEL=DiT-B/2
-ATTN_ARGS=(--attention convnn-sampled --attn-convnn-k 9 --attn-num-samples 64)
+ATTN_ARGS=(--attention convnn-sampled --attn-convnn-k 9 --attn-num-samples 64 --attn-init legacy)   # old init; use 09_dit_b2_convnn_sampled_init.sh for the matched init
 
 MODEL_TAG=${MODEL//\//-}   # DiT-B/2 -> DiT-B-2 (how train.py names the experiment folder)
 RESULTS_DIR=$RESULTS_ROOT/${NAME}_${EPOCHS}ep_${IMAGE_SIZE}px_${BATCH}bs

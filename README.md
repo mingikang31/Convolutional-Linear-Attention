@@ -97,7 +97,7 @@ Note the `transpose`: the conv weight is **Aᵀ**, shaped (out = C_v+1, in = C_k
 | [`CLA.py`](Module/CLA.py) | `ConvLinearAttention` (`dims=1/2/3`), with `CLA1d`, `CLA2d`, `CLA3d` |
 | [`MHLA.py`](Module/MHLA.py) | `MultiHeadLinearAttention`: multi-head linear attention on tokens `(B, N, C)` with `nn.Linear` projections. Same constructor as timm's `Attention`, so it drops into DiT. `causal=True` for GPT-2, plus `key_padding_mask` |
 | [`MHA.py`](Module/MHA.py) | Softmax baselines: `MultiHeadAttention` (tokens) and `ConvMultiHeadAttention` (channel-first with conv projections, for a like-for-like comparison with CLA) |
-| [`feature_maps.py`](Module/feature_maps.py) | φ choices: `elu` (elu+1, Katharopoulos et al.), `relu` (EfficientViT/SANA), `softmax` (Shen et al.), `focused` (FLatten) |
+| [`feature_maps.py`](Module/feature_maps.py) | φ choices: `elu` (elu+1, Katharopoulos et al.), `relu` (EfficientViT/SANA), `softmax` (Shen et al.), `focused` (FLatten), `performer` (FAVOR+ random features, approximates softmax attention) |
 | [`functional.py`](Module/functional.py) | Shared math: context, both backends, chunked causal attention, block mixing |
 | [`test_attention.py`](Module/test_attention.py) | `python -m Module.test_attention` (also runs under pytest) |
 | [`benchmark.py`](Module/benchmark.py) | `python -m Module.benchmark --dim 256 --heads 8 --batch 4 --sizes 16 32 64 96` |
@@ -118,11 +118,13 @@ y = attn(x, context=skip)               # cross-attention: K, V come from anothe
 
 | Argument | What it does |
 |---|---|
-| `feature_map` | `"elu"`, `"relu"`, `"softmax"`, `"focused"`, or a `FeatureMap` instance |
+| `feature_map` | `"elu"`, `"relu"`, `"softmax"`, `"focused"`, `"performer"`, or a `FeatureMap` instance |
 | `backend` | `"einsum"` (bmm) or `"conv"` (grouped 1×1 conv), described [above](#the-two-implementations-bmm-and-11-conv) |
 | `qk_dim`, `v_dim` | C_k and C_v, the size of the dynamic kernel. This is my reading of §4.3 "kernel reduction", which is cut off mid-sentence in the draft. Cost scales with `qk_dim·v_dim/num_heads` |
 | `qkv_kernel_size` | Q/K/V projections may be any odd-size conv (Eq. 15). k > 1 adds locality and implicit position information |
 | `kv_stride` | Strided K/V projection. A sums over positions, so K and V need not match Q's resolution. Cuts the cost of building A by `kv_stride^dims` |
+| `kv_stride_type` | `"full"` (one strided conv, `kv_stride^dims` times the K/V parameters) or `"depthwise"` (strided depthwise conv that starts as average pooling, then the pointwise projection; almost no extra parameters) |
+| `dynamic_kernel_size` | K > 1 makes the dynamic kernel K×K: `A_δ = Σ_j φ(k_{j+δ}) v_jᵀ`, applied as a K×K conv on φ(Q). This is exact linear attention that compares positions by their K×K neighborhoods. The rank limit per head rises from C_k/h to K^dims·C_k/h, with no extra parameters. Needs `kv_stride=1` and no `num_blocks` |
 | `local_kernel_size` | Adds a depthwise conv of V to the output, a FLatten-style local branch |
 | `num_blocks` | Block-mixed context (Zhang et al. 2026, arXiv:2601.07832). Each block of the grid has its own context A_b, and each query block uses a learned, locality-initialized mixture of them, so the dynamic kernel varies over space. `num_blocks=1` is exactly global CLA |
 | `causal` | `dims=1` only. Chunked causal linear attention for autoregressive models |
@@ -400,6 +402,9 @@ from timm.models.vision_transformer import PatchEmbed
 | `--attn-num-blocks` | cla | `0` (global context) |
 | `--attn-local-kernel` | cla | `0` (no local branch) |
 | `--attn-qkv-kernel` | cla | `1` |
+| `--attn-kv-stride` | cla | `1` |
+| `--attn-kv-stride-type` | cla | `depthwise` (keeps the model size) or `full` |
+| `--attn-dynamic-kernel` | cla | `1` |
 | `--attn-topk` | kvt | `100` |
 | `--attn-convnn-k` | convnn* | `9` |
 | `--attn-convnn-type` | convnn* | `depthwise` (also `standard`, `depthwise-separable`) |
@@ -429,7 +434,13 @@ from timm.models.vision_transformer import PatchEmbed
   | `08_dit_b2_convnn.sh` | DiT-B/2 | ConvNN, k = 9 |
   | `09_dit_b2_convnn_sampled.sh` | DiT-B/2 | ConvNN over 64 sampled keys |
   | `10_dit_b2_convnn_fast.sh` | DiT-B/2 | ConvNN, Triton kernels (needs `triton`) |
+  | `08_dit_b2_convnn_init.sh`, `09_dit_b2_convnn_sampled_init.sh`, `10_dit_b2_convnn_fast_init.sh` | DiT-B/2 | 08-10 with the matched Q/K/V init (`--attn-init fused`); 08-10 themselves pin `legacy` |
+  | `11_dit_b2_cla_sameinit.sh` | DiT-B/2 | 03 with the matched Q/K/V init; the baseline of 12-19 |
+  | `12_dit_b2_cla_relu.sh`, `13_dit_b2_cla_softmax.sh`, `14_dit_b2_cla_focused.sh`, `15_dit_b2_cla_performer.sh` | DiT-B/2 | 11 with another feature map (11 uses elu+1) |
+  | `16_dit_b2_cla_kvstride2.sh`, `17_dit_b2_cla_kvstride4.sh` | DiT-B/2 | 11 with a depthwise strided K/V projection (64 / 16 K/V positions instead of 256) |
+  | `18_dit_b2_cla_dynkernel2.sh`, `19_dit_b2_cla_dynkernel3.sh` | DiT-B/2 | 11 with a 2×2 / 3×3 dynamic kernel |
 
+  - **CLA ablations (11-19):** ideas, status and results are tracked in [`CLA_ABLATIONS.md`](Diffusion/CLA_ABLATIONS.md).
   - **Run:** `bash ~/Convolutional-Linear-Attention/Diffusion/DiT/experiments/03_dit_b2_cla.sh > ~/dit_03.log 2>&1 &` inside tmux.
   - **Settings:** paths and settings are in `experiments/common.sh`. Any of them can be overridden from the environment, e.g. `EPOCHS=1000 BATCH=64`.
   - **Disk:** only `final_save.pt` is kept (`CKPT_EVERY=0`), and the 10K-sample `.npz` is deleted after scoring (`KEEP_NPZ=1` keeps it).

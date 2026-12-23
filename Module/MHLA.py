@@ -26,7 +26,7 @@ class MultiHeadLinearAttention(nn.Module):
         num_heads:   number of heads.
         qkv_bias:    bias in the fused QKV projection.
         proj_drop:   dropout after the output projection.
-        feature_map: "elu" | "relu" | "softmax" | "focused" or a FeatureMap instance.
+        feature_map: "elu" | "relu" | "softmax" | "focused" | "performer" or a FeatureMap instance.
         causal:      autoregressive masking (chunkwise algorithm).
         chunk_size:  chunk length for the causal algorithm.
         eps:         added to the normaliser.

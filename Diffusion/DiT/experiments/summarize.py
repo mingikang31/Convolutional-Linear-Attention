@@ -5,7 +5,8 @@ Summary table of every evaluated DiT run: the experiment scripts, dit_script_3.s
 
 Reads EVAL_OUT/<run>/metrics.json (evaluate_metrics.py). For the experiment scripts it also reads
 run_info.json and the training log.txt it points to: model, attention, parameters, final training loss,
-training speed and time. Writes EVAL_OUT/summary.md and summary.csv as well. Standard library only, so it runs
+training speed and time. If that log is not on this machine, those columns are kept from the existing
+summary.csv. Writes EVAL_OUT/summary.md and summary.csv as well. Standard library only, so it runs
 with either venv.
 """
 
@@ -46,6 +47,18 @@ def read_log(path):
     return info
 
 
+def read_previous(path):
+    """Rows of an earlier summary.csv by run name, numbers as floats, without empty cells."""
+    if not os.path.exists(path):
+        return {}
+    rows = {}
+    for row in csv.DictReader(open(path, newline="")):
+        if row.get("run"):
+            rows[row["run"]] = {c: v if c in ("run", "model", "attention") else float(v)
+                                for c, v in row.items() if c in COLUMNS and v}
+    return rows
+
+
 def fmt(value, column):
     if value is None:
         return "-"
@@ -58,6 +71,7 @@ def fmt(value, column):
 def main():
     eval_out = sys.argv[1]
     rows = []
+    previous = read_previous(os.path.join(eval_out, "summary.csv"))
     for path in sorted(glob(os.path.join(eval_out, "*", "metrics.json"))):
         run_dir = os.path.dirname(path)
         m = json.load(open(path))
@@ -67,7 +81,11 @@ def main():
         if os.path.exists(info_path):
             info = json.load(open(info_path))
             row.update(model=info.get("model"), attention=info.get("attention"))
-            row.update(read_log(os.path.join(info.get("exp_dir", ""), "log.txt")))
+            log = read_log(os.path.join(info.get("exp_dir", ""), "log.txt"))
+            if not log:  # trained on another machine
+                old = previous.get(row["run"], {})
+                log = {c: old[c] for c in ("model", "attention", "params (M)", "loss", "steps/s", "train h") if c in old}
+            row.update(log)
         rows.append(row)
     if not rows:
         sys.exit(f"no */metrics.json in {eval_out}")

@@ -7,6 +7,8 @@ The feature map is the main thing that distinguishes published linear-attention 
     "softmax"  q: softmax over channels,                Efficient Attention, Shen et al. 2021 (arXiv:1812.01243)
                k: softmax over positions
     "focused"  ||relu(x)|| * relu(x)^p / ||relu(x)^p||  FLatten, Han et al. 2023 (arXiv:2308.00442)
+    "performer"  exp(Wx - ||x||^2 / 2), W random        Performer / FAVOR+, Choromanski et al. 2021 (arXiv:2009.14794)
+               and fixed: approximates softmax attention
 
 Every map takes the tensor plus the index of its channel dim and its token/spatial dims,
 so the same object works for token layout (B, h, N, d) and channel-first maps
@@ -70,11 +72,46 @@ class FocusedFeatureMap(FeatureMap):
         return x * (norm / x.norm(dim=channel_dim, keepdim=True))
 
 
+class PerformerFeatureMap(FeatureMap):
+    """FAVOR+: positive random features whose inner product is an unbiased estimate of softmax attention's kernel,
+    E[phi(q)^T phi(k)] = exp(q^T k / sqrt(d)). More features (default: head_dim) give a better estimate.
+
+    W has orthogonal rows with Gaussian norms, one matrix per head. It is a fixed buffer, saved with the model, and
+    comes from its own generator, so building the layer does not shift the random numbers of the other weights.
+    The exponent is shifted by its maximum to avoid overflow; the attention normaliser cancels that factor. For keys
+    the maximum runs over positions, hence pointwise = False."""
+
+    pointwise = False
+
+    def __init__(self, num_heads: int, head_dim: int, num_features: int | None = None, seed: int = 0):
+        super().__init__()
+        m = num_features or head_dim
+        g = torch.Generator().manual_seed(seed)
+        heads = []
+        for _ in range(num_heads):
+            rows = []
+            for _ in range(-(-m // head_dim)):
+                q, r = torch.linalg.qr(torch.randn(head_dim, head_dim, generator=g))
+                rows.append(q * r.diagonal().sign())  # QR's sign convention alone would bias the directions
+            norms = torch.randn(m, head_dim, generator=g).norm(dim=1, keepdim=True)
+            heads.append(torch.cat(rows)[:m] * norms)
+        self.register_buffer("W", torch.stack(heads))  # (h, m, d)
+        self.scale = head_dim ** -0.25
+
+    def forward(self, x, role, channel_dim, token_dims):
+        x = x.movedim(channel_dim, -1) * self.scale                       # (B, h, *tokens, d)
+        y = torch.einsum("bh...d,hmd->bh...m", x, self.W.to(x.dtype)) - x.square().sum(-1, keepdim=True) / 2
+        y = y.movedim(-1, channel_dim)
+        dims = (channel_dim,) if role == "q" else (channel_dim, *token_dims)
+        return (y - y.detach().amax(dim=dims, keepdim=True)).exp()
+
+
 FEATURE_MAPS = {
     "elu": EluFeatureMap,
     "relu": ReLUFeatureMap,
     "softmax": SoftmaxFeatureMap,
     "focused": FocusedFeatureMap,
+    "performer": PerformerFeatureMap,
 }
 
 
@@ -84,6 +121,6 @@ def build_feature_map(name, num_heads: int, head_dim: int, **kwargs) -> FeatureM
         return name
     if name not in FEATURE_MAPS:
         raise ValueError(f"unknown feature map {name!r}; choose from {sorted(FEATURE_MAPS)}")
-    if name == "focused":
-        return FocusedFeatureMap(num_heads, head_dim, **kwargs)
+    if name in ("focused", "performer"):
+        return FEATURE_MAPS[name](num_heads, head_dim, **kwargs)
     return FEATURE_MAPS[name](**kwargs)

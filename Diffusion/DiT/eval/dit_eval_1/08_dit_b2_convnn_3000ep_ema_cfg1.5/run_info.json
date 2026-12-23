@@ -1,7 +1,7 @@
 {
   "name": "08_dit_b2_convnn",
   "model": "DiT-B/2",
-  "attention": "--attention convnn --attn-convnn-k 9",
+  "attention": "--attention convnn --attn-convnn-k 9 --attn-init legacy",
   "epochs": 3000,
   "batch": 64,
   "exp_dir": "/home/exouser/Convolutional-Linear-Attention/Diffusion/DiT/results_experiments/08_dit_b2_convnn_3000ep_256px_64bs/000-DiT-B-2"

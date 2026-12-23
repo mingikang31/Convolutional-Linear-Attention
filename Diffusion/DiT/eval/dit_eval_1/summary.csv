@@ -7,3 +7,4 @@ run,model,attention,FID,sFID,IS,Prec,Recall,params (M),loss,steps/s,train h
 05_fcdit_b2_mha_3000ep_ema_cfg1.5,FCDiT-B/2,mha,36.0386314,50.7144091,13.5741768,0.4078,0.29844757,129.752096,0.12497,1.98,61.5311111
 06_fcdit_b2_cla_blk_loc_3000ep_ema_cfg1.5,FCDiT-B/2,cla feature_map=elu backend=einsum num_blocks=2 local_kernel_size=3 qkv_kernel_size=1,44.8755698,55.7441363,13.7740002,0.3586,0.28461295,129.844448,0.11934,1.78,55.7627778
 07_dit_b2_kvt_3000ep_ema_cfg1.5,DiT-B/2,kvt topk=64,33.87130957,47.58512341,13.58410835,0.4185,0.310803675,129.74288,0.1278,1.68,72.84805556
+08_dit_b2_convnn_3000ep_ema_cfg1.5,DiT-B/2,convnn convnn_k=9 convnn_type=depthwise,40.32482954236747,46.40720570108283,13.943819046020508,0.3794,0.3363607561516528,129.722144,0.13287,1.39,88.085

@@ -42,17 +42,23 @@ def match_fused_qkv_init(blocks, dim):
     larger than the fused qkv layer of mha, mhla and kvt (see fixed_errors.md, section 8). Call this after the
     model's Xavier init: it rescales those weights and draws no random numbers, so with the same seed only the
     scale differs from the legacy init. Fused qkv layers and output projections are left alone.
+    Wider projections (--attn-kv-stride-type full, --attn-qkv-kernel) keep PyTorch's default init in the legacy setting. Here
+    they get zero bias and the fused layer's std / sqrt(number of kernel positions), i.e. the same output variance.
+    ConvNN's convolution over the neighbors (depthwise: all ones) and CLA's kv_down (average pooling) are not
+    projections and must keep their own init.
     """
     for block in blocks:
         for name, m in block.attn.named_modules():
             if name.split(".")[-1] not in ("q", "kv", "q_proj", "kv_proj", "W_q", "W_k", "W_v"):
                 continue
-            if m.weight[0, 0].numel() != 1:
-                raise ValueError("the fused-qkv init only covers pointwise Q/K/V projections; "
-                                 "use --attn-init legacy with --attn-qkv-kernel > 1")
             fan_out, fan_in = m.weight.shape[:2]
             with torch.no_grad():
-                m.weight.mul_(math.sqrt((fan_in + fan_out) / (dim + 3 * dim)))
+                if m.weight[0, 0].numel() == 1:  # Xavier: U(-b, b) with b = sqrt(6 / (fan_in + fan_out))
+                    m.weight.mul_(math.sqrt((fan_in + fan_out) / (dim + 3 * dim)))
+                else:                            # PyTorch default: b = 1 / sqrt(fan_in * positions)
+                    m.weight.mul_(math.sqrt(6 * fan_in / (dim + 3 * dim)))
+                    if m.bias is not None:
+                        m.bias.zero_()
 
 
 class TokenCLA(nn.Module):

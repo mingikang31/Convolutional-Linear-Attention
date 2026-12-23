@@ -24,7 +24,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 NAME=10_dit_b2_convnn_fast
 MODEL=DiT-B/2
-ATTN_ARGS=(--attention convnn-fast --attn-convnn-k 9)
+ATTN_ARGS=(--attention convnn-fast --attn-convnn-k 9 --attn-init legacy)   # old init; use 10_dit_b2_convnn_fast_init.sh for the matched init
 if ! python -c "import triton" 2>/dev/null; then
   echo "convnn-fast needs triton: $VENV/bin/pip install triton" >&2
   exit 1

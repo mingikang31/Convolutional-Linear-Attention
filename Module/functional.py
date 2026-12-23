@@ -101,6 +101,46 @@ def apply_context(q: torch.Tensor, A: torch.Tensor, backend: str) -> torch.Tenso
     raise ValueError(f"unknown backend {backend!r}; expected 'einsum' or 'conv'")
 
 
+def pad_neighborhood(x: torch.Tensor, size: int) -> torch.Tensor:
+    """Zero-pad the spatial dims of (B, h, d, *S) so that a window of `size` fits at every position.
+    Odd sizes are centered; even sizes reach one position further forward (size 2 covers offsets 0 and +1)."""
+    return F.pad(x, ((size - 1) // 2, size // 2) * (x.dim() - 3))
+
+
+def unfold_neighborhood(x: torch.Tensor, size: int) -> torch.Tensor:
+    """(B, h, d, *S) -> (B, h, d * size^dims, *S): every position gets the channels of its size^dims neighborhood."""
+    nd = x.dim() - 3
+    x = pad_neighborhood(x, size)
+    for i in range(nd):
+        x = x.unfold(3 + i, size, 1)                                     # (B, h, d, *S, size, ...)
+    return x.movedim(tuple(range(-nd, 0)), tuple(range(3, 3 + nd))).flatten(2, 2 + nd)
+
+
+def wide_linear_attention(q, k, v, *, kernel_size: int, backend: str = "einsum", eps: float = 1e-6) -> torch.Tensor:
+    """Linear attention whose context is a K x K dynamic convolution kernel instead of a 1x1 one.
+
+        A_delta = sum_j phi(k_{j + delta}) [v_j, 1]^T        one C_k x (C_v + 1) matrix per kernel offset delta
+        Y_i     = sum_delta A_delta^T phi(q_{i + delta})     = Conv_KxK(phi(Q); A), then the usual normaliser
+
+    Substituting A gives Y_i = sum_j [sum_delta phi(q_{i + delta})^T phi(k_{j + delta})] v_j: exact linear attention
+    in which two positions are compared by their whole K x K neighborhoods. The kernel matrix can have rank
+    C_k * K^dims instead of C_k, at K^dims times the cost and with no extra parameters. K = 1 is `linear_attention`.
+    Neighbors outside the map count as zero. Shapes as in `linear_attention`, except that S_q and S_kv should have
+    the same resolution, or the neighborhoods would not cover the same area.
+    """
+    A = context_matrix(unfold_neighborhood(k, kernel_size), append_ones(v))   # (B, h, C_k * K^nd, C_v + 1)
+    if backend == "einsum":
+        return normalize(apply_context(unfold_neighborhood(q, kernel_size), A, backend), eps)
+    if backend != "conv":
+        raise ValueError(f"unknown backend {backend!r}; expected 'einsum' or 'conv'")
+    B, h, c_k, *spatial = q.shape
+    nd, G, c_out = len(spatial), B * h, A.shape[-1]
+    weight = A.transpose(-1, -2).reshape(G * c_out, c_k, *([kernel_size] * nd))
+    x = pad_neighborhood(q, kernel_size)
+    y = F_CONV_ND[nd](x.reshape(1, G * c_k, *x.shape[3:]), weight, groups=G)
+    return normalize(y.view(B, h, c_out, *spatial), eps)
+
+
 def linear_attention(q, k, v, *, backend: str = "einsum", eps: float = 1e-6) -> torch.Tensor:
     """Global (non-causal) linear attention in channel-first layout.
 

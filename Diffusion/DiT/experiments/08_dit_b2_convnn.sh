@@ -12,10 +12,8 @@
 #   bash ~/Convolutional-Linear-Attention/Diffusion/DiT/experiments/08_dit_b2_convnn.sh > ~/dit_08_dit_b2_convnn.log 2>&1 &
 #   tail -f ~/dit_08_dit_b2_convnn.log
 #
-# Budget: not measured. Like softmax attention this layer builds the full 256 x 256 score matrix, and the
-# top-k selection and neighbor gathering add time and memory on top: expect it to be slower than mha.
-# Batch 64 (common.sh); if it still runs out of memory, lower it, e.g. BATCH=32.
-# Check steps/s in the log after ~1000 steps.
+# Budget: ~88 hours on an A100 40GB (measured at 1.39 steps/s: 147 steps per epoch, ~441K steps for 3000 epochs),
+# plus ~3 hours for the 10K samples and metrics.
 # Disk: final_save.pt only (~2 GB); the 10K-sample .npz is deleted after the metrics (see common.sh).
 # Rerunning skips what is done: a finished training run (final_save.pt) and an existing metrics.json.
 
@@ -24,7 +22,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 NAME=08_dit_b2_convnn
 MODEL=DiT-B/2
-ATTN_ARGS=(--attention convnn --attn-convnn-k 9)
+ATTN_ARGS=(--attention convnn --attn-convnn-k 9 --attn-init legacy)   # the init this run was trained with
 
 MODEL_TAG=${MODEL//\//-}   # DiT-B/2 -> DiT-B-2 (how train.py names the experiment folder)
 RESULTS_DIR=$RESULTS_ROOT/${NAME}_${EPOCHS}ep_${IMAGE_SIZE}px_${BATCH}bs

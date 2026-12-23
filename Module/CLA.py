@@ -26,6 +26,9 @@ Options beyond the paper's base formulation, all off by default:
                      grid is split into blocks, each with its own local context A_b; each
                      query block uses a learned mixture of them. Makes the dynamic 1x1 kernel
                      spatially varying instead of global.
+  * dynamic_kernel_size: K > 1 makes the dynamic kernel K x K instead of 1x1. Still exact linear
+                     attention, but positions are compared by their K x K neighborhoods, which raises
+                     the rank limit of the attention matrix from C_k/h to C_k/h * K^dims per head.
   * causal (dims=1): chunkwise causal linear attention for autoregressive models (GPT-2).
                      Under a causal mask A changes per position, so this path is *not* a
                      single dynamic conv.
@@ -42,6 +45,7 @@ from .functional import (
     linear_attention,
     locality_mixing_init,
     maybe_fp32,
+    wide_linear_attention,
 )
 
 
@@ -55,14 +59,19 @@ class ConvLinearAttention(nn.Module):
         qk_dim:     total query/key channels C_k (default: dim). Must divide by num_heads.
         v_dim:      total value channels C_v (default: dim). Must divide by num_heads.
         qkv_bias:   bias in the Q/K/V projections.
-        feature_map: "elu" | "relu" | "softmax" | "focused" or a FeatureMap instance.
+        feature_map: "elu" | "relu" | "softmax" | "focused" | "performer" or a FeatureMap instance.
         backend:    "einsum" (batched matmul; runs as torch.bmm) or "conv" (the literal
                     grouped-convolution form of paper Sec. 4.4). Numerically identical and
                     about equally fast.
         qkv_kernel_size: odd kernel size of the Q/K/V projection convs (1 = pointwise).
         kv_stride:  stride of the K/V projection (kernel = stride, like patch merging).
+        kv_stride_type: "full" = one strided conv, with kv_stride^dims times the K/V parameters; "depthwise" = a strided
+                    depthwise conv that starts as average pooling, then the usual pointwise K/V projection (almost
+                    no extra parameters).
         local_kernel_size: if > 0, add a depthwise conv of V (odd size) to the output.
         num_blocks: int or per-dim tuple; enables block-mixed context (see module doc).
+        dynamic_kernel_size: spatial size K of the dynamic kernel (1 = pointwise). Costs K^dims times more;
+                    needs kv_stride == 1 and no num_blocks.
         causal:     causal masking (dims=1 only, pointwise projections only).
         chunk_size: chunk length for the causal algorithm.
         proj_drop:  dropout after the output projection.
@@ -83,8 +92,10 @@ class ConvLinearAttention(nn.Module):
         backend: str = "einsum",
         qkv_kernel_size: int = 1,
         kv_stride: int = 1,
+        kv_stride_type: str = "full",
         local_kernel_size: int = 0,
         num_blocks=None,
+        dynamic_kernel_size: int = 1,
         causal: bool = False,
         chunk_size: int = 64,
         proj_drop: float = 0.0,
@@ -102,8 +113,14 @@ class ConvLinearAttention(nn.Module):
             raise ValueError("qkv_kernel_size must be odd so that Q keeps the input resolution")
         if local_kernel_size and (local_kernel_size % 2 == 0 or kv_stride != 1):
             raise ValueError("local_kernel_size must be odd and requires kv_stride == 1")
+        if kv_stride_type not in ("full", "depthwise"):
+            raise ValueError(f"kv_stride_type must be 'full' or 'depthwise', got {kv_stride_type!r}")
         if backend not in ("einsum", "conv"):
             raise ValueError(f"backend must be 'einsum' or 'conv', got {backend!r}")
+        if dynamic_kernel_size < 1:
+            raise ValueError("dynamic_kernel_size must be at least 1")
+        if dynamic_kernel_size > 1 and (kv_stride != 1 or num_blocks or causal):
+            raise ValueError("dynamic_kernel_size > 1 requires kv_stride=1, no num_blocks and causal=False")
         if causal:
             if dims != 1:
                 raise ValueError("causal attention is only defined for dims=1 (sequences)")
@@ -118,10 +135,16 @@ class ConvLinearAttention(nn.Module):
         self.qk_dim, self.v_dim = qk_dim, v_dim
         self.backend, self.causal, self.chunk_size = backend, causal, chunk_size
         self.eps, self.attn_fp32 = eps, attn_fp32
+        self.dynamic_kernel_size = dynamic_kernel_size
 
         pad = qkv_kernel_size // 2
         self.q_proj = Conv(dim, qk_dim, qkv_kernel_size, padding=pad, bias=qkv_bias)
-        if kv_stride > 1:
+        self.kv_down = None
+        if kv_stride > 1 and kv_stride_type == "depthwise":
+            # skip_init: draws no random numbers, so the other weights start as they would without the stride
+            self.kv_down = nn.utils.skip_init(Conv, dim, dim, kv_stride, stride=kv_stride, groups=dim, bias=False)
+            nn.init.constant_(self.kv_down.weight, kv_stride ** -dims)
+        if kv_stride > 1 and self.kv_down is None:
             self.kv_proj = Conv(dim, qk_dim + v_dim, kv_stride, stride=kv_stride, bias=qkv_bias)
         else:
             self.kv_proj = Conv(dim, qk_dim + v_dim, qkv_kernel_size, padding=pad, bias=qkv_bias)
@@ -155,7 +178,10 @@ class ConvLinearAttention(nn.Module):
         if context is not None and self.causal:
             raise ValueError("cross-attention context is not supported with causal=True")
         q = self.q_proj(x)
-        k, v = self.kv_proj(x if context is None else context).split([self.qk_dim, self.v_dim], dim=1)
+        kv_in = x if context is None else context
+        if self.kv_down is not None:
+            kv_in = self.kv_down(kv_in)
+        k, v = self.kv_proj(kv_in).split([self.qk_dim, self.v_dim], dim=1)
 
         with maybe_fp32(x, self.attn_fp32):
             dtype = q.dtype
@@ -173,6 +199,10 @@ class ConvLinearAttention(nn.Module):
                     qh, kh, vh, self.mixing.clamp(0.0, 1.0).to(qh.dtype), self.block_grid,
                     backend=self.backend, eps=self.eps,
                 )
+            elif self.dynamic_kernel_size > 1:
+                out = wide_linear_attention(
+                    qh, kh, vh, kernel_size=self.dynamic_kernel_size, backend=self.backend, eps=self.eps
+                )
             else:
                 out = linear_attention(qh, kh, vh, backend=self.backend, eps=self.eps)
             out = out.flatten(1, 2).to(dtype)  # (B, C_v, *S)
@@ -187,7 +217,7 @@ class ConvLinearAttention(nn.Module):
         return (
             f"dims={self.dims}, heads={self.num_heads}, qk_dim={self.qk_dim}, v_dim={self.v_dim}, "
             f"phi={type(self.phi).__name__}, backend={self.backend}, causal={self.causal}, "
-            f"blocks={self.block_grid}"
+            f"blocks={self.block_grid}, dynamic_kernel={self.dynamic_kernel_size}"
         )
 
 

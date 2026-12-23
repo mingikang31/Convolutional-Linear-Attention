@@ -10,11 +10,17 @@ Model registry and the attention command-line options shared by train.py, sample
                   convnn-fast     ConvNN with fused Triton kernels; needs triton + CUDA (DiT only)
 
     option                 applies to            default
-    --attn-feature-map     mhla, cla             elu      phi: elu | relu | softmax | focused
+    --attn-feature-map     mhla, cla             elu      phi: elu (elu+1) | relu | softmax | focused | performer
     --attn-backend         cla                   einsum   apply the context as a bmm or a grouped 1x1 conv
     --attn-num-blocks      cla                   0        block-mixed context on an n x n grid (0 = global)
     --attn-local-kernel    cla                   0        depthwise-conv local branch on V (0 = off)
     --attn-qkv-kernel      cla                   1        kernel size of the Q/K/V projection convs
+    --attn-kv-stride       cla                   1        stride (= kernel size) of the K/V projection conv
+    --attn-kv-stride-type  cla                   depthwise  depthwise (starts as average pooling; same model size) |
+                                                          full (one strided conv: DiT-B/2 grows from 130M parameters
+                                                          to 172M at stride 2 and 342M at stride 4)
+    --attn-dynamic-kernel  cla                   1        spatial size of the dynamic kernel (1 = pointwise); needs
+                                                          kv-stride 1 and no blocks
     --attn-topk            kvt                   100      keys kept per query (all of them if fewer tokens)
     --attn-convnn-k        convnn*               9        neighbors per query = conv kernel size
     --attn-convnn-type     convnn*               depthwise  standard | depthwise | depthwise-separable
@@ -40,7 +46,7 @@ _CONVNN = ("convnn", "convnn-sampled", "convnn-fast")
 
 # argparse dest -> (default, attentions it applies to, constructor kwarg, argparse type/choices, help)
 OPTIONS = {
-    "attn_feature_map": ("elu", ("mhla", "cla"), "feature_map", dict(choices=["elu", "relu", "softmax", "focused"]),
+    "attn_feature_map": ("elu", ("mhla", "cla"), "feature_map", dict(choices=["elu", "relu", "softmax", "focused", "performer"]),
                          "feature map phi"),
     "attn_backend": ("einsum", ("cla",), "backend", dict(choices=["einsum", "conv"]),
                      "apply the context with a batched matmul or a grouped 1x1 conv"),
@@ -50,6 +56,12 @@ OPTIONS = {
                           "odd kernel size of a depthwise-conv local branch on V (0 = off)"),
     "attn_qkv_kernel": (1, ("cla",), "qkv_kernel_size", dict(type=int),
                         "odd kernel size of the Q/K/V projection convs"),
+    "attn_kv_stride": (1, ("cla",), "kv_stride", dict(type=int),
+                       "stride (= kernel size) of the K/V projection conv; must divide the token grid"),
+    "attn_kv_stride_type": ("depthwise", ("cla",), "kv_stride_type", dict(choices=["depthwise", "full"]),
+                            "strided depthwise conv + pointwise projection, or one full strided conv"),
+    "attn_dynamic_kernel": (1, ("cla",), "dynamic_kernel_size", dict(type=int),
+                            "spatial size of the dynamic kernel (1 = pointwise)"),
     "attn_topk": (100, ("kvt",), "topk", dict(type=int), "keys kept per query"),
     "attn_convnn_k": (9, _CONVNN, "convnn_k", dict(type=int), "neighbors per query (= conv kernel size)"),
     "attn_convnn_type": ("depthwise", _CONVNN, "convnn_type",

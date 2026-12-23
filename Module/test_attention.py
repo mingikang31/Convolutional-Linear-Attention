@@ -56,7 +56,7 @@ def reference_cla(m: ConvLinearAttention, x, context=None):
     """Recompute a CLA module's output with the explicit N x N kernel matrix."""
     src = x if context is None else context
     q = m.q_proj(x)
-    k, v = m.kv_proj(src).split([m.qk_dim, m.v_dim], dim=1)
+    k, v = m.kv_proj(src if m.kv_down is None else m.kv_down(src)).split([m.qk_dim, m.v_dim], dim=1)
     qh, kh, vh = (t.unflatten(1, (m.num_heads, -1)) for t in (q, k, v))
     sp_q, sp_k = tuple(range(3, qh.dim())), tuple(range(3, kh.dim()))
     qf = m.phi(qh, "q", channel_dim=2, token_dims=sp_q).flatten(3)
@@ -89,7 +89,8 @@ def close(a, b):
 
 def test_cla_matches_quadratic_reference():
     """CLA (1D/2D/3D x feature maps x backends) == explicit kernel attention."""
-    for dims, phi, backend in itertools.product((1, 2, 3), ("elu", "relu", "softmax", "focused"), ("einsum", "conv")):
+    phis = ("elu", "relu", "softmax", "focused", "performer")
+    for dims, phi, backend in itertools.product((1, 2, 3), phis, ("einsum", "conv")):
         m = make(ConvLinearAttention, 32, 4, dims, feature_map=phi, backend=backend)
         if phi == "focused":
             torch.nn.init.normal_(m.phi.scale)
@@ -124,12 +125,47 @@ def test_kernel_reduction_stride_kernel_and_local_branch():
         dict(qk_dim=16, v_dim=32),
         dict(qkv_kernel_size=3),
         dict(kv_stride=2),
+        dict(kv_stride=2, kv_stride_type="depthwise"),
         dict(local_kernel_size=3, qk_dim=16),
     ]
     for kw, backend in itertools.product(cases, ("einsum", "conv")):
         m = make(CLA2d, 32, 4, backend=backend, **kw)
         x = torch.randn(2, 32, 8, 12, dtype=DT)
         close(m(x), reference_cla(m, x))
+
+
+def test_dynamic_kernel_matches_quadratic_reference():
+    """K x K dynamic kernel == explicit attention with weights sum_delta phi(q_{i+delta})^T phi(k_{j+delta})."""
+    for dims, K, backend in itertools.product((1, 2, 3), (1, 2, 3), ("einsum", "conv")):
+        spatial = SHAPES[dims]
+        m = make(ConvLinearAttention, 32, 4, dims, dynamic_kernel_size=K, backend=backend, qkv_bias=True)
+        x = torch.randn(2, 32, *spatial, dtype=DT)
+        k, v = m.kv_proj(x).chunk(2, dim=1)
+        q, k, v = (t.unflatten(1, (4, -1)).flatten(3) for t in (m.q_proj(x), k, v))
+        q, k = F.elu(q) + 1, F.elu(k) + 1
+        coords = list(itertools.product(*map(range, spatial)))
+        index = {c: i for i, c in enumerate(coords)}
+        W = 0
+        for delta in itertools.product(range(-((K - 1) // 2), K // 2 + 1), repeat=dims):
+            to = [index.get(tuple(a + d for a, d in zip(c, delta)), -1) for c in coords]     # -1: outside the map
+            inside = torch.tensor([t >= 0 for t in to], dtype=DT)
+            W = W + torch.einsum("bhdi,bhdj->bhij", q[..., to] * inside, k[..., to] * inside)
+        out = torch.einsum("bhij,bhvj->bhvi", W, v) / (W.sum(-1)[:, :, None] + m.eps)
+        close(m(x), m.out_proj(out.reshape(x.shape)))
+
+
+def test_performer_approximates_softmax():
+    """FAVOR+ features converge to softmax attention as their number grows."""
+    from Module.feature_maps import PerformerFeatureMap
+    q, k, v = (torch.randn(2, 4, 16, 50, dtype=DT) for _ in range(3))
+    q, k = q / 2, k / 2  # the estimator's variance grows exponentially with ||q + k||^2
+    exact = F.scaled_dot_product_attention(*(t.transpose(-1, -2) for t in (q, k, v))).transpose(-1, -2)
+    errors = []
+    for m in (16, 16384):
+        phi = PerformerFeatureMap(4, 16, num_features=m).to(DT)
+        qf, kf = (phi(t, role, channel_dim=2, token_dims=(3,)) for t, role in ((q, "q"), (k, "k")))
+        errors.append(((naive_kernel_attention(qf, kf, v) - exact).norm() / exact.norm()).item())
+    assert errors[1] < 0.1 and errors[1] < errors[0] / 5, errors
 
 
 def test_cross_attention_context():

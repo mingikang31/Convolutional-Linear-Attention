@@ -1,0 +1,16 @@
+[[34m2026-12-23 19:51:12[0m] Experiment directory created at /home/exouser/Convolutional-Linear-Attention/Diffusion/DiT/results_experiments/19_dit_b2_cla_dynkernel3_3000ep_256px_64bs/000-DiT-B-2
+[[34m2026-12-23 19:51:14[0m] HTTP Request: GET https://huggingface.co/api/models/stabilityai/sd-vae-ft-ema "HTTP/1.1 200 OK"
+[[34m2026-12-23 19:51:14[0m] HTTP Request: HEAD https://huggingface.co/stabilityai/sd-vae-ft-ema/resolve/f04b2c4b98319346dad8c65879f680b1997b204a/diffusion_pytorch_model.safetensors.index.json "HTTP/1.1 404 Not Found"
+[[34m2026-12-23 19:51:14[0m] Model: DiT-B/2, attention: cla feature_map=elu backend=einsum num_blocks=None local_kernel_size=0 qkv_kernel_size=1 kv_stride=1 kv_stride_type=depthwise dynamic_kernel_size=3 init=fused
+[[34m2026-12-23 19:51:14[0m] DiT Parameters: 129,752,096
+[[34m2026-12-23 19:51:14[0m] Dataset contains 9,469 images (/home/exouser/imagenette2/train)
+[[34m2026-12-23 19:51:14[0m] Training for 3000 epochs...
+[[34m2026-12-23 19:51:14[0m] Beginning epoch 0...
+[[34m2026-12-23 19:52:14[0m] (step=0000100) Train Loss: 0.3732, Train Steps/Sec: 1.66
+[[34m2026-12-23 19:52:42[0m] Beginning epoch 1...
+[[34m2026-12-23 19:53:13[0m] (step=0000200) Train Loss: 0.2020, Train Steps/Sec: 1.68
+[[34m2026-12-23 19:54:08[0m] Beginning epoch 2...
+[[34m2026-12-23 19:54:13[0m] (step=0000300) Train Loss: 0.2052, Train Steps/Sec: 1.68
+[[34m2026-12-23 19:55:11[0m] (step=0000400) Train Loss: 0.2004, Train Steps/Sec: 1.70
+[[34m2026-12-23 19:55:36[0m] Beginning epoch 3...
+[[34m2026-12-23 19:56:11[0m] (step=0000500) Train Loss: 0.1914, Train Steps/Sec: 1.68
