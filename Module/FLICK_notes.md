@@ -147,7 +147,7 @@ block = FLICK_TransformerBlock(embed_dim=C, hidden_dim=2 * C, q_dim=C, v_dim=C, 
 y = block(x)
 ```
 
-Output of the full script (`flick_examples.py`, attached alongside this README):
+`flick_examples.py` (attached alongside this README) is self-contained: it carries a copy of the FLICK layers from `flick.py`, unchanged, and needs only PyTorch. Its output:
 
 ```
 linear-attention corner  out (2, 64, 16, 16)  params 53,568
