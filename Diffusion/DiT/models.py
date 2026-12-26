@@ -24,6 +24,7 @@ _REPO = os.environ.get("CLA_REPO", str(Path(__file__).resolve().parents[2]))
 if _REPO not in sys.path:
     sys.path.insert(0, _REPO)
 from Module import CLA2d  # noqa: E402
+from Module.FLICK import FLICKAttention  # noqa: E402
 from Module.factory import TOKEN_ATTENTIONS, build_token_attention  # noqa: E402
 
 
@@ -49,7 +50,8 @@ def match_fused_qkv_init(blocks, dim):
     """
     for block in blocks:
         for name, m in block.attn.named_modules():
-            if name.split(".")[-1] not in ("q", "kv", "q_proj", "kv_proj", "W_q", "W_k", "W_v"):
+            if name.split(".")[-1] not in ("q", "kv", "q_proj", "kv_proj", "W_q", "W_k", "W_v",
+                                           "q_net", "k_net", "v_net"):
                 continue
             fan_out, fan_in = m.weight.shape[:2]
             with torch.no_grad():
@@ -75,15 +77,53 @@ class TokenCLA(nn.Module):
         return y.flatten(2).transpose(1, 2)
 
 
+class TokenFLICK(nn.Module):
+    """FLICKAttention (Module/FLICK.py, used unchanged) on DiT's (N, T, D) tokens, viewed as a (N, D, h, w) map.
+
+    readout "sector": k x k regions, each query reads the summary of its own region (k = 1: linear attention).
+            "conv":   the k x k grid of summaries is the weight of a k x k grouped conv on phi(Q) (k odd).
+            "static": control, an ordinary learned k x k grouped conv on phi(Q); no K, V or squeeze-excite bias.
+    reduction: area-pool phi(K) and V to this grid first. 0 = FLICK's default: none for "sector"; k for "conv", which
+            makes every summary rank-1.
+    Q, K, V and the head merging are pointwise. FLICK's defaults (3x3 K/V and head convs, dilation = grid size) are
+    overridden here, so internal_resolution, which only sets dilations and strided projections, is not needed.
+    """
+    def __init__(self, dim, num_heads, readout="sector", k=1, reduction=0, phi="elu1"):
+        super().__init__()
+        if readout != "sector" and k % 2 == 0:
+            raise ValueError(f"FLICK readout {readout!r} needs an odd k to keep the resolution, got {k}")
+        if readout == "static" and reduction:
+            raise ValueError("FLICK readout 'static' has no K/V to reduce")
+        self.flick = FLICKAttention(
+            embed_dim=dim, q_dim=dim, v_dim=dim, num_heads=num_heads,
+            query_projection_kernel_size=1, key_projection_kernel_size=1, value_projection_kernel_size=1,
+            query_projection_padding=0, key_projection_padding=0, value_projection_padding=0,
+            head_unification_kernel_size=1, head_unification_padding=0,
+            query_projection_dilation_factor=0, key_projection_dilation_factor=0, value_projection_dilation_factor=0,
+            kv_dilation_factor=0, head_unification_dilation_factor=0,
+            kv_readout="sector" if readout == "sector" else "conv", use_adaptive_kv_kernel=readout != "static",
+            kv_kernel_size=k, kv_padding=k // 2, kv_reduction=reduction or None, phi_type=phi,
+        )
+
+    def forward(self, x):
+        N, T, D = x.shape
+        h = int(T ** 0.5)
+        assert h * h == T, "TokenFLICK needs a square token grid"
+        y = self.flick(x.transpose(1, 2).reshape(N, D, h, h))
+        return y.flatten(2).transpose(1, 2)
+
+
 def build_attention(attention, dim, num_heads, **attn_kwargs):
     """Token-layout attention for DiTBlock. All take and return (N, T, D)."""
     if attention == "mha":    # softmax attention: the original DiT layer (checkpoint-compatible)
         return Attention(dim, num_heads=num_heads, qkv_bias=True, **attn_kwargs)
     if attention == "cla":    # convolutional linear attention on the token grid
         return TokenCLA(dim, num_heads, qkv_bias=True, **attn_kwargs)
+    if attention == "flick":  # linear attention with regional or conv-readout summaries
+        return TokenFLICK(dim, num_heads, **attn_kwargs)
     if attention in TOKEN_ATTENTIONS:  # mhla, kvt, convnn, convnn-sampled, convnn-fast (Module/factory.py)
         return build_token_attention(attention, dim, num_heads, **attn_kwargs)
-    raise ValueError(f"unknown attention {attention!r}; expected 'mha', 'cla' or one of {TOKEN_ATTENTIONS}")
+    raise ValueError(f"unknown attention {attention!r}; expected 'mha', 'cla', 'flick' or one of {TOKEN_ATTENTIONS}")
 
 
 #################################################################################

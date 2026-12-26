@@ -1,7 +1,7 @@
 # CLA ablations in DiT: ideas, runs and results
 
 What we tried, what is running and what we have not done. Update the status table whenever a run starts or finishes.
-Last update: 2026-12-23.
+Last update: 2026-12-26.
 
 **Question:** plain CLA is far behind softmax attention in DiT-B/2 (FID 97.5 vs. 36.3). Which change to CLA closes the gap?
 
@@ -14,7 +14,7 @@ Status: `RUNNING`, `QUEUED`, `DONE`, `FAILED`, `NOT RUN`.
 
 | Run | Change from 11 | Status | Est. training | FID | Notes |
 |---|---|---|---|---|---|
-| 11 `dit_b2_cla_sameinit` | baseline | RUNNING (another node) | 63 h | | compare every row below with this |
+| 11 `dit_b2_cla_sameinit` | baseline | DONE | 63 h | 92.80 | compare every row below with this |
 | 19 `dit_b2_cla_dynkernel3` | 3x3 dynamic kernel | **RUNNING** (this node, 1st in queue) | 77 h | | started 2026-12-23 |
 | 18 `dit_b2_cla_dynkernel2` | 2x2 dynamic kernel | **QUEUED** (this node, 2nd) | 68 h | | |
 | 14 `dit_b2_cla_focused` | focused feature map | **QUEUED** (this node, 3rd) | 73 h | | |
@@ -25,6 +25,23 @@ Status: `RUNNING`, `QUEUED`, `DONE`, `FAILED`, `NOT RUN`.
 | 17 `dit_b2_cla_kvstride4` | K/V stride 4 | NOT RUN | 63 h | | |
 
 Each run also needs about 3 h for samples and metrics. Estimates: run 03's 63 h, scaled by a short speed test.
+
+### FLICK (20-23)
+
+`Module/FLICK.py` in DiT-B/2 (`--attention flick`), with elu+1, pointwise projections and the matched init. These run on
+`a100-torch-3-of-4`, in the order 22, 21, 23, 20 (tmux session `flick_queue`).
+
+| Run | FLICK setting | Status | Est. training | FID | Notes |
+|---|---|---|---|---|---|
+| 22 `dit_b2_flick_conv3` | 3x3 conv readout, K/V pooled to 8x8 | **RUNNING** | 86 h | | started 2026-12-26. FLICK's original operator |
+| 21 `dit_b2_flick_regional2` | 2x2 regional summaries | QUEUED (2nd) | 92 h | | |
+| 23 `dit_b2_flick_static3` | learned 3x3 conv | QUEUED (3rd) | 60 h | | control for 22; 121M parameters |
+| 20 `dit_b2_flick_linear` | one global summary | QUEUED (4th) | 90 h | | baseline for 21 and 22; compare with 11 |
+
+- 20-22 have 137M parameters instead of 130M: FLICK's squeeze-excite bias adds 7M.
+- FLICK's default feature map (`relu_pow_norm`) is not used: its norm runs over the whole batch, so the images in a batch,
+  which have different noise levels, would affect each other.
+- 3x3 Q/K/V projections, the best FLICK setting on CIFAR-10, are left out: the model would grow to 307M parameters.
 
 ### The queue (19, 18, 14)
 
@@ -52,6 +69,7 @@ Finished runs, sorted by FID. Full table: `DiT/eval/dit_eval_1/summary.md`. One 
 | 08 DiT | ConvNN, k = 9 | legacy | 40.32 | 46.41 | 0.379 | 0.336 |
 | 06 FCDiT | CLA + 2x2 blocks + 3x3 local branch | legacy | 44.88 | 55.74 | 0.359 | 0.285 |
 | 02 DiT | MHLA | same either way | 91.85 | 67.31 | 0.169 | 0.217 |
+| 11 DiT | CLA | fused | 92.80 | 68.01 | 0.166 | 0.223 |
 | 04 FCDiT | CLA | legacy | 97.21 | 70.18 | 0.157 | 0.216 |
 | 03 DiT | CLA | legacy | 97.50 | 69.14 | 0.157 | 0.234 |
 
