@@ -1,0 +1,17 @@
+[[34m2026-12-25 21:58:09[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/hippocampus/unetr_p8_cla_kv2/000-hippocampus-unetr-p8-base-cla-kv2
+[[34m2026-12-25 21:58:09[0m] Args: {'task': 'hippocampus', 'data_root': '/home/exouser/3d_data', 'download': True, 'crop_size': [48, 64, 48], 'samples_per_volume': 1, 'pos_fraction': 0.5, 'sw_overlap': 0.5, 'sw_batch': 4, 'model': 'unetr', 'base_channels': 32, 'unetr_size': 'base', 'patch_size': 8, 'drop_path': 0.0, 'attention': 'cla', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 2, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 500, 'batch_size': 8, 'lr': 0.0001, 'weight_decay': 1e-05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/hippocampus/unetr_p8_cla_kv2', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-25 21:58:09[0m] hippocampus: 182 train / 26 val / 52 test cases, volume size per axis (31, 40, 24) .. (43, 59, 47), crop (48, 64, 48)
+[[34m2026-12-25 21:58:11[0m] Model: unetr p8-base-cla-kv2, 186,255,395 parameters
+[[34m2026-12-25 21:58:11[0m] Training 500 epochs x 22 steps = 11,000 steps
+[[34m2026-12-25 21:59:41[0m] epoch 50/500  loss 0.2070  val Dice 0.7905  (2 s/epoch, peak 4.6 GiB)
+[[34m2026-12-25 22:01:05[0m] epoch 100/500  loss 0.1416  val Dice 0.8443  (2 s/epoch, peak 4.6 GiB)
+[[34m2026-12-25 22:02:33[0m] epoch 150/500  loss 0.1095  val Dice 0.8387  (2 s/epoch, peak 4.6 GiB)
+[[34m2026-12-25 22:03:59[0m] epoch 200/500  loss 0.0949  val Dice 0.8453  (2 s/epoch, peak 4.6 GiB)
+[[34m2026-12-25 22:05:25[0m] epoch 250/500  loss 0.0819  val Dice 0.8435  (2 s/epoch, peak 4.6 GiB)
+[[34m2026-12-25 22:06:49[0m] epoch 300/500  loss 0.0738  val Dice 0.8425  (2 s/epoch, peak 4.6 GiB)
+[[34m2026-12-25 22:08:14[0m] epoch 350/500  loss 0.0672  val Dice 0.8433  (2 s/epoch, peak 4.6 GiB)
+[[34m2026-12-25 22:09:39[0m] epoch 400/500  loss 0.0610  val Dice 0.8387  (2 s/epoch, peak 4.6 GiB)
+[[34m2026-12-25 22:11:07[0m] epoch 450/500  loss 0.0562  val Dice 0.8377  (2 s/epoch, peak 4.6 GiB)
+[[34m2026-12-25 22:12:33[0m] epoch 500/500  loss 0.0537  val Dice 0.8364  (2 s/epoch, peak 4.6 GiB)
+[[34m2026-12-25 22:12:34[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/hippocampus/unetr_p8_cla_kv2/000-hippocampus-unetr-p8-base-cla-kv2/last.pt after 0.24 h of training
+[[34m2026-12-25 22:12:36[0m] Test (52 cases): mean Dice 0.8398 (anterior 0.8440  posterior 0.8356), IoU 0.7264, 0.02 s/case

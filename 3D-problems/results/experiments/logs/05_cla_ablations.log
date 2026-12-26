@@ -1,0 +1,285 @@
+##### 05_cla_ablations: CLA3d ablations (Moving MNIST 2x4x4, Hippocampus UNETR p8) (20 configurations)
+=== [05_cla_ablations] mmnist cla: done (/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla/000-mmnist-t2x4x4-cla)
+=== [05_cla_ablations] mmnist cla_relu: training --attention cla --attn-feature-map relu - 05:44:58
+[[34m2026-12-25 05:45:01[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_relu/000-mmnist-t2x4x4-cla-relu
+[[34m2026-12-25 05:45:01[0m] Args: {'data_root': '/home/exouser/3d_data', 'download': True, 'train_size': 10000, 'val_size': 1000, 'test_set': 'official', 'test_size': 10000, 'model': 'stt', 'dim': 256, 'depth': 8, 'tubelet': [2, 4, 4], 'drop_path': 0.0, 'attention': 'cla', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'relu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 200, 'batch_size': 16, 'lr': 0.001, 'weight_decay': 0.05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_relu', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-25 05:45:01[0m] Model: stt t2x4x4-cla-relu, 6,662,913 parameters, token grid [5, 16, 16] (1,280 positions)
+[[34m2026-12-25 05:45:01[0m] Training 200 epochs x 625 steps = 125,000 steps
+[[34m2026-12-25 05:53:08[0m] epoch 20/200  loss 0.02835  val MSE 116.81  SSIM 0.3275  (24 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 06:01:12[0m] epoch 40/200  loss 0.02637  val MSE 107.80  SSIM 0.5825  (24 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 06:09:14[0m] epoch 60/200  loss 0.02456  val MSE 100.83  SSIM 0.6273  (24 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 06:17:17[0m] epoch 80/200  loss 0.02235  val MSE 91.45  SSIM 0.6432  (24 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 06:25:19[0m] epoch 100/200  loss 0.02078  val MSE 84.54  SSIM 0.6932  (24 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 06:33:23[0m] epoch 120/200  loss 0.01924  val MSE 78.30  SSIM 0.7287  (24 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 06:41:27[0m] epoch 140/200  loss 0.01777  val MSE 70.80  SSIM 0.7507  (24 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 06:49:30[0m] epoch 160/200  loss 0.01614  val MSE 65.84  SSIM 0.7828  (24 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 06:57:32[0m] epoch 180/200  loss 0.01505  val MSE 59.84  SSIM 0.7973  (24 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 07:05:34[0m] epoch 200/200  loss 0.01466  val MSE 58.30  SSIM 0.8053  (24 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 07:05:34[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_relu/000-mmnist-t2x4x4-cla-relu/last.pt after 1.34 h of training
+[[34m2026-12-25 07:05:47[0m] Test (official, 10000 sequences): MSE 64.94  MAE 151.66  SSIM 0.7932  PSNR 18.34
+=== [05_cla_ablations] mmnist cla_softmax: training --attention cla --attn-feature-map softmax - 07:05:49
+[[34m2026-12-25 07:05:52[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_softmax/000-mmnist-t2x4x4-cla-softmax
+[[34m2026-12-25 07:05:52[0m] Args: {'data_root': '/home/exouser/3d_data', 'download': True, 'train_size': 10000, 'val_size': 1000, 'test_set': 'official', 'test_size': 10000, 'model': 'stt', 'dim': 256, 'depth': 8, 'tubelet': [2, 4, 4], 'drop_path': 0.0, 'attention': 'cla', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'softmax', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 200, 'batch_size': 16, 'lr': 0.001, 'weight_decay': 0.05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_softmax', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-25 07:05:52[0m] Model: stt t2x4x4-cla-softmax, 6,662,913 parameters, token grid [5, 16, 16] (1,280 positions)
+[[34m2026-12-25 07:05:52[0m] Training 200 epochs x 625 steps = 125,000 steps
+[[34m2026-12-25 07:15:16[0m] epoch 20/200  loss 0.02837  val MSE 116.77  SSIM 0.4896  (28 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 07:24:36[0m] epoch 40/200  loss 0.02590  val MSE 106.02  SSIM 0.5861  (28 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 07:33:55[0m] epoch 60/200  loss 0.02369  val MSE 96.02  SSIM 0.6342  (28 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 07:43:15[0m] epoch 80/200  loss 0.02170  val MSE 87.27  SSIM 0.6938  (28 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 07:52:36[0m] epoch 100/200  loss 0.02016  val MSE 81.34  SSIM 0.7113  (28 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 08:01:56[0m] epoch 120/200  loss 0.01860  val MSE 76.31  SSIM 0.7301  (28 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 08:11:18[0m] epoch 140/200  loss 0.01710  val MSE 68.34  SSIM 0.7703  (28 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 08:20:38[0m] epoch 160/200  loss 0.01546  val MSE 61.89  SSIM 0.7905  (28 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 08:29:55[0m] epoch 180/200  loss 0.01435  val MSE 56.78  SSIM 0.8104  (28 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 08:39:15[0m] epoch 200/200  loss 0.01396  val MSE 55.38  SSIM 0.8149  (28 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 08:39:15[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_softmax/000-mmnist-t2x4x4-cla-softmax/last.pt after 1.55 h of training
+[[34m2026-12-25 08:39:29[0m] Test (official, 10000 sequences): MSE 62.23  MAE 146.12  SSIM 0.8017  PSNR 18.57
+=== [05_cla_ablations] mmnist cla_focused: training --attention cla --attn-feature-map focused - 08:39:31
+[[34m2026-12-25 08:39:35[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_focused/000-mmnist-t2x4x4-cla-focused
+[[34m2026-12-25 08:39:35[0m] Args: {'data_root': '/home/exouser/3d_data', 'download': True, 'train_size': 10000, 'val_size': 1000, 'test_set': 'official', 'test_size': 10000, 'model': 'stt', 'dim': 256, 'depth': 8, 'tubelet': [2, 4, 4], 'drop_path': 0.0, 'attention': 'cla', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'focused', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 200, 'batch_size': 16, 'lr': 0.001, 'weight_decay': 0.05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_focused', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-25 08:39:35[0m] Model: stt t2x4x4-cla-focused, 6,664,961 parameters, token grid [5, 16, 16] (1,280 positions)
+[[34m2026-12-25 08:39:35[0m] Training 200 epochs x 625 steps = 125,000 steps
+[[34m2026-12-25 08:51:12[0m] epoch 20/200  loss 0.02840  val MSE 116.47  SSIM 0.4748  (34 s/epoch, peak 3.4 GiB)
+[[34m2026-12-25 09:02:35[0m] epoch 40/200  loss 0.02627  val MSE 107.55  SSIM 0.5927  (34 s/epoch, peak 3.4 GiB)
+[[34m2026-12-25 09:14:02[0m] epoch 60/200  loss 0.02471  val MSE 99.78  SSIM 0.6332  (34 s/epoch, peak 3.4 GiB)
+[[34m2026-12-25 09:25:35[0m] epoch 80/200  loss 0.02257  val MSE 90.48  SSIM 0.6716  (35 s/epoch, peak 3.4 GiB)
+[[34m2026-12-25 09:37:05[0m] epoch 100/200  loss 0.02087  val MSE 83.28  SSIM 0.6964  (34 s/epoch, peak 3.4 GiB)
+[[34m2026-12-25 09:48:39[0m] epoch 120/200  loss 0.01922  val MSE 77.87  SSIM 0.7354  (34 s/epoch, peak 3.4 GiB)
+[[34m2026-12-25 10:00:04[0m] epoch 140/200  loss 0.01767  val MSE 69.71  SSIM 0.7669  (34 s/epoch, peak 3.4 GiB)
+[[34m2026-12-25 10:11:30[0m] epoch 160/200  loss 0.01592  val MSE 63.95  SSIM 0.7872  (34 s/epoch, peak 3.4 GiB)
+[[34m2026-12-25 10:22:56[0m] epoch 180/200  loss 0.01479  val MSE 58.86  SSIM 0.8069  (34 s/epoch, peak 3.4 GiB)
+[[34m2026-12-25 10:34:24[0m] epoch 200/200  loss 0.01436  val MSE 57.38  SSIM 0.8117  (34 s/epoch, peak 3.4 GiB)
+[[34m2026-12-25 10:34:24[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_focused/000-mmnist-t2x4x4-cla-focused/last.pt after 1.91 h of training
+[[34m2026-12-25 10:34:39[0m] Test (official, 10000 sequences): MSE 63.70  MAE 148.61  SSIM 0.8000  PSNR 18.44
+=== [05_cla_ablations] mmnist cla_blk1x2x2: training --attention cla --attn-num-blocks 1 2 2 - 10:34:41
+[[34m2026-12-25 10:34:45[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_blk1x2x2/000-mmnist-t2x4x4-cla-blk1x2x2
+[[34m2026-12-25 10:34:45[0m] Args: {'data_root': '/home/exouser/3d_data', 'download': True, 'train_size': 10000, 'val_size': 1000, 'test_set': 'official', 'test_size': 10000, 'model': 'stt', 'dim': 256, 'depth': 8, 'tubelet': [2, 4, 4], 'drop_path': 0.0, 'attention': 'cla', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [1, 2, 2], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 200, 'batch_size': 16, 'lr': 0.001, 'weight_decay': 0.05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_blk1x2x2', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-25 10:34:45[0m] Model: stt t2x4x4-cla-blk1x2x2, 6,663,041 parameters, token grid [5, 16, 16] (1,280 positions)
+[[34m2026-12-25 10:34:45[0m] Training 200 epochs x 625 steps = 125,000 steps
+[[34m2026-12-25 10:43:58[0m] epoch 20/200  loss 0.02708  val MSE 110.29  SSIM 0.5631  (28 s/epoch, peak 2.5 GiB)
+[[34m2026-12-25 10:53:14[0m] epoch 40/200  loss 0.02379  val MSE 96.16  SSIM 0.6587  (27 s/epoch, peak 2.5 GiB)
+[[34m2026-12-25 11:02:32[0m] epoch 60/200  loss 0.02109  val MSE 84.49  SSIM 0.6757  (27 s/epoch, peak 2.5 GiB)
+[[34m2026-12-25 11:11:48[0m] epoch 80/200  loss 0.01939  val MSE 78.73  SSIM 0.7187  (27 s/epoch, peak 2.5 GiB)
+[[34m2026-12-25 11:21:02[0m] epoch 100/200  loss 0.01797  val MSE 72.61  SSIM 0.7374  (27 s/epoch, peak 2.5 GiB)
+[[34m2026-12-25 11:30:17[0m] epoch 120/200  loss 0.01652  val MSE 65.56  SSIM 0.7830  (29 s/epoch, peak 2.5 GiB)
+[[34m2026-12-25 11:39:32[0m] epoch 140/200  loss 0.01520  val MSE 60.65  SSIM 0.7937  (28 s/epoch, peak 2.5 GiB)
+[[34m2026-12-25 11:48:48[0m] epoch 160/200  loss 0.01382  val MSE 55.12  SSIM 0.8138  (28 s/epoch, peak 2.5 GiB)
+[[34m2026-12-25 11:58:09[0m] epoch 180/200  loss 0.01286  val MSE 51.35  SSIM 0.8258  (28 s/epoch, peak 2.5 GiB)
+[[34m2026-12-25 12:07:18[0m] epoch 200/200  loss 0.01255  val MSE 50.36  SSIM 0.8304  (27 s/epoch, peak 2.5 GiB)
+[[34m2026-12-25 12:07:18[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_blk1x2x2/000-mmnist-t2x4x4-cla-blk1x2x2/last.pt after 1.54 h of training
+[[34m2026-12-25 12:07:32[0m] Test (official, 10000 sequences): MSE 57.52  MAE 136.77  SSIM 0.8170  PSNR 18.95
+=== [05_cla_ablations] mmnist cla_loc3: training --attention cla --attn-local-kernel 3 - 12:07:34
+[[34m2026-12-25 12:07:37[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_loc3/000-mmnist-t2x4x4-cla-loc3
+[[34m2026-12-25 12:07:37[0m] Args: {'data_root': '/home/exouser/3d_data', 'download': True, 'train_size': 10000, 'val_size': 1000, 'test_set': 'official', 'test_size': 10000, 'model': 'stt', 'dim': 256, 'depth': 8, 'tubelet': [2, 4, 4], 'drop_path': 0.0, 'attention': 'cla', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 3, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 200, 'batch_size': 16, 'lr': 0.001, 'weight_decay': 0.05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_loc3', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-25 12:07:38[0m] Model: stt t2x4x4-cla-loc3, 6,720,257 parameters, token grid [5, 16, 16] (1,280 positions)
+[[34m2026-12-25 12:07:38[0m] Training 200 epochs x 625 steps = 125,000 steps
+[[34m2026-12-25 12:19:58[0m] epoch 20/200  loss 0.01829  val MSE 72.10  SSIM 0.7409  (37 s/epoch, peak 2.6 GiB)
+[[34m2026-12-25 12:32:15[0m] epoch 40/200  loss 0.01509  val MSE 60.72  SSIM 0.7991  (37 s/epoch, peak 2.6 GiB)
+[[34m2026-12-25 12:44:32[0m] epoch 60/200  loss 0.01348  val MSE 55.45  SSIM 0.8238  (37 s/epoch, peak 2.6 GiB)
+[[34m2026-12-25 12:56:49[0m] epoch 80/200  loss 0.01240  val MSE 48.91  SSIM 0.8160  (37 s/epoch, peak 2.6 GiB)
+[[34m2026-12-25 13:09:07[0m] epoch 100/200  loss 0.01145  val MSE 44.81  SSIM 0.8611  (37 s/epoch, peak 2.6 GiB)
+[[34m2026-12-25 13:21:28[0m] epoch 120/200  loss 0.01058  val MSE 43.93  SSIM 0.8604  (37 s/epoch, peak 2.6 GiB)
+[[34m2026-12-25 13:33:47[0m] epoch 140/200  loss 0.00974  val MSE 38.88  SSIM 0.8726  (37 s/epoch, peak 2.6 GiB)
+[[34m2026-12-25 13:46:06[0m] epoch 160/200  loss 0.00898  val MSE 35.87  SSIM 0.8858  (37 s/epoch, peak 2.6 GiB)
+[[34m2026-12-25 13:58:28[0m] epoch 180/200  loss 0.00838  val MSE 33.04  SSIM 0.8952  (37 s/epoch, peak 2.6 GiB)
+[[34m2026-12-25 14:10:50[0m] epoch 200/200  loss 0.00820  val MSE 32.52  SSIM 0.8976  (37 s/epoch, peak 2.6 GiB)
+[[34m2026-12-25 14:10:50[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_loc3/000-mmnist-t2x4x4-cla-loc3/last.pt after 2.05 h of training
+[[34m2026-12-25 14:11:07[0m] Test (official, 10000 sequences): MSE 46.54  MAE 108.51  SSIM 0.8685  PSNR 20.33
+=== [05_cla_ablations] mmnist cla_blk1x2x2_loc3: done (/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_blk1x2x2_loc3/000-mmnist-t2x4x4-cla-blk1x2x2-loc3)
+=== [05_cla_ablations] mmnist cla_qkv3: training --attention cla --attn-qkv-kernel 3 - 14:11:10
+[[34m2026-12-25 14:11:13[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_qkv3/000-mmnist-t2x4x4-cla-qkv3
+[[34m2026-12-25 14:11:13[0m] Args: {'data_root': '/home/exouser/3d_data', 'download': True, 'train_size': 10000, 'val_size': 1000, 'test_set': 'official', 'test_size': 10000, 'model': 'stt', 'dim': 256, 'depth': 8, 'tubelet': [2, 4, 4], 'drop_path': 0.0, 'attention': 'cla', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 3, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 200, 'batch_size': 16, 'lr': 0.001, 'weight_decay': 0.05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_qkv3', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-25 14:11:13[0m] Model: stt t2x4x4-cla-qkv3, 47,557,377 parameters, token grid [5, 16, 16] (1,280 positions)
+[[34m2026-12-25 14:11:13[0m] Training 200 epochs x 625 steps = 125,000 steps
+[[34m2026-12-25 14:23:42[0m] epoch 20/200  loss 0.02021  val MSE 81.72  SSIM 0.6702  (37 s/epoch, peak 3.1 GiB)
+[[34m2026-12-25 14:36:08[0m] epoch 40/200  loss 0.01669  val MSE 67.58  SSIM 0.7557  (37 s/epoch, peak 3.1 GiB)
+[[34m2026-12-25 14:48:35[0m] epoch 60/200  loss 0.01500  val MSE 61.14  SSIM 0.7876  (37 s/epoch, peak 3.1 GiB)
+[[34m2026-12-25 15:01:01[0m] epoch 80/200  loss 0.01407  val MSE 56.70  SSIM 0.8039  (37 s/epoch, peak 3.1 GiB)
+[[34m2026-12-25 15:13:27[0m] epoch 100/200  loss 0.01302  val MSE 51.95  SSIM 0.8305  (37 s/epoch, peak 3.1 GiB)
+[[34m2026-12-25 15:25:51[0m] epoch 120/200  loss 0.01209  val MSE 48.51  SSIM 0.8390  (37 s/epoch, peak 3.1 GiB)
+[[34m2026-12-25 15:38:16[0m] epoch 140/200  loss 0.01115  val MSE 45.66  SSIM 0.8533  (37 s/epoch, peak 3.1 GiB)
+[[34m2026-12-25 15:50:46[0m] epoch 160/200  loss 0.01033  val MSE 40.82  SSIM 0.8654  (37 s/epoch, peak 3.1 GiB)
+[[34m2026-12-25 16:03:11[0m] epoch 180/200  loss 0.00963  val MSE 38.48  SSIM 0.8795  (37 s/epoch, peak 3.1 GiB)
+[[34m2026-12-25 16:15:37[0m] epoch 200/200  loss 0.00943  val MSE 37.91  SSIM 0.8818  (37 s/epoch, peak 3.1 GiB)
+[[34m2026-12-25 16:15:37[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_qkv3/000-mmnist-t2x4x4-cla-qkv3/last.pt after 2.07 h of training
+[[34m2026-12-25 16:15:54[0m] Test (official, 10000 sequences): MSE 47.31  MAE 112.21  SSIM 0.8630  PSNR 20.16
+=== [05_cla_ablations] mmnist cla_kv2: training --attention cla --attn-kv-stride 2 - 16:15:56
+[[34m2026-12-25 16:15:59[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_kv2/000-mmnist-t2x4x4-cla-kv2
+[[34m2026-12-25 16:15:59[0m] Args: {'data_root': '/home/exouser/3d_data', 'download': True, 'train_size': 10000, 'val_size': 1000, 'test_set': 'official', 'test_size': 10000, 'model': 'stt', 'dim': 256, 'depth': 8, 'tubelet': [2, 4, 4], 'drop_path': 0.0, 'attention': 'cla', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 2, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 200, 'batch_size': 16, 'lr': 0.001, 'weight_decay': 0.05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_kv2', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-25 16:15:59[0m] Model: stt t2x4x4-cla-kv2, 14,002,945 parameters, token grid [5, 16, 16] (1,280 positions)
+[[34m2026-12-25 16:15:59[0m] Training 200 epochs x 625 steps = 125,000 steps
+[[34m2026-12-25 16:23:25[0m] epoch 20/200  loss 0.02965  val MSE 121.15  SSIM 0.4560  (23 s/epoch, peak 2.1 GiB)
+[[34m2026-12-25 16:31:00[0m] epoch 40/200  loss 0.02730  val MSE 111.80  SSIM 0.5394  (22 s/epoch, peak 2.1 GiB)
+[[34m2026-12-25 16:38:16[0m] epoch 60/200  loss 0.02605  val MSE 106.97  SSIM 0.4911  (21 s/epoch, peak 2.1 GiB)
+[[34m2026-12-25 16:45:34[0m] epoch 80/200  loss 0.02496  val MSE 102.70  SSIM 0.6263  (23 s/epoch, peak 2.1 GiB)
+[[34m2026-12-25 16:52:57[0m] epoch 100/200  loss 0.02389  val MSE 97.61  SSIM 0.6340  (23 s/epoch, peak 2.1 GiB)
+[[34m2026-12-25 17:00:13[0m] epoch 120/200  loss 0.02277  val MSE 93.15  SSIM 0.6768  (22 s/epoch, peak 2.1 GiB)
+[[34m2026-12-25 17:07:35[0m] epoch 140/200  loss 0.02149  val MSE 87.30  SSIM 0.6953  (22 s/epoch, peak 2.1 GiB)
+[[34m2026-12-25 17:14:52[0m] epoch 160/200  loss 0.02036  val MSE 82.28  SSIM 0.7242  (21 s/epoch, peak 2.1 GiB)
+[[34m2026-12-25 17:22:07[0m] epoch 180/200  loss 0.01927  val MSE 78.48  SSIM 0.7344  (21 s/epoch, peak 2.1 GiB)
+[[34m2026-12-25 17:29:18[0m] epoch 200/200  loss 0.01905  val MSE 77.44  SSIM 0.7428  (21 s/epoch, peak 2.1 GiB)
+[[34m2026-12-25 17:29:18[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_kv2/000-mmnist-t2x4x4-cla-kv2/last.pt after 1.22 h of training
+[[34m2026-12-25 17:29:30[0m] Test (official, 10000 sequences): MSE 82.29  MAE 186.32  SSIM 0.7345  PSNR 17.17
+=== [05_cla_ablations] mmnist cla_hd32: training --attention cla --attn-head-dim 32 - 17:29:32
+[[34m2026-12-25 17:29:36[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_hd32/000-mmnist-t2x4x4-cla
+[[34m2026-12-25 17:29:36[0m] Args: {'data_root': '/home/exouser/3d_data', 'download': True, 'train_size': 10000, 'val_size': 1000, 'test_set': 'official', 'test_size': 10000, 'model': 'stt', 'dim': 256, 'depth': 8, 'tubelet': [2, 4, 4], 'drop_path': 0.0, 'attention': 'cla', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 32, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 200, 'batch_size': 16, 'lr': 0.001, 'weight_decay': 0.05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_hd32', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-25 17:29:36[0m] Model: stt t2x4x4-cla, 6,662,913 parameters, token grid [5, 16, 16] (1,280 positions)
+[[34m2026-12-25 17:29:36[0m] Training 200 epochs x 625 steps = 125,000 steps
+[[34m2026-12-25 17:37:42[0m] epoch 20/200  loss 0.02798  val MSE 114.46  SSIM 0.4770  (24 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 17:45:48[0m] epoch 40/200  loss 0.02560  val MSE 104.43  SSIM 0.5875  (24 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 17:53:53[0m] epoch 60/200  loss 0.02332  val MSE 95.05  SSIM 0.6326  (24 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 18:01:56[0m] epoch 80/200  loss 0.02123  val MSE 86.68  SSIM 0.6799  (24 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 18:10:00[0m] epoch 100/200  loss 0.01977  val MSE 80.41  SSIM 0.7210  (24 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 18:18:06[0m] epoch 120/200  loss 0.01817  val MSE 73.89  SSIM 0.7473  (24 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 18:26:12[0m] epoch 140/200  loss 0.01672  val MSE 67.00  SSIM 0.7796  (24 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 18:34:18[0m] epoch 160/200  loss 0.01508  val MSE 61.35  SSIM 0.8002  (24 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 18:42:22[0m] epoch 180/200  loss 0.01396  val MSE 56.19  SSIM 0.8167  (24 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 18:50:27[0m] epoch 200/200  loss 0.01356  val MSE 54.32  SSIM 0.8227  (24 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 18:50:27[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_hd32/000-mmnist-t2x4x4-cla/last.pt after 1.34 h of training
+[[34m2026-12-25 18:50:40[0m] Test (official, 10000 sequences): MSE 60.96  MAE 142.89  SSIM 0.8100  PSNR 18.68
+=== [05_cla_ablations] mmnist cla_divided: done (/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_divided/000-mmnist-t2x4x4-cla-divided)
+=== [05_cla_ablations] mmnist cla_convbk: training --attention cla --attn-backend conv - 18:50:42
+[[34m2026-12-25 18:50:45[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_convbk/000-mmnist-t2x4x4-cla-convbk
+[[34m2026-12-25 18:50:45[0m] Args: {'data_root': '/home/exouser/3d_data', 'download': True, 'train_size': 10000, 'val_size': 1000, 'test_set': 'official', 'test_size': 10000, 'model': 'stt', 'dim': 256, 'depth': 8, 'tubelet': [2, 4, 4], 'drop_path': 0.0, 'attention': 'cla', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'conv', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 200, 'batch_size': 16, 'lr': 0.001, 'weight_decay': 0.05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_convbk', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-25 18:50:46[0m] Model: stt t2x4x4-cla-convbk, 6,662,913 parameters, token grid [5, 16, 16] (1,280 positions)
+[[34m2026-12-25 18:50:46[0m] Training 200 epochs x 625 steps = 125,000 steps
+[[34m2026-12-25 18:59:33[0m] epoch 20/200  loss 0.02801  val MSE 114.96  SSIM 0.5197  (26 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 19:08:17[0m] epoch 40/200  loss 0.02592  val MSE 105.60  SSIM 0.6134  (26 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 19:17:03[0m] epoch 60/200  loss 0.02364  val MSE 96.24  SSIM 0.5930  (26 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 19:25:47[0m] epoch 80/200  loss 0.02163  val MSE 87.72  SSIM 0.6466  (26 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 19:34:33[0m] epoch 100/200  loss 0.02011  val MSE 80.52  SSIM 0.7166  (26 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 19:43:17[0m] epoch 120/200  loss 0.01859  val MSE 75.39  SSIM 0.7306  (26 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 19:52:02[0m] epoch 140/200  loss 0.01709  val MSE 68.70  SSIM 0.7677  (26 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 20:00:46[0m] epoch 160/200  loss 0.01547  val MSE 62.66  SSIM 0.7874  (26 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 20:09:30[0m] epoch 180/200  loss 0.01433  val MSE 57.20  SSIM 0.8068  (26 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 20:18:14[0m] epoch 200/200  loss 0.01390  val MSE 55.58  SSIM 0.8138  (26 s/epoch, peak 2.4 GiB)
+[[34m2026-12-25 20:18:14[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_convbk/000-mmnist-t2x4x4-cla-convbk/last.pt after 1.45 h of training
+[[34m2026-12-25 20:18:27[0m] Test (official, 10000 sequences): MSE 62.17  MAE 146.27  SSIM 0.8016  PSNR 18.57
+=== [05_cla_ablations] hippocampus unetr_p8_cla: done (/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/hippocampus/unetr_p8_cla/000-hippocampus-unetr-p8-base-cla)
+=== [05_cla_ablations] hippocampus unetr_p8_cla_relu: training --model unetr --patch-size 8 --attention cla --attn-feature-map relu - 20:18:30
+[[34m2026-12-25 20:18:33[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/hippocampus/unetr_p8_cla_relu/000-hippocampus-unetr-p8-base-cla-relu
+[[34m2026-12-25 20:18:33[0m] Args: {'task': 'hippocampus', 'data_root': '/home/exouser/3d_data', 'download': True, 'crop_size': [48, 64, 48], 'samples_per_volume': 1, 'pos_fraction': 0.5, 'sw_overlap': 0.5, 'sw_batch': 4, 'model': 'unetr', 'base_channels': 32, 'unetr_size': 'base', 'patch_size': 8, 'drop_path': 0.0, 'attention': 'cla', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'relu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 500, 'batch_size': 8, 'lr': 0.0001, 'weight_decay': 1e-05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/hippocampus/unetr_p8_cla_relu', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-25 20:18:33[0m] hippocampus: 182 train / 26 val / 52 test cases, volume size per axis (31, 40, 24) .. (43, 59, 47), crop (48, 64, 48)
+[[34m2026-12-25 20:18:34[0m] Model: unetr p8-base-cla-relu, 87,164,963 parameters
+[[34m2026-12-25 20:18:34[0m] Training 500 epochs x 22 steps = 11,000 steps
+[[34m2026-12-25 20:19:55[0m] epoch 50/500  loss 0.2187  val Dice 0.7868  (2 s/epoch, peak 3.4 GiB)
+[[34m2026-12-25 20:21:11[0m] epoch 100/500  loss 0.1496  val Dice 0.8224  (1 s/epoch, peak 3.4 GiB)
+[[34m2026-12-25 20:22:25[0m] epoch 150/500  loss 0.1144  val Dice 0.8352  (1 s/epoch, peak 3.4 GiB)
+[[34m2026-12-25 20:23:39[0m] epoch 200/500  loss 0.0965  val Dice 0.8348  (1 s/epoch, peak 3.4 GiB)
+[[34m2026-12-25 20:24:56[0m] epoch 250/500  loss 0.0819  val Dice 0.8424  (1 s/epoch, peak 3.4 GiB)
+[[34m2026-12-25 20:26:13[0m] epoch 300/500  loss 0.0723  val Dice 0.8431  (1 s/epoch, peak 3.4 GiB)
+[[34m2026-12-25 20:27:30[0m] epoch 350/500  loss 0.0659  val Dice 0.8408  (2 s/epoch, peak 3.4 GiB)
+[[34m2026-12-25 20:28:46[0m] epoch 400/500  loss 0.0597  val Dice 0.8417  (1 s/epoch, peak 3.4 GiB)
+[[34m2026-12-25 20:30:01[0m] epoch 450/500  loss 0.0547  val Dice 0.8404  (1 s/epoch, peak 3.4 GiB)
+[[34m2026-12-25 20:31:16[0m] epoch 500/500  loss 0.0530  val Dice 0.8395  (1 s/epoch, peak 3.4 GiB)
+[[34m2026-12-25 20:31:16[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/hippocampus/unetr_p8_cla_relu/000-hippocampus-unetr-p8-base-cla-relu/last.pt after 0.21 h of training
+[[34m2026-12-25 20:31:18[0m] Test (52 cases): mean Dice 0.8379 (anterior 0.8457  posterior 0.8301), IoU 0.7240, 0.02 s/case
+=== [05_cla_ablations] hippocampus unetr_p8_cla_focused: training --model unetr --patch-size 8 --attention cla --attn-feature-map focused - 20:31:19
+[[34m2026-12-25 20:31:22[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/hippocampus/unetr_p8_cla_focused/000-hippocampus-unetr-p8-base-cla-focused
+[[34m2026-12-25 20:31:22[0m] Args: {'task': 'hippocampus', 'data_root': '/home/exouser/3d_data', 'download': True, 'crop_size': [48, 64, 48], 'samples_per_volume': 1, 'pos_fraction': 0.5, 'sw_overlap': 0.5, 'sw_batch': 4, 'model': 'unetr', 'base_channels': 32, 'unetr_size': 'base', 'patch_size': 8, 'drop_path': 0.0, 'attention': 'cla', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'focused', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 500, 'batch_size': 8, 'lr': 0.0001, 'weight_decay': 1e-05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/hippocampus/unetr_p8_cla_focused', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-25 20:31:23[0m] hippocampus: 182 train / 26 val / 52 test cases, volume size per axis (31, 40, 24) .. (43, 59, 47), crop (48, 64, 48)
+[[34m2026-12-25 20:31:24[0m] Model: unetr p8-base-cla-focused, 87,174,179 parameters
+[[34m2026-12-25 20:31:24[0m] Training 500 epochs x 22 steps = 11,000 steps
+[[34m2026-12-25 20:32:59[0m] epoch 50/500  loss 0.2053  val Dice 0.8022  (2 s/epoch, peak 3.9 GiB)
+[[34m2026-12-25 20:34:30[0m] epoch 100/500  loss 0.1402  val Dice 0.8314  (2 s/epoch, peak 3.9 GiB)
+[[34m2026-12-25 20:36:06[0m] epoch 150/500  loss 0.1104  val Dice 0.8382  (2 s/epoch, peak 3.9 GiB)
+[[34m2026-12-25 20:37:41[0m] epoch 200/500  loss 0.0925  val Dice 0.8372  (2 s/epoch, peak 3.9 GiB)
+[[34m2026-12-25 20:39:15[0m] epoch 250/500  loss 0.0782  val Dice 0.8396  (2 s/epoch, peak 3.9 GiB)
+[[34m2026-12-25 20:40:50[0m] epoch 300/500  loss 0.0695  val Dice 0.8424  (2 s/epoch, peak 3.9 GiB)
+[[34m2026-12-25 20:42:27[0m] epoch 350/500  loss 0.0630  val Dice 0.8418  (2 s/epoch, peak 3.9 GiB)
+[[34m2026-12-25 20:44:00[0m] epoch 400/500  loss 0.0563  val Dice 0.8398  (2 s/epoch, peak 3.9 GiB)
+[[34m2026-12-25 20:45:36[0m] epoch 450/500  loss 0.0517  val Dice 0.8387  (2 s/epoch, peak 3.9 GiB)
+[[34m2026-12-25 20:47:07[0m] epoch 500/500  loss 0.0495  val Dice 0.8378  (2 s/epoch, peak 3.9 GiB)
+[[34m2026-12-25 20:47:08[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/hippocampus/unetr_p8_cla_focused/000-hippocampus-unetr-p8-base-cla-focused/last.pt after 0.26 h of training
+[[34m2026-12-25 20:47:09[0m] Test (52 cases): mean Dice 0.8369 (anterior 0.8441  posterior 0.8297), IoU 0.7223, 0.02 s/case
+=== [05_cla_ablations] hippocampus unetr_p8_cla_blk2: training --model unetr --patch-size 8 --attention cla --attn-num-blocks 2 - 20:47:11
+[[34m2026-12-25 20:47:14[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/hippocampus/unetr_p8_cla_blk2/000-hippocampus-unetr-p8-base-cla-blk2
+[[34m2026-12-25 20:47:14[0m] Args: {'task': 'hippocampus', 'data_root': '/home/exouser/3d_data', 'download': True, 'crop_size': [48, 64, 48], 'samples_per_volume': 1, 'pos_fraction': 0.5, 'sw_overlap': 0.5, 'sw_batch': 4, 'model': 'unetr', 'base_channels': 32, 'unetr_size': 'base', 'patch_size': 8, 'drop_path': 0.0, 'attention': 'cla', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [2], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 500, 'batch_size': 8, 'lr': 0.0001, 'weight_decay': 1e-05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/hippocampus/unetr_p8_cla_blk2', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-25 20:47:14[0m] hippocampus: 182 train / 26 val / 52 test cases, volume size per axis (31, 40, 24) .. (43, 59, 47), crop (48, 64, 48)
+[[34m2026-12-25 20:47:15[0m] Model: unetr p8-base-cla-blk2, 87,165,731 parameters
+[[34m2026-12-25 20:47:15[0m] Training 500 epochs x 22 steps = 11,000 steps
+[[34m2026-12-25 20:48:46[0m] epoch 50/500  loss 0.2012  val Dice 0.8111  (2 s/epoch, peak 3.7 GiB)
+[[34m2026-12-25 20:50:15[0m] epoch 100/500  loss 0.1420  val Dice 0.8455  (2 s/epoch, peak 3.7 GiB)
+[[34m2026-12-25 20:51:45[0m] epoch 150/500  loss 0.1110  val Dice 0.8514  (2 s/epoch, peak 3.7 GiB)
+[[34m2026-12-25 20:53:19[0m] epoch 200/500  loss 0.0932  val Dice 0.8528  (2 s/epoch, peak 3.7 GiB)
+[[34m2026-12-25 20:54:49[0m] epoch 250/500  loss 0.0790  val Dice 0.8476  (2 s/epoch, peak 3.7 GiB)
+[[34m2026-12-25 20:56:18[0m] epoch 300/500  loss 0.0699  val Dice 0.8461  (2 s/epoch, peak 3.7 GiB)
+[[34m2026-12-25 20:57:46[0m] epoch 350/500  loss 0.0636  val Dice 0.8440  (2 s/epoch, peak 3.7 GiB)
+[[34m2026-12-25 20:59:15[0m] epoch 400/500  loss 0.0573  val Dice 0.8431  (2 s/epoch, peak 3.7 GiB)
+[[34m2026-12-25 21:00:44[0m] epoch 450/500  loss 0.0527  val Dice 0.8420  (2 s/epoch, peak 3.7 GiB)
+[[34m2026-12-25 21:02:14[0m] epoch 500/500  loss 0.0509  val Dice 0.8408  (2 s/epoch, peak 3.7 GiB)
+[[34m2026-12-25 21:02:15[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/hippocampus/unetr_p8_cla_blk2/000-hippocampus-unetr-p8-base-cla-blk2/last.pt after 0.25 h of training
+[[34m2026-12-25 21:02:16[0m] Test (52 cases): mean Dice 0.8425 (anterior 0.8515  posterior 0.8335), IoU 0.7300, 0.02 s/case
+=== [05_cla_ablations] hippocampus unetr_p8_cla_loc3: training --model unetr --patch-size 8 --attention cla --attn-local-kernel 3 - 21:02:18
+[[34m2026-12-25 21:02:21[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/hippocampus/unetr_p8_cla_loc3/000-hippocampus-unetr-p8-base-cla-loc3
+[[34m2026-12-25 21:02:21[0m] Args: {'task': 'hippocampus', 'data_root': '/home/exouser/3d_data', 'download': True, 'crop_size': [48, 64, 48], 'samples_per_volume': 1, 'pos_fraction': 0.5, 'sw_overlap': 0.5, 'sw_batch': 4, 'model': 'unetr', 'base_channels': 32, 'unetr_size': 'base', 'patch_size': 8, 'drop_path': 0.0, 'attention': 'cla', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 3, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 500, 'batch_size': 8, 'lr': 0.0001, 'weight_decay': 1e-05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/hippocampus/unetr_p8_cla_loc3', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-25 21:02:21[0m] hippocampus: 182 train / 26 val / 52 test cases, volume size per axis (31, 40, 24) .. (43, 59, 47), crop (48, 64, 48)
+[[34m2026-12-25 21:02:22[0m] Model: unetr p8-base-cla-loc3, 87,423,011 parameters
+[[34m2026-12-25 21:02:22[0m] Training 500 epochs x 22 steps = 11,000 steps
+[[34m2026-12-25 21:03:49[0m] epoch 50/500  loss 0.1926  val Dice 0.8299  (2 s/epoch, peak 3.5 GiB)
+[[34m2026-12-25 21:05:12[0m] epoch 100/500  loss 0.1387  val Dice 0.8408  (2 s/epoch, peak 3.5 GiB)
+[[34m2026-12-25 21:06:35[0m] epoch 150/500  loss 0.1136  val Dice 0.8490  (2 s/epoch, peak 3.5 GiB)
+[[34m2026-12-25 21:07:58[0m] epoch 200/500  loss 0.0944  val Dice 0.8528  (2 s/epoch, peak 3.5 GiB)
+[[34m2026-12-25 21:09:22[0m] epoch 250/500  loss 0.0801  val Dice 0.8537  (2 s/epoch, peak 3.5 GiB)
+[[34m2026-12-25 21:10:45[0m] epoch 300/500  loss 0.0705  val Dice 0.8539  (2 s/epoch, peak 3.5 GiB)
+[[34m2026-12-25 21:12:08[0m] epoch 350/500  loss 0.0635  val Dice 0.8519  (2 s/epoch, peak 3.5 GiB)
+[[34m2026-12-25 21:13:32[0m] epoch 400/500  loss 0.0571  val Dice 0.8503  (2 s/epoch, peak 3.5 GiB)
+[[34m2026-12-25 21:14:56[0m] epoch 450/500  loss 0.0523  val Dice 0.8486  (2 s/epoch, peak 3.5 GiB)
+[[34m2026-12-25 21:16:21[0m] epoch 500/500  loss 0.0499  val Dice 0.8476  (2 s/epoch, peak 3.5 GiB)
+[[34m2026-12-25 21:16:21[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/hippocampus/unetr_p8_cla_loc3/000-hippocampus-unetr-p8-base-cla-loc3/last.pt after 0.23 h of training
+[[34m2026-12-25 21:16:22[0m] Test (52 cases): mean Dice 0.8436 (anterior 0.8513  posterior 0.8360), IoU 0.7322, 0.02 s/case
+=== [05_cla_ablations] hippocampus unetr_p8_cla_blk2_loc3: training --model unetr --patch-size 8 --attention cla --attn-num-blocks 2 --attn-local-kernel 3 - 21:16:24
+[[34m2026-12-25 21:16:28[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/hippocampus/unetr_p8_cla_blk2_loc3/000-hippocampus-unetr-p8-base-cla-blk2-loc3
+[[34m2026-12-25 21:16:28[0m] Args: {'task': 'hippocampus', 'data_root': '/home/exouser/3d_data', 'download': True, 'crop_size': [48, 64, 48], 'samples_per_volume': 1, 'pos_fraction': 0.5, 'sw_overlap': 0.5, 'sw_batch': 4, 'model': 'unetr', 'base_channels': 32, 'unetr_size': 'base', 'patch_size': 8, 'drop_path': 0.0, 'attention': 'cla', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [2], 'attn_local_kernel': 3, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 500, 'batch_size': 8, 'lr': 0.0001, 'weight_decay': 1e-05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/hippocampus/unetr_p8_cla_blk2_loc3', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-25 21:16:28[0m] hippocampus: 182 train / 26 val / 52 test cases, volume size per axis (31, 40, 24) .. (43, 59, 47), crop (48, 64, 48)
+[[34m2026-12-25 21:16:29[0m] Model: unetr p8-base-cla-blk2-loc3, 87,423,779 parameters
+[[34m2026-12-25 21:16:29[0m] Training 500 epochs x 22 steps = 11,000 steps
+[[34m2026-12-25 21:18:10[0m] epoch 50/500  loss 0.2085  val Dice 0.8082  (2 s/epoch, peak 3.8 GiB)
+[[34m2026-12-25 21:19:47[0m] epoch 100/500  loss 0.1450  val Dice 0.8454  (2 s/epoch, peak 3.8 GiB)
+[[34m2026-12-25 21:21:24[0m] epoch 150/500  loss 0.1127  val Dice 0.8510  (2 s/epoch, peak 3.8 GiB)
+[[34m2026-12-25 21:22:58[0m] epoch 200/500  loss 0.0912  val Dice 0.8549  (2 s/epoch, peak 3.8 GiB)
+[[34m2026-12-25 21:24:31[0m] epoch 250/500  loss 0.0764  val Dice 0.8524  (2 s/epoch, peak 3.8 GiB)
+[[34m2026-12-25 21:26:11[0m] epoch 300/500  loss 0.0667  val Dice 0.8518  (2 s/epoch, peak 3.8 GiB)
+[[34m2026-12-25 21:27:48[0m] epoch 350/500  loss 0.0598  val Dice 0.8487  (2 s/epoch, peak 3.8 GiB)
+[[34m2026-12-25 21:29:23[0m] epoch 400/500  loss 0.0538  val Dice 0.8472  (2 s/epoch, peak 3.8 GiB)
+[[34m2026-12-25 21:31:00[0m] epoch 450/500  loss 0.0489  val Dice 0.8455  (2 s/epoch, peak 3.8 GiB)
+[[34m2026-12-25 21:32:38[0m] epoch 500/500  loss 0.0465  val Dice 0.8446  (2 s/epoch, peak 3.8 GiB)
+[[34m2026-12-25 21:32:38[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/hippocampus/unetr_p8_cla_blk2_loc3/000-hippocampus-unetr-p8-base-cla-blk2-loc3/last.pt after 0.27 h of training
+[[34m2026-12-25 21:32:40[0m] Test (52 cases): mean Dice 0.8464 (anterior 0.8565  posterior 0.8362), IoU 0.7357, 0.03 s/case
+=== [05_cla_ablations] hippocampus unetr_p8_cla_qkv3: training --model unetr --patch-size 8 --attention cla --attn-qkv-kernel 3 - 21:32:41
+[[34m2026-12-25 21:32:44[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/hippocampus/unetr_p8_cla_qkv3/000-hippocampus-unetr-p8-base-cla-qkv3
+[[34m2026-12-25 21:32:44[0m] Args: {'task': 'hippocampus', 'data_root': '/home/exouser/3d_data', 'download': True, 'crop_size': [48, 64, 48], 'samples_per_volume': 1, 'pos_fraction': 0.5, 'sw_overlap': 0.5, 'sw_batch': 4, 'model': 'unetr', 'base_channels': 32, 'unetr_size': 'base', 'patch_size': 8, 'drop_path': 0.0, 'attention': 'cla', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 3, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 500, 'batch_size': 8, 'lr': 0.0001, 'weight_decay': 1e-05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/hippocampus/unetr_p8_cla_qkv3', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-25 21:32:45[0m] hippocampus: 182 train / 26 val / 52 test cases, volume size per axis (31, 40, 24) .. (43, 59, 47), crop (48, 64, 48)
+[[34m2026-12-25 21:32:49[0m] Model: unetr p8-base-cla-qkv3, 639,240,227 parameters
+[[34m2026-12-25 21:32:49[0m] Training 500 epochs x 22 steps = 11,000 steps
+[[34m2026-12-25 21:35:23[0m] epoch 50/500  loss 0.1747  val Dice 0.8314  (3 s/epoch, peak 12.5 GiB)
+[[34m2026-12-25 21:37:54[0m] epoch 100/500  loss 0.1199  val Dice 0.8446  (3 s/epoch, peak 12.5 GiB)
+[[34m2026-12-25 21:40:24[0m] epoch 150/500  loss 0.0982  val Dice 0.8422  (3 s/epoch, peak 12.5 GiB)
+[[34m2026-12-25 21:42:55[0m] epoch 200/500  loss 0.0865  val Dice 0.8407  (3 s/epoch, peak 12.5 GiB)
+[[34m2026-12-25 21:45:26[0m] epoch 250/500  loss 0.0762  val Dice 0.8411  (3 s/epoch, peak 12.5 GiB)
+[[34m2026-12-25 21:47:56[0m] epoch 300/500  loss 0.0699  val Dice 0.8336  (3 s/epoch, peak 12.5 GiB)
+[[34m2026-12-25 21:50:27[0m] epoch 350/500  loss 0.0653  val Dice 0.8372  (3 s/epoch, peak 12.5 GiB)
+[[34m2026-12-25 21:52:58[0m] epoch 400/500  loss 0.0612  val Dice 0.8350  (3 s/epoch, peak 12.5 GiB)
+[[34m2026-12-25 21:55:28[0m] epoch 450/500  loss 0.0569  val Dice 0.8330  (3 s/epoch, peak 12.5 GiB)
+[[34m2026-12-25 21:57:59[0m] epoch 500/500  loss 0.0551  val Dice 0.8312  (3 s/epoch, peak 12.5 GiB)
+[[34m2026-12-25 21:58:03[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/hippocampus/unetr_p8_cla_qkv3/000-hippocampus-unetr-p8-base-cla-qkv3/last.pt after 0.42 h of training
+[[34m2026-12-25 21:58:04[0m] Test (52 cases): mean Dice 0.8333 (anterior 0.8419  posterior 0.8246), IoU 0.7173, 0.02 s/case
+=== [05_cla_ablations] hippocampus unetr_p8_cla_kv2: training --model unetr --patch-size 8 --attention cla --attn-kv-stride 2 - 21:58:05
+[[34m2026-12-25 21:58:09[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/hippocampus/unetr_p8_cla_kv2/000-hippocampus-unetr-p8-base-cla-kv2
+[[34m2026-12-25 21:58:09[0m] Args: {'task': 'hippocampus', 'data_root': '/home/exouser/3d_data', 'download': True, 'crop_size': [48, 64, 48], 'samples_per_volume': 1, 'pos_fraction': 0.5, 'sw_overlap': 0.5, 'sw_batch': 4, 'model': 'unetr', 'base_channels': 32, 'unetr_size': 'base', 'patch_size': 8, 'drop_path': 0.0, 'attention': 'cla', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 2, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 500, 'batch_size': 8, 'lr': 0.0001, 'weight_decay': 1e-05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/hippocampus/unetr_p8_cla_kv2', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-25 21:58:09[0m] hippocampus: 182 train / 26 val / 52 test cases, volume size per axis (31, 40, 24) .. (43, 59, 47), crop (48, 64, 48)
+[[34m2026-12-25 21:58:11[0m] Model: unetr p8-base-cla-kv2, 186,255,395 parameters
+[[34m2026-12-25 21:58:11[0m] Training 500 epochs x 22 steps = 11,000 steps
+[[34m2026-12-25 21:59:41[0m] epoch 50/500  loss 0.2070  val Dice 0.7905  (2 s/epoch, peak 4.6 GiB)
+[[34m2026-12-25 22:01:05[0m] epoch 100/500  loss 0.1416  val Dice 0.8443  (2 s/epoch, peak 4.6 GiB)
+[[34m2026-12-25 22:02:33[0m] epoch 150/500  loss 0.1095  val Dice 0.8387  (2 s/epoch, peak 4.6 GiB)
+[[34m2026-12-25 22:03:59[0m] epoch 200/500  loss 0.0949  val Dice 0.8453  (2 s/epoch, peak 4.6 GiB)
+[[34m2026-12-25 22:05:25[0m] epoch 250/500  loss 0.0819  val Dice 0.8435  (2 s/epoch, peak 4.6 GiB)
+[[34m2026-12-25 22:06:49[0m] epoch 300/500  loss 0.0738  val Dice 0.8425  (2 s/epoch, peak 4.6 GiB)
+[[34m2026-12-25 22:08:14[0m] epoch 350/500  loss 0.0672  val Dice 0.8433  (2 s/epoch, peak 4.6 GiB)
+[[34m2026-12-25 22:09:39[0m] epoch 400/500  loss 0.0610  val Dice 0.8387  (2 s/epoch, peak 4.6 GiB)
+[[34m2026-12-25 22:11:07[0m] epoch 450/500  loss 0.0562  val Dice 0.8377  (2 s/epoch, peak 4.6 GiB)
+[[34m2026-12-25 22:12:33[0m] epoch 500/500  loss 0.0537  val Dice 0.8364  (2 s/epoch, peak 4.6 GiB)
+[[34m2026-12-25 22:12:34[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/hippocampus/unetr_p8_cla_kv2/000-hippocampus-unetr-p8-base-cla-kv2/last.pt after 0.24 h of training
+[[34m2026-12-25 22:12:36[0m] Test (52 cases): mean Dice 0.8398 (anterior 0.8440  posterior 0.8356), IoU 0.7264, 0.02 s/case
+##### 05_cla_ablations: done (tables: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/summary.md)

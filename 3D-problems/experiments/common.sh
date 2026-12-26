@@ -61,16 +61,7 @@ try:
     print("nibabel found")
 except ImportError:
     print("nibabel not found: the built-in NIfTI-1 reader is used")
-try:
-    import triton  # noqa: F401
-    print("triton found: convnn-fast runs are included")
-except ImportError:
-    print("triton not found: convnn-fast runs are skipped")
 EOF
-}
-
-have_triton() {
-  [ "$DEVICE" = cuda ] && "$PY" -c "import triton" 2>/dev/null
 }
 
 latest_run() {  # newest run folder of a configuration that has last.pt, or nothing

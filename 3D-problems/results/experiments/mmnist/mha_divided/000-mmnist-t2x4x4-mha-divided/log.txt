@@ -1,0 +1,16 @@
+[[34m2026-12-20 22:03:11[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/mha_divided/000-mmnist-t2x4x4-mha-divided
+[[34m2026-12-20 22:03:11[0m] Args: {'data_root': '/home/exouser/3d_data', 'download': True, 'train_size': 10000, 'val_size': 1000, 'test_set': 'official', 'test_size': 10000, 'model': 'stt', 'dim': 256, 'depth': 8, 'tubelet': [2, 4, 4], 'drop_path': 0.0, 'attention': 'mha', 'attn_pattern': 'divided', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 200, 'batch_size': 16, 'lr': 0.001, 'weight_decay': 0.05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/mha_divided', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-20 22:03:11[0m] Model: stt t2x4x4-mha-divided, 8,772,353 parameters, token grid [5, 16, 16] (1,280 positions)
+[[34m2026-12-20 22:03:11[0m] Training 200 epochs x 625 steps = 125,000 steps
+[[34m2026-12-20 22:16:34[0m] epoch 20/200  loss 0.02137  val MSE 87.11  SSIM 0.4655  (40 s/epoch, peak 2.6 GiB)
+[[34m2026-12-20 22:29:54[0m] epoch 40/200  loss 0.01723  val MSE 69.59  SSIM 0.7505  (40 s/epoch, peak 2.6 GiB)
+[[34m2026-12-20 22:43:13[0m] epoch 60/200  loss 0.01537  val MSE 62.46  SSIM 0.7879  (40 s/epoch, peak 2.6 GiB)
+[[34m2026-12-20 22:56:32[0m] epoch 80/200  loss 0.01411  val MSE 54.73  SSIM 0.8034  (40 s/epoch, peak 2.6 GiB)
+[[34m2026-12-20 23:09:50[0m] epoch 100/200  loss 0.01297  val MSE 51.44  SSIM 0.8227  (40 s/epoch, peak 2.6 GiB)
+[[34m2026-12-20 23:23:09[0m] epoch 120/200  loss 0.01182  val MSE 46.19  SSIM 0.8480  (39 s/epoch, peak 2.6 GiB)
+[[34m2026-12-20 23:36:17[0m] epoch 140/200  loss 0.01060  val MSE 42.76  SSIM 0.8626  (39 s/epoch, peak 2.6 GiB)
+[[34m2026-12-20 23:49:28[0m] epoch 160/200  loss 0.00955  val MSE 37.71  SSIM 0.8826  (40 s/epoch, peak 2.6 GiB)
+[[34m2026-12-21 00:02:36[0m] epoch 180/200  loss 0.00863  val MSE 34.32  SSIM 0.8918  (39 s/epoch, peak 2.6 GiB)
+[[34m2026-12-21 00:15:46[0m] epoch 200/200  loss 0.00846  val MSE 33.40  SSIM 0.8952  (39 s/epoch, peak 2.6 GiB)
+[[34m2026-12-21 00:15:46[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/mha_divided/000-mmnist-t2x4x4-mha-divided/last.pt after 2.20 h of training
+[[34m2026-12-21 00:16:01[0m] Test (official, 10000 sequences): MSE 46.55  MAE 109.03  SSIM 0.8680  PSNR 20.27

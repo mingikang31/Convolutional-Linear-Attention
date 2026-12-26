@@ -1,0 +1,16 @@
+[[34m2026-12-21 12:51:48[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/convnn/000-mmnist-t2x4x4-convnn-k9
+[[34m2026-12-21 12:51:48[0m] Args: {'data_root': '/home/exouser/3d_data', 'download': True, 'train_size': 10000, 'val_size': 1000, 'test_set': 'official', 'test_size': 10000, 'model': 'stt', 'dim': 256, 'depth': 8, 'tubelet': [2, 4, 4], 'drop_path': 0.0, 'attention': 'convnn', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 200, 'batch_size': 16, 'lr': 0.001, 'weight_decay': 0.05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/convnn', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-21 12:51:48[0m] Model: stt t2x4x4-convnn-k9, 6,659,329 parameters, token grid [5, 16, 16] (1,280 positions)
+[[34m2026-12-21 12:51:48[0m] Training 200 epochs x 625 steps = 125,000 steps
+[[34m2026-12-21 14:17:58[0m] epoch 20/200  loss 0.02760  val MSE 111.34  SSIM 0.5035  (189 s/epoch, peak 4.2 GiB)
+[[34m2026-12-21 15:11:33[0m] epoch 40/200  loss 0.02293  val MSE 93.64  SSIM 0.6514  (141 s/epoch, peak 4.2 GiB)
+[[34m2026-12-21 15:56:32[0m] epoch 60/200  loss 0.02038  val MSE 82.78  SSIM 0.7047  (131 s/epoch, peak 4.2 GiB)
+[[34m2026-12-21 16:39:38[0m] epoch 80/200  loss 0.01853  val MSE 76.17  SSIM 0.7107  (127 s/epoch, peak 4.2 GiB)
+[[34m2026-12-21 17:21:53[0m] epoch 100/200  loss 0.01697  val MSE 68.30  SSIM 0.7619  (127 s/epoch, peak 4.2 GiB)
+[[34m2026-12-21 18:04:09[0m] epoch 120/200  loss 0.01543  val MSE 61.98  SSIM 0.7874  (126 s/epoch, peak 4.2 GiB)
+[[34m2026-12-21 18:46:13[0m] epoch 140/200  loss 0.01401  val MSE 56.23  SSIM 0.8132  (126 s/epoch, peak 4.2 GiB)
+[[34m2026-12-21 19:28:20[0m] epoch 160/200  loss 0.01257  val MSE 50.91  SSIM 0.8324  (126 s/epoch, peak 4.2 GiB)
+[[34m2026-12-21 20:10:14[0m] epoch 180/200  loss 0.01162  val MSE 46.57  SSIM 0.8512  (125 s/epoch, peak 4.2 GiB)
+[[34m2026-12-21 20:52:06[0m] epoch 200/200  loss 0.01128  val MSE 45.49  SSIM 0.8553  (125 s/epoch, peak 4.2 GiB)
+[[34m2026-12-21 20:52:06[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/convnn/000-mmnist-t2x4x4-convnn-k9/last.pt after 7.99 h of training
+[[34m2026-12-21 20:52:39[0m] Test (official, 10000 sequences): MSE 53.58  MAE 125.78  SSIM 0.8389  PSNR 19.48

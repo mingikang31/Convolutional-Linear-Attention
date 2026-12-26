@@ -7,7 +7,7 @@
 #   (detach with Ctrl+b d; reattach with tmux attach -t 3d)
 #
 # Scripts (each also runs on its own, e.g. bash experiments/03_hippocampus.sh):
-#   01_video_attention    Moving MNIST, 1,280 positions: none / mha / mha divided / mhla / cla / kvt / convnn
+#   01_video_attention    Moving MNIST, 1,280 positions: none / mha / mha divided / mhla / cla / kvt
 #   02_video_fine_tokens  Moving MNIST, 10,240 positions: mha / mhla / cla (joint and divided)
 #   03_hippocampus        MSD Task04: 3D U-Net (insert / replace) and UNETR p16 / p8 / p4
 #   04_spleen             MSD Task09: 3D U-Net and UNETR p16 / p8 / p4 (the UNETR paper's setting at p16)
