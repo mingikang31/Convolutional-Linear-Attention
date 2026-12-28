@@ -1,0 +1,26 @@
+# Feature maps for CLA and MHLA
+mmnist|cla|--attention cla
+mmnist|cla_relu|--attention cla --attn-feature-map relu
+mmnist|cla_softmax|--attention cla --attn-feature-map softmax
+mmnist|cla_focused|--attention cla --attn-feature-map focused
+mmnist|cla_performer|--attention cla --attn-feature-map performer
+mmnist|mhla|--attention mhla
+mmnist|mhla_relu|--attention mhla --attn-feature-map relu
+mmnist|mhla_softmax|--attention mhla --attn-feature-map softmax
+mmnist|mhla_focused|--attention mhla --attn-feature-map focused
+mmnist|mhla_performer|--attention mhla --attn-feature-map performer
+hippocampus|unetr_p8_cla|--model unetr --patch-size 8 --attention cla
+hippocampus|unetr_p8_cla_relu|--model unetr --patch-size 8 --attention cla --attn-feature-map relu
+hippocampus|unetr_p8_cla_softmax|--model unetr --patch-size 8 --attention cla --attn-feature-map softmax
+hippocampus|unetr_p8_cla_focused|--model unetr --patch-size 8 --attention cla --attn-feature-map focused
+hippocampus|unetr_p8_cla_performer|--model unetr --patch-size 8 --attention cla --attn-feature-map performer
+hippocampus|unetr_p8_mhla|--model unetr --patch-size 8 --attention mhla
+hippocampus|unetr_p8_mhla_relu|--model unetr --patch-size 8 --attention mhla --attn-feature-map relu
+hippocampus|unetr_p8_mhla_softmax|--model unetr --patch-size 8 --attention mhla --attn-feature-map softmax
+hippocampus|unetr_p8_mhla_focused|--model unetr --patch-size 8 --attention mhla --attn-feature-map focused
+hippocampus|unetr_p8_mhla_performer|--model unetr --patch-size 8 --attention mhla --attn-feature-map performer
+mmnist|cla_loc3|--attention cla --attn-local-kernel 3
+mmnist|cla_loc3_relu|--attention cla --attn-local-kernel 3 --attn-feature-map relu
+mmnist|cla_loc3_softmax|--attention cla --attn-local-kernel 3 --attn-feature-map softmax
+mmnist|cla_loc3_focused|--attention cla --attn-local-kernel 3 --attn-feature-map focused
+mmnist|cla_loc3_performer|--attention cla --attn-local-kernel 3 --attn-feature-map performer

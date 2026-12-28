@@ -4,7 +4,7 @@
     unetr    UNETR: ViT encoder on 3D patches + conv decoder (the original flattens: --attention mha)
     stt      space-time transformer for video prediction (ViViT / TimeSformer-style encoder as a predictor)
 
---attention none | mha | cla | mhla | kvt | convnn | convnn-sampled | convnn-fast (models/blocks.py)
+--attention none | mha | cla | flick | mhla | kvt | convnn | convnn-sampled | convnn-fast (models/blocks.py)
 --attn-pattern joint | divided (TimeSformer: time then space), --attn-mode insert | replace (unet3d)
 """
 
@@ -31,13 +31,15 @@ _ATTN_FIELDS = {
     "backend": "attn_backend", "num_blocks": "attn_num_blocks", "local_kernel": "attn_local_kernel",
     "qkv_kernel": "attn_qkv_kernel", "kv_stride": "attn_kv_stride", "topk": "attn_topk", "convnn_k": "attn_convnn_k",
     "convnn_type": "attn_convnn_type", "num_samples": "attn_num_samples", "sampling": "attn_sampling",
+    "flick_readout": "attn_flick_readout", "flick_k": "attn_flick_k", "flick_reduction": "attn_flick_reduction",
+    "flick_phi": "attn_flick_phi",
 }
 
 
 def add_attention_args(parser):
     g = parser.add_argument_group("attention")
     g.add_argument("--attention", choices=ATTENTIONS, default=None,
-                   help="none | mha (softmax; flattens to tokens) | cla (CLA3d; no flattening) | mhla | kvt | convnn | "
+                   help="none | mha (softmax; flattens to tokens) | cla (CLA3d; no flattening) | flick | mhla | kvt | convnn | "
                         "convnn-sampled | convnn-fast. Default: mha for unetr / stt, none for unet3d")
     g.add_argument("--attn-pattern", choices=["joint", "divided"], default="joint",
                    help="joint: one attention over all T*H*W positions; divided: TimeSformer's time-then-space")
@@ -47,11 +49,12 @@ def add_attention_args(parser):
     g.add_argument("--attn-depth", type=int, default=None,
                    help="unet3d: blocks per insertion point / replaced stage (default 1 insert, 2 replace)")
     g.add_argument("--attn-head-dim", type=int, default=64, help="heads = channels // head-dim (not unetr)")
-    g.add_argument("--attn-feature-map", choices=["elu", "relu", "softmax", "focused"], default="elu", help="mhla / cla")
+    g.add_argument("--attn-feature-map", choices=["elu", "relu", "softmax", "focused", "performer"], default="elu",
+                   help="mhla / cla")
     g.add_argument("--attn-backend", choices=["einsum", "conv"], default="einsum", help="cla")
     g.add_argument("--attn-num-blocks", type=int, nargs="+", default=[],
                    help="cla: block-mixed context grid: n (n^3 blocks) or nT nH nW (e.g. 1 2 2 when T is odd)")
-    g.add_argument("--attn-local-kernel", type=int, default=0, help="cla: depthwise-conv local branch")
+    g.add_argument("--attn-local-kernel", type=int, default=0, help="cla / mha / mhla: depthwise-conv local branch on V")
     g.add_argument("--attn-qkv-kernel", type=int, default=1, help="cla: kernel of the Q/K/V projection convs")
     g.add_argument("--attn-kv-stride", type=int, default=1, help="cla: strided K/V projection")
     g.add_argument("--attn-topk", type=int, default=100, help="kvt")
@@ -59,6 +62,14 @@ def add_attention_args(parser):
     g.add_argument("--attn-convnn-type", choices=["standard", "depthwise", "depthwise-separable"], default="depthwise")
     g.add_argument("--attn-num-samples", type=int, default=32, help="convnn-sampled")
     g.add_argument("--attn-sampling", choices=["random", "spatial"], default="random", help="convnn-sampled")
+    # Same names and defaults as Diffusion/DiT/model_config.py
+    g.add_argument("--attn-flick-readout", choices=["sector", "conv", "static"], default="sector",
+                   help="flick: regional summaries, k^3 input-dependent conv, or a learned static conv (control)")
+    g.add_argument("--attn-flick-k", type=int, default=1, help="flick: regions per axis, or conv kernel size")
+    g.add_argument("--attn-flick-reduction", type=int, default=0,
+                   help="flick: pool K/V to at most this many positions per axis first (0 = FLICK's default)")
+    g.add_argument("--attn-flick-phi", choices=["elu1", "relu", "relu2", "relu_l2", "identity", "relu_pow_norm"],
+                   default="elu1", help="flick: feature map; relu_pow_norm mixes the samples of a batch")
 
 
 def add_seg_model_args(parser):
@@ -118,10 +129,16 @@ def describe(args):
         tag += f"-{attn.feature_map}"
     if attn.attention == "cla":
         tag += f"-blk{'x'.join(map(str, attn.num_blocks))}" if attn.num_blocks else ""
+    if attn.attention in ("cla", "mha", "mhla"):
         tag += f"-loc{attn.local_kernel}" if attn.local_kernel else ""
+    if attn.attention == "cla":
         tag += f"-qkv{attn.qkv_kernel}" if attn.qkv_kernel != 1 else ""
         tag += f"-kv{attn.kv_stride}" if attn.kv_stride != 1 else ""
         tag += "-convbk" if attn.backend == "conv" else ""
+    if attn.attention == "flick":
+        tag += f"-{attn.flick_readout}{attn.flick_k}"
+        tag += f"-r{attn.flick_reduction}" if attn.flick_reduction else ""
+        tag += f"-{attn.flick_phi}" if attn.flick_phi != "elu1" else ""
     if attn.attention == "kvt":
         tag += f"-top{attn.topk}"
     if attn.attention.startswith("convnn"):

@@ -5,6 +5,7 @@ AttentionConfig.attention selects the layer:
     mha             softmax attention. Flattens the volume to N = T*H*W tokens, the way ViViT, TimeSformer,
                     VideoMAE and UNETR do (F.scaled_dot_product_attention: flash / memory-efficient kernels)
     cla             convolutional linear attention (Module.CLA3d): channel-first, never flattens
+    flick           FLICK (Module/FLICK_3D.py): regional summaries or an input-dependent conv kernel
   on flattened tokens (Module/factory.py):
     mhla            multi-head linear attention, nn.Linear projections
     kvt             top-k softmax attention
@@ -30,10 +31,13 @@ import torch.nn as nn
 import torch.nn.functional as F
 from timm.layers import DropPath
 
-from Module import ConvLinearAttention, MultiHeadAttention
+from Module import ConvLinearAttention, MultiHeadAttention, MultiHeadLinearAttention
+from Module.FLICK_3D import FLICKAttentionNd
+from Module.MHA import softmax_attention
 from Module.factory import TOKEN_ATTENTIONS, build_token_attention
+from Module.functional import CONV_ND, linear_attention, maybe_fp32
 
-ATTENTIONS = ("none", "mha", "cla") + TOKEN_ATTENTIONS
+ATTENTIONS = ("none", "mha", "cla", "flick") + TOKEN_ATTENTIONS
 
 
 @dataclass
@@ -46,7 +50,7 @@ class AttentionConfig:
     feature_map: str = "elu"    # mhla / cla
     backend: str = "einsum"     # cla: "einsum" (bmm) or "conv" (grouped 1x1 conv)
     num_blocks: tuple = ()      # cla: block-mixed context grid, (n,) for n^3 or (nT, nH, nW); () = global
-    local_kernel: int = 0       # cla: depthwise-conv local branch on V (0 = off)
+    local_kernel: int = 0       # cla / mha / mhla: depthwise-conv local branch on V (0 = off)
     qkv_kernel: int = 1         # cla: kernel of the Q/K/V projection convs
     kv_stride: int = 1          # cla: strided K/V projection
     topk: int = 100             # kvt
@@ -54,6 +58,10 @@ class AttentionConfig:
     convnn_type: str = "depthwise"
     num_samples: int = 32       # convnn-sampled
     sampling: str = "random"
+    flick_readout: str = "sector"   # flick: sector | conv | static
+    flick_k: int = 1            # flick: regions per axis, or conv kernel size
+    flick_reduction: int = 0    # flick: pool K/V to at most this many positions per axis first (0 = FLICK's default)
+    flick_phi: str = "elu1"     # flick: feature map
 
 
 class LayerNormNd(nn.LayerNorm):
@@ -82,6 +90,47 @@ class OnTokens(nn.Module):
         return self.layer(x.flatten(2).transpose(1, 2)).transpose(1, 2).reshape(x.shape)
 
 
+class LocalMHA(MultiHeadAttention):
+    """Softmax attention on (B, C, *S) with CLA's local branch: proj(attention(Q, K, V) + depthwise_conv(V)).
+    The control for cla + local_kernel: same extra convolution, softmax instead of linear attention."""
+    def __init__(self, dim, num_heads, dims, kernel_size):
+        super().__init__(dim, num_heads, qkv_bias=True)
+        self.local = CONV_ND[dims](dim, dim, kernel_size, padding=kernel_size // 2, groups=dim)
+
+    def forward(self, x):
+        B, C, *S = x.shape
+        t = x.flatten(2).transpose(1, 2)
+        q = self.q(t).view(B, -1, self.num_heads, self.head_dim).transpose(1, 2)
+        k, v = self.kv(t).chunk(2, dim=-1)
+        local = self.local(v.transpose(1, 2).reshape(B, C, *S))
+        k, v = (a.view(B, -1, self.num_heads, self.head_dim).transpose(1, 2) for a in (k, v))
+        out = softmax_attention(q, k, v).transpose(1, 2).reshape(B, -1, C)
+        out = self.proj(out + local.flatten(2).transpose(1, 2))
+        return out.transpose(1, 2).reshape(x.shape)
+
+
+class LocalMHLA(MultiHeadLinearAttention):
+    """MultiHeadLinearAttention on (B, C, *S) with CLA's local branch (see LocalMHA). With identical weights it
+    computes the same function as ConvLinearAttention with local_kernel_size."""
+    def __init__(self, dim, num_heads, dims, kernel_size, feature_map="elu"):
+        super().__init__(dim, num_heads, qkv_bias=True, feature_map=feature_map)
+        self.local = CONV_ND[dims](dim, dim, kernel_size, padding=kernel_size // 2, groups=dim)
+
+    def forward(self, x):
+        B, C, *S = x.shape
+        qkv = self.qkv(x.flatten(2).transpose(1, 2)).transpose(1, 2)                      # (B, 3C, N)
+        local = self.local(qkv[:, 2 * C:].reshape(B, C, *S))
+        with maybe_fp32(x, self.attn_fp32):
+            q, k, v = qkv.reshape(B, 3, self.num_heads, self.head_dim, -1).unbind(1)      # (B, h, d, N)
+            if self.attn_fp32:
+                q, k, v = q.float(), k.float(), v.float()
+            q = self.phi(q, "q", channel_dim=2, token_dims=(3,))
+            k = self.phi(k, "k", channel_dim=2, token_dims=(3,))
+            out = linear_attention(q, k, v, eps=self.eps).flatten(1, 2).to(qkv.dtype)     # (B, C, N)
+        out = self.proj((out + local.flatten(2)).transpose(1, 2))
+        return out.transpose(1, 2).reshape(x.shape)
+
+
 def block_grid(num_blocks, dims):
     """cfg.num_blocks for a layer with `dims` spatial dims: (n,) -> n per dim; (nT, nH, nW) -> the last `dims`
     entries for spatial (2D) layers and the first for temporal (1D) layers of divided attention."""
@@ -104,6 +153,16 @@ def build_attention(cfg: AttentionConfig, dim, dims, num_heads=None):
             num_blocks=block_grid(cfg.num_blocks, dims), local_kernel_size=cfg.local_kernel, qkv_kernel_size=cfg.qkv_kernel,
             kv_stride=cfg.kv_stride,
         )
+    if cfg.local_kernel:
+        if cfg.local_kernel % 2 == 0:
+            raise ValueError("--attn-local-kernel must be odd")
+        if cfg.attention == "mha":
+            return LocalMHA(dim, num_heads, dims, cfg.local_kernel)
+        if cfg.attention == "mhla":
+            return LocalMHLA(dim, num_heads, dims, cfg.local_kernel, cfg.feature_map)
+        raise ValueError(f"--attn-local-kernel supports cla, mha and mhla, not {cfg.attention}")
+    if cfg.attention == "flick":
+        return FLICKAttentionNd(dim, num_heads, dims, cfg.flick_readout, cfg.flick_k, cfg.flick_reduction, cfg.flick_phi)
     if cfg.attention == "mha":
         return OnTokens(MultiHeadAttention(dim, num_heads, qkv_bias=True))
     if cfg.attention in TOKEN_ATTENTIONS:

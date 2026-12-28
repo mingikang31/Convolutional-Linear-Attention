@@ -1,0 +1,7 @@
+# Seeds 1 and 2 (Spleen UNETR p8)
+spleen|unetr_p8_mha_s1|--model unetr --patch-size 8 --attention mha --seed 1
+spleen|unetr_p8_mhla_s1|--model unetr --patch-size 8 --attention mhla --seed 1
+spleen|unetr_p8_cla_s1|--model unetr --patch-size 8 --attention cla --seed 1
+spleen|unetr_p8_mha_s2|--model unetr --patch-size 8 --attention mha --seed 2
+spleen|unetr_p8_mhla_s2|--model unetr --patch-size 8 --attention mhla --seed 2
+spleen|unetr_p8_cla_s2|--model unetr --patch-size 8 --attention cla --seed 2

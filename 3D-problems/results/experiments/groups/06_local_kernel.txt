@@ -1,0 +1,7 @@
+# Local 3x3x3 branch for every attention (Moving MNIST 2x4x4)
+mmnist|mha|--attention mha
+mmnist|mhla|--attention mhla
+mmnist|cla|--attention cla
+mmnist|cla_loc3|--attention cla --attn-local-kernel 3
+mmnist|mha_loc3|--attention mha --attn-local-kernel 3
+mmnist|mhla_loc3|--attention mhla --attn-local-kernel 3
