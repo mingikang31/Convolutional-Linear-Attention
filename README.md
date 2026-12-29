@@ -22,7 +22,7 @@ The attention layers live in [`Module/`](Module/). Each one is tested against an
 
 **Correction (2026-12-22): only the layer benchmark was affected.** This section used to say that the Segmentation `mha` and FCDiT-B/2 MHA runs overstated softmax's cost. They did not. Their blocks apply a channel LayerNorm just before the attention, which leaves the tensor in channels-last memory order, so the last dimension was already contiguous and SDPA already used a fused kernel. The retrained Segmentation runs confirm it: U-Net level 3 at 512 px takes 71.3 ms per image, against 71.0 before. In these models the fix only adds a copy: the retrained runs are typically 2–3% slower (at most 9% per image and 16% in training time) and use up to 3% more memory.
 
-- [x] **Segmentation `mha` runs:** retrained and merged into `Segmentation/eval` and `Segmentation/results` ([results](#results-80-configurations-on-cub-pets-and-voc-2026-12-22)).
+- [x] **Segmentation `mha` runs:** retrained and merged into `Segmentation/eval` and `Segmentation/results` ([results](#results-80-configurations-on-cub-pets-and-voc-2026-12-29)).
 - [x] **FCDiT-B/2 MHA (`05`):** nothing to redo. Its speed and memory are valid too.
 - [ ] **Rerun the benchmark** and update the ConvMHA rows in [Benchmark](#benchmark). ConvMHA should now match token MHA (SDPA), about 3.5 ms and 139 MiB at 64² in bf16.
   ```bash
@@ -31,7 +31,7 @@ The attention layers live in [`Module/`](Module/). Each one is tested against an
     bash Module/run_benchmarks.sh
   ```
 - [ ] **Optional:** copy in `_tokens` only when the last dimension is not contiguous, which avoids the extra cost in the models.
-- [ ] **Paper (`cla_sections.tex`)**: fill the segmentation table from [`summary.csv`](Segmentation/eval/experiments/summary.csv) and delete the `% NOTE` above the segmentation results (it repeats the wrong claim).
+- [ ] **Paper (`cla_sections.tex`)**: fill the segmentation table from [`all_results.csv`](Segmentation/eval_sameinit/report/all_results.csv) (not from the older `eval/experiments/`) and delete the `% NOTE` above the segmentation results (it repeats the wrong claim).
 
 ---
 
@@ -565,6 +565,12 @@ bash ~/Convolutional-Linear-Attention/Segmentation/experiments/run_all.sh 2>&1 |
 | `04_segformer.sh` | SegFormer B0 / B1 / B2 with mha / mhla / cla; B0 with kvt and convnn last (heaviest) |
 | `05_cla_ablations.sh` | CLA feature map, block mixing, local branch, K/V stride, head dim, depth and conv backend, in SegFormer-B1 and U-Net with CLA stages |
 | `06_resolution.sh` | 512 px training: U-Net (plain, mha and cla stages) and SegFormer-B1 (mha, mhla, cla) |
+| `07_flick.sh`* | FLICK in the four configurations of the diffusion and 3D runs (one global summary, 2×2 regions, 3×3 input-dependent conv, learned 3×3 conv as control), in SegFormer-B1 / B2, U-Net, PSPNet and DeepLabV3+ |
+| `08_flick_seeds.sh`* | Seeds 1 and 2 of FLICK in SegFormer-B2 and PSPNet |
+| `09_flick_512.sh`* | FLICK at 512 px in SegFormer-B1 |
+| `10_seeds.sh`* | Seeds 1 and 2 of SegFormer-B2 and PSPNet with softmax and CLA, and of the original PSPNet |
+
+\* Not part of `run_all.sh`'s default list. [`run_flick_and_seeds.sh`](Segmentation/test_scripts_flick/run_flick_and_seeds.sh) runs these four and writes into `results_sameinit/` and `eval_sameinit/`.
 
 - **Run budget:** CUB 50 epochs, Pets 80 and VOC 100. Those are about the same number of steps for CUB and Pets. Every setting can be overridden from the environment (`common.sh`), e.g. `DATASETS="cub pets" EPOCHS=30 SCRIPTS="01_baselines 02_conv_replace" bash run_all.sh`.
 - **One checkpoint per run, to save disk:** only `last.pt`, written at the final epoch. The test metrics and `vis_test.png` come from it. The tables also show the best validation mIoU during training and its epoch.
@@ -577,125 +583,121 @@ bash ~/Convolutional-Linear-Attention/Segmentation/experiments/run_all.sh 2>&1 |
   - `eval/experiments/logs/`: one log per script.
   - `eval/experiments/report/`: the final report from `aggregate_results.py`, written at the end of `run_all.sh`. Rerun it any time, also mid-suite: `python Segmentation/aggregate_results.py` (scans `eval/` and `results/`, writes `eval/report/`).
 
-#### Results: 80 configurations on CUB, Pets and VOC (2026-12-22)
+#### Results: 80 configurations on CUB, Pets and VOC (2026-12-29)
 
-Test mIoU in %, one run per configuration (seed 0), final-epoch model, 256 px unless stated. Cost columns are from the CUB run on one A100: inference ms per image for the **whole model** (batch 1), training hours, and peak training memory. All 240 runs: [`summary.md`](Segmentation/eval/experiments/summary.md), [`summary.csv`](Segmentation/eval/experiments/summary.csv), and the full [`report.md`](Segmentation/eval/experiments/report/report.md) with per-class IoU and visualizations. The 42 `mha` runs (14 configurations × 3 datasets) were retrained on 2026-12-21/22 and replace the originals.
+Test mIoU in %, one run per configuration (seed 0), final-epoch model, 256 px unless stated. Cost columns are from the CUB run on one A100: inference ms per image for the **whole model** (batch 1), training hours, and peak training memory. All 240 runs: [`summary.md`](Segmentation/eval_sameinit/summary.md), [`all_results.csv`](Segmentation/eval_sameinit/report/all_results.csv), and the full [`report.md`](Segmentation/eval_sameinit/report/report.md).
+
+**These replace the results of 2026-12-22** (`eval/experiments/`). The whole suite was retrained after two setup problems were found in SegFormer:
+- **Different init.** SegFormer's init covered only conv layers, so CLA's and softmax's 1×1-conv projections started 1.7–2.4× larger than MHLA's `nn.Linear` ones. Now every attention type starts from the same init in every model (`--attn-same-init`, on by default).
+- **Missing LayerNorm.** Softmax's K/V reduction lacked the LayerNorm of the original SegFormer.
+
+The fixes changed the SegFormer conclusions (softmax B1 on CUB: 74.8 → 90.5) and little else. Old vs. new for every run: [`comparison.md`](Segmentation/eval_sameinit/comparison.md). Details: [`SAMEINIT_NOTES.md`](Segmentation/SAMEINIT_NOTES.md).
 
 **In short**
-- **CLA works as a replacement for softmax attention in segmentation.** It is within about 1.5 points of softmax in U-Net at 256 px and ties it in DeepLabV3+ and PSPNet. The large gap seen in [DiT](#first-results-dit-b2-and-fcdit-b2-on-imagenette-2026-12-19) does not appear here.
-- **The speed advantage needs large feature maps.** With attention on 128² maps (U-Net, 512 px), the CLA model is 2.5× faster at inference and 1.6× faster to train than softmax, but scores about 3 points lower on CUB and Pets. At 256 px, softmax is slightly faster and uses less memory.
+- **CLA works as a replacement for softmax attention in segmentation.** With DeepLabV3+, PSPNet and SegFormer it matches softmax or is slightly ahead. Added to U-Net's bottleneck it is 0.5–0.7 points ahead on CUB and Pets. Where it replaces U-Net's convolutions at three levels, it is 0.5–2.5 points behind on those two.
+- **CLA and MHLA score about the same,** as they should: they compute the same function.
+- **The speed advantage needs large feature maps.** With attention on 128² maps (U-Net, 512 px), the CLA model is 2.5× faster at inference and 1.6× faster to train than softmax, but scores 0.6 (CUB) and 2.5 (Pets) points lower. At 256 px, softmax is slightly faster and uses less memory.
 - **The best models use pretrained convolutional backbones,** and there the choice of attention hardly matters.
 
-**Noise.** The retrained `mha` runs use the same settings and seed as the originals, so the difference between the two shows run-to-run noise (mean / largest change in mIoU points): DeepLabV3+ and PSPNet 0.1 / 0.5, U-Net 0.9 / 2.8, SegFormer 2.4 / 11.4. Treat U-Net gaps under about 2 points as ties, and don't rank SegFormer `mha` numbers finely.
+**Noise.** Configurations without attention are not affected by the fixes, so their change between the two suites shows run-to-run noise: at most 0.2 points on CUB, 0.9 on Pets and 0.8 on VOC. CLA's two backends compute the same function and differ by 0.2 / 0.1 / 0.8 points in SegFormer-B1. U-Net on VOC is noisier still: CLA and MHLA differ by up to 4.6 points there. Extra seeds of SegFormer-B2 and PSPNet are running.
 
 **Convolutions replaced by attention, U-Net** (trained from scratch). Level 1 is the 16² bottleneck, level 2 adds 32², level 3 adds 64², level 5 is every level up to 256² (no 3×3 conv left). `none` is the control without spatial mixing.
 
 | U-Net | CUB | Pets | VOC | Params (M) | ms/img | Train h | Peak GiB |
 |---|---|---|---|---|---|---|---|
-| Plain U-Net (convolutions) | 92.6 | 94.3 | 15.4 | 31.0 | 3.9 | 0.35 | 4.4 |
-| Level 1, none | 91.4 | 93.1 | 16.9 | 25.8 | 3.9 | 0.35 | 4.5 |
-| Level 1, softmax | 91.4 | 93.3 | 11.7 | 34.2 | 5.0 | 0.38 | 4.7 |
-| Level 1, MHLA | 92.6 | 94.6 | 13.6 | 34.2 | 5.4 | 0.37 | 4.8 |
-| Level 1, **CLA** | 92.6 | 94.5 | 14.8 | 34.2 | 5.6 | 0.38 | 4.8 |
-| Level 2, none | 86.7 | 89.4 | 13.4 | 20.0 | 4.2 | 0.35 | 4.9 |
-| Level 2, softmax | 90.9 | 93.8 | 12.2 | 32.7 | 7.3 | 0.44 | 5.7 |
-| Level 2, MHLA | 90.7 | 93.0 | 13.4 | 32.7 | 8.5 | 0.45 | 6.2 |
-| Level 2, **CLA** | 90.5 | 93.3 | 12.9 | 32.7 | 8.9 | 0.46 | 6.3 |
-| Level 2, **CLA + local 3×3** | 92.9 | 94.7 | 16.4 | 32.7 | 9.5 | 0.48 | 6.5 |
-| Level 3, none | 79.3 | 83.1 | 7.7 | 18.6 | 4.7 | 0.38 | 5.7 |
-| Level 3, softmax | 89.8 | 90.8 | 15.9 | 32.3 | 10.4 | 0.67 | 7.7 |
-| Level 3, MHLA | 88.3 | 91.0 | 17.4 | 32.3 | 12.3 | 0.63 | 9.1 |
-| Level 3, **CLA** | 88.5 | 90.3 | 16.7 | 32.3 | 13.1 | 0.66 | 9.3 |
-| Level 5, none | 63.8 | 68.2 | 4.0 | 18.2 | 6.2 | 0.58 | 10.4 |
-| Level 5, MHLA | 76.4 | 78.8 | 10.1 | 32.2 | 29.2 | 1.66 | 26.0 |
-| Level 5, **CLA** | 76.4 | 75.8 | 9.2 | 32.2 | 26.6 | 1.79 | 27.0 |
+| Plain U-Net (convolutions) | 92.6 | 94.3 | 15.5 | 31.0 | 3.9 | 0.35 | 4.4 |
+| Level 1, none | 91.4 | 93.1 | 16.1 | 25.8 | 3.9 | 0.35 | 4.5 |
+| Level 1, softmax | 91.6 | 93.3 | 11.7 | 34.2 | 5.0 | 0.38 | 4.7 |
+| Level 1, MHLA | 92.6 | 94.6 | 14.6 | 34.2 | 5.6 | 0.38 | 4.8 |
+| Level 1, **CLA** | 92.6 | 94.6 | 17.5 | 34.2 | 5.7 | 0.38 | 4.8 |
+| Level 2, none | 86.7 | 89.4 | 13.4 | 20.0 | 4.3 | 0.36 | 4.9 |
+| Level 2, softmax | 90.9 | 93.2 | 10.4 | 32.7 | 7.2 | 0.44 | 5.7 |
+| Level 2, MHLA | 90.9 | 92.9 | 12.4 | 32.7 | 8.6 | 0.46 | 6.2 |
+| Level 2, **CLA** | 90.7 | 93.2 | 17.0 | 32.7 | 9.0 | 0.47 | 6.3 |
+| Level 2, **CLA + local 3×3** | 92.8 | 94.7 | 16.6 | 32.7 | 9.5 | 0.49 | 6.5 |
+| Level 3, none | 79.2 | 83.1 | 7.6 | 18.6 | 4.8 | 0.39 | 5.7 |
+| Level 3, softmax | 88.9 | 92.2 | 15.4 | 32.3 | 10.5 | 0.67 | 7.7 |
+| Level 3, MHLA | 88.3 | 91.5 | 17.4 | 32.3 | 12.0 | 0.63 | 9.1 |
+| Level 3, **CLA** | 88.4 | 91.7 | 17.7 | 32.3 | 12.8 | 0.66 | 9.3 |
+| Level 5, none | 63.8 | 67.3 | 3.9 | 18.2 | 6.1 | 0.58 | 10.4 |
+| Level 5, MHLA | 77.4 | 83.4 | 9.6 | 32.2 | 29.1 | 1.66 | 26.0 |
+| Level 5, **CLA** | 78.1 | 82.1 | 9.3 | 32.2 | 26.6 | 1.79 | 27.0 |
 
-- **Attention does real work here:** at level 3, CLA is 7–9 points above the control. At level 1 the control is already about as good as attention.
-- **More replacement costs accuracy.** One level matches the plain U-Net on CUB and Pets; three levels lose about 4 points, and replacing every convolution loses 16–18.
-- **The local branch recovers most of that loss:** at level 2 it adds 1.4–3.5 points and matches the plain U-Net. Block mixing alone adds at most 0.3.
+- **Attention does real work here:** at level 3, CLA is 9 points above the control on CUB and Pets. At level 1 the control is already close to attention.
+- **More replacement costs accuracy.** One level matches the plain U-Net on CUB and Pets; three levels lose 2.5–4 points, and replacing every convolution loses 12–15.
+- **The local branch recovers the loss at level 2:** it adds 2.1 (CUB) and 1.5 (Pets) points and ends slightly above the plain U-Net. Block mixing alone does not help consistently.
 
 **Attention added after the convolutions, U-Net**
 
 | U-Net | CUB | Pets | VOC | Params (M) | ms/img | Train h | Peak GiB |
 |---|---|---|---|---|---|---|---|
-| Plain U-Net | 92.6 | 94.3 | 15.4 | 31.0 | 3.9 | 0.35 | 4.4 |
-| Bottleneck, softmax | 92.8 | 94.6 | 12.3 | 43.7 | 4.4 | 0.38 | 4.7 |
-| Bottleneck, MHLA | 93.4 | 95.3 | 17.3 | 43.7 | 4.7 | 0.38 | 4.8 |
-| Bottleneck, **CLA** | 93.4 | 95.2 | 15.6 | 43.7 | 4.7 | 0.38 | 4.8 |
-| Down to 64², softmax | 92.9 | 94.9 | 18.4 | 47.6 | 6.8 | 0.49 | 5.9 |
-| Down to 64², MHLA | 93.4 | 95.5 | 20.5 | 47.6 | 7.2 | 0.48 | 6.3 |
-| Down to 64², **CLA** | 93.3 | 95.3 | 19.8 | 47.6 | 7.4 | 0.48 | 6.4 |
+| Plain U-Net | 92.6 | 94.3 | 15.5 | 31.0 | 3.9 | 0.35 | 4.4 |
+| Bottleneck, softmax | 92.8 | 94.4 | 12.5 | 43.7 | 4.4 | 0.38 | 4.7 |
+| Bottleneck, MHLA | 93.3 | 95.2 | 19.3 | 43.7 | 4.7 | 0.38 | 4.8 |
+| Bottleneck, **CLA** | 93.4 | 95.2 | 14.9 | 43.7 | 4.8 | 0.38 | 4.8 |
+| Down to 64², softmax | 93.0 | 95.1 | 17.6 | 47.6 | 6.9 | 0.49 | 5.9 |
+| Down to 64², MHLA | 93.3 | 95.4 | 19.7 | 47.6 | 7.2 | 0.48 | 6.3 |
+| Down to 64², **CLA** | 93.3 | 95.4 | 19.4 | 47.6 | 7.4 | 0.48 | 6.4 |
 
-Adding CLA helps by 0.7–1.1 points on CUB and Pets, and by 4.4 on VOC when added down to 64². These variants also have 41–53% more parameters, so part of the gain may be model size.
+Adding CLA helps by 0.7–1.1 points on CUB and Pets. These variants also have 41–53% more parameters, so part of the gain may be model size; softmax with the same number of parameters gains 0.2–0.8.
 
 **Context module replaced, pretrained ResNet-50 backbone**
 
 | Model | CUB | Pets | VOC | Params (M) | ms/img | Train h | Peak GiB |
 |---|---|---|---|---|---|---|---|
-| DeepLabV3+ (ASPP) | 95.2 | 97.9 | 76.1 | 40.3 | 7.7 | 0.21 | 2.1 |
-| DeepLabV3+, none | 95.2 | 97.8 | 69.2 | 25.9 | 7.0 | 0.18 | 1.8 |
-| DeepLabV3+, softmax | 95.2 | 97.9 | 75.5 | 26.4 | 7.8 | 0.20 | 1.9 |
-| DeepLabV3+, **CLA** | 95.2 | 97.8 | 75.4 | 26.4 | 8.5 | 0.21 | 1.9 |
-| PSPNet (pyramid pooling) | 94.7 | 97.9 | 73.6 | 46.6 | 7.7 | 0.42 | 3.5 |
-| PSPNet, none | 94.7 | 97.8 | 67.7 | 26.7 | 6.5 | 0.22 | 2.7 |
-| PSPNet, softmax | 94.7 | 98.0 | 75.2 | 28.8 | 7.5 | 0.26 | 3.0 |
-| PSPNet, **CLA** | 94.7 | 97.8 | 75.1 | 28.8 | 7.9 | 0.27 | 3.3 |
+| DeepLabV3+ (ASPP) | 95.2 | 97.9 | 75.9 | 40.3 | 7.7 | 0.21 | 2.1 |
+| DeepLabV3+, none | 95.2 | 97.8 | 69.2 | 25.9 | 6.9 | 0.18 | 1.8 |
+| DeepLabV3+, softmax | 95.2 | 97.9 | 75.3 | 26.4 | 7.7 | 0.20 | 1.9 |
+| DeepLabV3+, **CLA** | 95.2 | 97.8 | 75.7 | 26.4 | 8.4 | 0.21 | 1.9 |
+| PSPNet (pyramid pooling) | 94.8 | 97.9 | 73.5 | 46.6 | 7.7 | 0.43 | 3.5 |
+| PSPNet, none | 94.7 | 97.8 | 67.6 | 26.7 | 6.6 | 0.23 | 2.7 |
+| PSPNet, softmax | 94.7 | 97.9 | 75.1 | 28.8 | 7.3 | 0.26 | 3.0 |
+| PSPNet, **CLA** | 94.7 | 97.8 | 75.6 | 28.8 | 8.0 | 0.28 | 3.3 |
 
-- CUB and Pets are saturated: rows of the same model are within 0.3 points. Only VOC separates them, and there global mixing is worth 6–8 points over the control.
-- **PSPNet with CLA beats pyramid pooling on VOC (75.1 vs. 73.6) with 38% fewer parameters** and 35% less training time. DeepLabV3+ with CLA is 0.7 below ASPP with 35% fewer parameters.
+- CUB and Pets are saturated: rows of the same model are within 0.2 points. Only VOC separates them, and there global mixing is worth 6–8 points over the control.
+- **PSPNet with CLA beats pyramid pooling on VOC (75.6 vs. 73.5) with 38% fewer parameters** and 35% less training time. Softmax reaches 75.1 there, so this is a result for attention in general.
+- DeepLabV3+ with CLA is within 0.2 points of ASPP with 34% fewer parameters.
 
 **SegFormer** (trained from scratch, no ImageNet pretraining)
 
 | Model | CUB | Pets | VOC | Params (M) | ms/img | Train h | Peak GiB |
 |---|---|---|---|---|---|---|---|
-| B0, softmax | 85.5 | 83.5 | 10.4 | 4.1 | 7.2 | 0.19 | 1.0 |
-| B0, MHLA | 89.3 | 92.1 | 21.6 | 3.2 | 8.7 | 0.22 | 1.2 |
-| B0, **CLA** | 88.4 | 89.9 | 15.7 | 3.2 | 9.3 | 0.23 | 1.2 |
-| B1, softmax | 74.8 | 79.6 | 4.7 | 15.1 | 7.3 | 0.19 | 1.6 |
-| B1, MHLA | 91.0 | 93.9 | 22.8 | 11.8 | 8.8 | 0.22 | 1.8 |
-| B1, **CLA** | 90.1 | 91.7 | 17.3 | 11.8 | 9.2 | 0.23 | 1.8 |
-| B2, softmax | 75.2 | 82.1 | 5.3 | 27.6 | 12.6 | 0.31 | 2.4 |
-| B2, MHLA | 91.6 | 94.4 | 23.7 | 20.4 | 15.9 | 0.37 | 2.8 |
-| B2, **CLA** | 91.1 | 92.8 | 19.1 | 20.4 | 16.8 | 0.39 | 2.9 |
+| B0, softmax | 89.8 | 92.5 | 21.2 | 3.7 | 7.8 | 0.20 | 1.0 |
+| B0, MHLA | 89.2 | 91.8 | 22.0 | 3.2 | 8.7 | 0.22 | 1.2 |
+| B0, **CLA** | 89.4 | 92.1 | 21.5 | 3.2 | 9.4 | 0.23 | 1.2 |
+| B1, softmax | 90.5 | 93.4 | 24.0 | 13.7 | 7.9 | 0.21 | 1.6 |
+| B1, MHLA | 91.0 | 93.8 | 23.0 | 11.8 | 8.6 | 0.22 | 1.8 |
+| B1, **CLA** | 91.1 | 93.4 | 24.9 | 11.8 | 9.3 | 0.23 | 1.8 |
+| B2, softmax | 90.6 | 93.7 | 24.4 | 24.7 | 14.2 | 0.34 | 2.3 |
+| B2, MHLA | 91.5 | 94.1 | 25.4 | 20.4 | 16.1 | 0.37 | 2.8 |
+| B2, **CLA** | 91.6 | 94.1 | 25.9 | 20.4 | 16.9 | 0.39 | 2.9 |
 
-**These rows, the SegFormer 512 px rows and the SegFormer CLA options below are superseded** (setup problems found on 2026-12-23). Don't draw conclusions about attention types from them:
-- **Different init.** SegFormer's init covered only conv layers, so CLA's and softmax's 1×1-conv projections started 1.7–2.4× larger than MHLA's `nn.Linear` ones.
-- **Missing LayerNorm.** Softmax's K/V reduction lacked the LayerNorm of the original SegFormer.
+- **CLA matches softmax with fewer parameters** (14% fewer in B1, 17% in B2). It is behind by 0.4 on CUB and Pets in B0, about even in B1, and ahead by 0.5–1.5 in B2.
+- **CLA is not faster here:** SegFormer's softmax attention has reduced K/V.
 
-Both are fixed in [`segformer.py`](Segmentation/models/segformer.py) (`--attn-same-init`, on by default; `--no-attn-same-init` gives the old model). B1 retrained, same settings and seed ([`comparison.md`](Segmentation/eval_sameinit/comparison.md)):
-
-| B1, test mIoU (old → new) | CUB | Pets | VOC | Params (M) | ms/img (CUB) |
-|---|---|---|---|---|---|
-| Softmax | 74.8 → 90.5 | 79.6 → 93.4 | 4.7 → 24.0 | 13.7 | 7.9 |
-| MHLA | 91.0 → 91.0 | 93.9 → 93.8 | 22.8 → 23.0 | 11.8 | 8.6 |
-| **CLA** | 90.1 → 91.1 | 91.8 → 93.4 | 17.3 → 24.9 | 11.8 | 9.3 |
-
-- **The three attention types perform about the same.** The remaining gaps (at most 0.6 points on CUB and Pets, 1.9 on VOC) are too small to rank with one seed. The old CLA–softmax and MHLA–CLA gaps came from the setup.
-- **CLA is not faster here:** SegFormer's softmax attention has reduced K/V. CLA has 14% fewer parameters.
-
-The whole suite is being rerun with the shared init in every model (`Segmentation/test_scripts_sameinit/run_all_sameinit.sh` → `results_sameinit/`, `eval_sameinit/`).
-
-**512 px**
+**512 px** (batch 8)
 
 | Model | CUB | Pets | VOC | Params (M) | ms/img | Train h | Peak GiB |
 |---|---|---|---|---|---|---|---|
-| Plain U-Net | 90.5 | 92.4 | 11.1 | 31.0 | 9.0 | 1.34 | 12.1 |
-| U-Net, level 3, softmax | 88.4 | 91.0 | 10.8 | 32.3 | 71.3 | 3.89 | 18.5 |
-| U-Net, level 3, **CLA** | 85.6 | 88.1 | 12.4 | 32.3 | 28.9 | 2.46 | 21.8 |
-| U-Net, level 5, **CLA** (gradient checkpointing) | 73.7 | 71.7 | 8.5 | 32.2 | 101.4 | 10.87 | 14.5 |
-| SegFormer-B1, softmax | 76.4 | 63.3 | 3.7 | 15.1 | 7.3 | 0.49 | 2.9 |
-| SegFormer-B1, MHLA | 92.8 | 94.5 | 28.2 | 11.8 | 9.1 | 0.56 | 3.4 |
-| SegFormer-B1, **CLA** | 92.4 | 93.7 | 20.1 | 11.8 | 9.8 | 0.58 | 3.5 |
+| Plain U-Net | 90.4 | 92.5 | 11.4 | 31.0 | 9.3 | 1.35 | 12.1 |
+| U-Net, level 3, softmax | 87.4 | 90.8 | 8.8 | 32.3 | 71.3 | 3.91 | 18.5 |
+| U-Net, level 3, **CLA** | 86.9 | 88.3 | 12.9 | 32.3 | 28.9 | 2.47 | 21.8 |
+| U-Net, level 5, **CLA** (gradient checkpointing) | 74.9 | 71.5 | 8.8 | 32.2 | 101.5 | 10.87 | 14.5 |
+| SegFormer-B1, softmax | 91.9 | 93.7 | 24.1 | 13.7 | 8.1 | 0.52 | 2.9 |
+| SegFormer-B1, MHLA | 93.0 | 94.7 | 26.6 | 11.8 | 9.2 | 0.55 | 3.4 |
+| SegFormer-B1, **CLA** | 92.8 | 94.6 | 27.0 | 11.8 | 10.0 | 0.58 | 3.5 |
 
 - In U-Net, CLA is much faster than softmax (28.9 vs. 71.3 ms) but uses more training memory (21.8 vs. 18.5 GiB), as in the [layer benchmark](#benchmark).
-- SegFormer's softmax attention stays fast at 512 px (7.3 ms) because of its reduced K/V, so CLA has no speed advantage there.
+- Every U-Net variant scores lower than at 256 px; SegFormer gains with CLA and MHLA. The batch size also differs (8 instead of 16).
+- In SegFormer-B1, CLA is 0.9 (CUB), 0.9 (Pets) and 2.9 (VOC) points above softmax. Softmax stays faster (8.1 vs. 10.0 ms) because of its reduced K/V.
 
-**CLA options** (SegFormer-B1 and U-Net level 2): the feature maps (ELU, ReLU, softmax, focused) are within about 1.5 points of each other, and `focused` is the slowest. The bmm and conv backends agree within 0.2 points. The local branch is the only option with a clear gain: +4.3 points on VOC in SegFormer-B1, and +1.4 to +3.5 in U-Net. K/V stride 2 costs nothing in accuracy on CUB and Pets, but adds 4.6M parameters.
+**CLA options** (SegFormer-B1 and U-Net level 2): the feature maps are within 0.7 points of each other on CUB and Pets, and `focused` is the slowest. The local branch is the only option with a clear gain: +2.1 (CUB) and +1.5 (Pets) in U-Net, but at most +1.0 in SegFormer-B1. The +4.3 on VOC reported before came mostly from the old init. K/V stride 2 costs nothing on CUB and Pets but adds 4.6M parameters; its strided K/V conv is not covered by the shared init.
+
+**FLICK** (`--attention flick`, [`FLICK_3D.py`](Module/FLICK_3D.py) with 2 spatial dims, the same function as [`FLICK.py`](Module/FLICK.py)): the four configurations of the diffusion and 3D runs are running in SegFormer, U-Net, PSPNet and DeepLabV3+ (`experiments/07`–`09`). Results will be in the FLICK and seeds sections of the [report](Segmentation/eval_sameinit/report/report.md).
 
 **Limits**
-- One seed per configuration.
-- VOC without a pretrained backbone does not train properly: U-Net and SegFormer reach only 4–28%, against 63–76% with pretraining. Use only the pretrained rows for VOC.
-- The four runs in `failed.txt` (`unet_rep_cla_lv5` on Pets and `unet_rep_cla_lv5_512`) are the first attempts; all four were rerun successfully.
+- One seed per configuration until the extra seeds finish.
+- VOC without a pretrained backbone does not train properly: U-Net and SegFormer reach only 4–27%, against 63–76% with pretraining. Use only the pretrained rows for VOC.
 
 ### 3D problems (`3D-problems/`)
 

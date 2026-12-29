@@ -13,6 +13,11 @@
 #   04_segformer         SegFormer B0 / B1 / B2 with interchangeable attention
 #   05_cla_ablations     CLA feature map, blocks, local branch, K/V stride, heads, depth, backend
 #   06_resolution        512 px training
+# Second round (not in the default list; run with test_scripts_flick/run_flick_and_seeds.sh):
+#   07_flick             FLICK in the four configurations of the diffusion and 3D runs
+#   08_flick_seeds       seeds 1 and 2 of FLICK in SegFormer-B2 and PSPNet
+#   09_flick_512         FLICK at 512 px (SegFormer-B1)
+#   10_seeds             seeds 1 and 2 of SegFormer-B2 and PSPNet with softmax and CLA, and of the original PSPNet
 #
 # Safe to stop and restart: finished runs (last.pt present) and finished evaluations (metrics.json present)
 # are skipped, so a restart resumes with the first unfinished run (an interrupted run starts over).

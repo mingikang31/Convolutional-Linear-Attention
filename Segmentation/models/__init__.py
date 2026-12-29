@@ -49,7 +49,7 @@ def add_model_args(parser):
     g = parser.add_argument_group("attention")
     g.add_argument("--attention", choices=ATTENTIONS, default=None,
                    help="none | mha (softmax) | cla (convolutional linear) | mhla (multi-head linear) | kvt (top-k "
-                        "softmax) | convnn | convnn-sampled | convnn-fast (Triton). Default: none, or cla for segformer")
+                        "softmax) | convnn | convnn-sampled | convnn-fast (Triton) | flick. Default: none, or cla for segformer")
     g.add_argument("--attn-same-init", "--segformer-same-init", dest="attn_same_init",
                    action=argparse.BooleanOptionalAction, default=True,
                    help="same projection init (truncated normal, std 0.02) for every attention type, and in segformer a "
@@ -79,6 +79,14 @@ def add_model_args(parser):
     g.add_argument("--attn-sampling", choices=["random", "spatial"], default="random", help="convnn-sampled")
     g.add_argument("--attn-sample-padding", type=int, default=0,
                    help="convnn-sampled: spatial sampling skips this many tokens at both ends")
+    # Same names and defaults as Diffusion/DiT/model_config.py and 3D-problems/models
+    g.add_argument("--attn-flick-readout", choices=["sector", "conv", "static"], default="sector",
+                   help="flick: regional summaries, k x k input-dependent conv, or a learned static conv (control)")
+    g.add_argument("--attn-flick-k", type=int, default=1, help="flick: regions per axis, or conv kernel size")
+    g.add_argument("--attn-flick-reduction", type=int, default=0,
+                   help="flick: pool K/V to at most this many positions per axis first (0 = FLICK's default)")
+    g.add_argument("--attn-flick-phi", choices=["elu1", "relu", "relu2", "relu_l2", "identity", "relu_pow_norm"],
+                   default="elu1", help="flick: feature map; relu_pow_norm mixes the images of a batch")
 
 
 # AttentionConfig field -> argparse dest
@@ -87,6 +95,8 @@ _ATTN_FIELDS = {
     "num_blocks": "attn_num_blocks", "local_kernel": "attn_local_kernel", "kv_stride": "attn_kv_stride",
     "mode": "attn_mode", "topk": "attn_topk", "convnn_k": "attn_convnn_k", "convnn_type": "attn_convnn_type",
     "num_samples": "attn_num_samples", "sampling": "attn_sampling", "sample_padding": "attn_sample_padding",
+    "flick_readout": "attn_flick_readout", "flick_k": "attn_flick_k", "flick_reduction": "attn_flick_reduction",
+    "flick_phi": "attn_flick_phi",
 }
 
 
@@ -151,6 +161,10 @@ def describe(args):
         tag += f"-blk{attn.num_blocks}" if attn.num_blocks else ""
         tag += f"-loc{attn.local_kernel}" if attn.local_kernel else ""
         tag += "-convbk" if attn.backend == "conv" else ""
+    if attn.attention == "flick":
+        tag += f"-{attn.flick_readout}{attn.flick_k}"
+        tag += f"-r{attn.flick_reduction}" if attn.flick_reduction else ""
+        tag += f"-{attn.flick_phi}" if attn.flick_phi != "elu1" else ""
     if attn.attention == "kvt":
         tag += f"-top{attn.topk}"
     if attn.attention.startswith("convnn"):

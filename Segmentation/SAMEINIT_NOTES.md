@@ -7,8 +7,9 @@ To apply the init fix in other parts of the project (DiT and so on), see `ATTENT
 ## Summary
 
 - The SegFormer comparison between attention types was unfair because of two setup problems. Both are fixed.
-- With the fixes, softmax, MHLA and CLA perform about the same in SegFormer-B1. The old large gaps came from the setup.
-- The whole suite (80 configurations × CUB, Pets, VOC = 240 runs) is being rerun with the fixes. Started 2026-12-23 03:49, expected to finish around 2026-12-28.
+- With the fixes, softmax, MHLA and CLA perform about the same in SegFormer. The old large gaps came from the setup.
+- The whole suite (80 configurations × CUB, Pets, VOC = 240 runs) was rerun with the fixes: started 2026-12-23 03:49, finished 2026-12-29 04:50, 240 of 240 evaluated, no failures.
+- FLICK and extra seeds (162 runs) were queued on 2026-12-29: see [FLICK and extra seeds](#flick-and-extra-seeds).
 
 ## What was wrong
 
@@ -50,7 +51,7 @@ The clues: MHLA beat CLA in SegFormer but tied it in U-Net, although both comput
 
 Scripts in `test_scripts_sameinit/`:
 - `segformer_b1_sameinit.sh`: the first 9 runs (SegFormer-B1 × mha / mhla / cla × 3 datasets). Finished.
-- `run_all_sameinit.sh`: the full suite. Running.
+- `run_all_sameinit.sh`: the full suite. Finished 2026-12-29.
 - `compare.py`: writes the old vs. new table.
 
 Where to look in `eval_sameinit/`:
@@ -58,53 +59,69 @@ Where to look in `eval_sameinit/`:
 - `summary.md`, `summary.csv`: tables per experiment script
 - `report/report.md`: the full report
 
-## Results so far: SegFormer-B1
+## Final results
 
-Test mIoU (%), old → new, one seed:
+All tables are in the main README ("Results: 80 configurations on CUB, Pets and VOC"). Test mIoU (%), one seed:
 
-| Attention | CUB | Pets | VOC | Params (M) | ms/img (CUB) |
-|---|---|---|---|---|---|
-| Softmax | 74.8 → 90.5 | 79.6 → 93.4 | 4.7 → 24.0 | 13.7 | 7.9 |
-| MHLA | 91.0 → 91.0 | 93.9 → 93.8 | 22.8 → 23.0 | 11.8 | 8.6 |
-| CLA | 90.1 → 91.1 | 91.8 → 93.4 | 17.3 → 24.9 | 11.8 | 9.3 |
+| Model | CUB / Pets / VOC | Reading |
+|---|---|---|
+| SegFormer-B1 softmax | 90.5 / 93.4 / 24.0 (old: 74.8 / 79.6 / 4.7) | |
+| SegFormer-B1 CLA | 91.1 / 93.4 / 24.9 (old: 90.1 / 91.8 / 17.3) | about equal, 14% fewer parameters |
+| SegFormer-B2 softmax | 90.6 / 93.7 / 24.4 | |
+| SegFormer-B2 CLA | 91.6 / 94.1 / 25.9 | CLA ahead by 0.5–1.5; needs the extra seeds |
+| PSPNet, pyramid pooling | 94.8 / 97.9 / 73.5 | |
+| PSPNet, softmax instead | 94.7 / 97.9 / 75.1 | |
+| PSPNet, CLA instead | 94.7 / 97.8 / 75.6 | +2.1 on VOC with 38% fewer parameters |
+| U-Net + softmax (bottleneck) | 92.8 / 94.4 / – | |
+| U-Net + CLA (bottleneck) | 93.4 / 95.2 / – | CLA ahead by 0.5–0.7 |
+| U-Net, 3 levels replaced, softmax | 88.9 / 92.2 / – | |
+| U-Net, 3 levels replaced, CLA | 88.4 / 91.7 / – | softmax ahead by 0.5 (up to 2.5 at 512 px) |
 
-- **Supported claim:** CLA matches softmax with 14% fewer parameters.
-- **Not supported any more:** "CLA beats softmax in SegFormer".
-- The remaining gaps (at most 0.6 points on CUB and Pets, 1.9 on VOC) are too small to rank with one seed.
-- CLA is not faster than softmax in SegFormer, whose softmax attention uses reduced K/V.
+- **Not supported any more:** "CLA beats softmax in SegFormer" as a general claim, and the local branch's +4.3 on VOC in SegFormer-B1 (now +1.0). In U-Net the local branch still adds 2.1 (CUB) and 1.5 (Pets).
 - For CLA only the init changed, so its gain comes from the init. For softmax, the init and LayerNorm were fixed together, so their separate effects are unknown.
+- `segformer_b1_cla_kv2`: its strided K/V conv is not covered by the shared init. Read it with care.
+- **Noise:** runs without attention moved by up to 0.2 (CUB), 0.9 (Pets) and 0.8 (VOC) points between the two suites.
 
-## What is running
+To resume or repeat the suite: `bash test_scripts_sameinit/run_all_sameinit.sh` (finished runs are skipped).
 
-tmux session `sameinit_all`, log `~/seg_sameinit_all.log`. It keeps running after you disconnect.
+## FLICK and extra seeds
 
-1. SegFormer: B0, B2, 512 px and the CLA options (about 21 h)
-2. Everything else (about 4 days)
-3. One retry of failed runs
+FLICK (`Module/FLICK.py`) is a collaborator's version of convolutional linear attention. Segmentation uses `FLICKAttentionNd` from `Module/FLICK_3D.py` with 2 spatial dims: with the same weights it returned the same output as `FLICK.py` (largest difference 2e-15), for all four configurations, 1 and 4 heads, and square and non-square grids.
+
+**Option:** `--attention flick`, with `--attn-flick-readout`, `--attn-flick-k`, `--attn-flick-reduction` and `--attn-flick-phi`, the same names and defaults as in diffusion and 3D.
+
+| Configuration | Diffusion script | What it is |
+|---|---|---|
+| `flick_linear` | 20 | one global summary: FLICK's form of linear attention |
+| `flick_regional2` | 21 | 2×2 regions, each query reads its own region |
+| `flick_conv3` | 22 | input-dependent 3×3 conv, K/V pooled to 8×8 |
+| `flick_static3` | 23 | control: a learned 3×3 conv, no K or V |
+
+| Script (in run order) | Runs | Contents |
+|---|---|---|
+| `07_flick.sh` | 72 | 4 configurations × SegFormer-B1, B2, U-Net (added at the bottleneck), U-Net (two levels replaced), PSPNet and DeepLabV3+ (context module replaced) |
+| `09_flick_512.sh` | 12 | 4 configurations × SegFormer-B1 at 512 px |
+| `08_flick_seeds.sh` | 48 | seeds 1 and 2 of SegFormer-B2 and PSPNet |
+| `10_seeds.sh` | 30 | seeds 1 and 2 of SegFormer-B2 (softmax, CLA), PSPNet (softmax, CLA) and the original PSPNet |
+
+- They use the settings of the sameinit suite and write into the same folders (`results_sameinit/`, `eval_sameinit/`), so the report puts FLICK next to softmax, MHLA and CLA (sections 12 FLICK and 13 Seeds).
+- **Init:** Q/K/V, head and bias projections get the shared init. The learned 3×3 conv of `flick_static3` keeps the model's own conv init.
+- **Parameters:** the first three have more than CLA (separate squeeze-excite bias layer): SegFormer-B1 12.6M vs. 11.8M. `flick_static3` has 11.4M.
+- **Difference from CLA:** FLICK has no per-query normalizer. It averages over positions and applies a LayerNorm over the whole output map.
+- **Pulled `Module/` changes:** three checkpoints of the sameinit suite were evaluated again with the new code and gave the same mIoU (within 0.001 points), so old and new runs are comparable.
 
 ```bash
-tmux attach -t sameinit_all                 # detach: Ctrl+b, then d
-tail -f ~/seg_sameinit_all.log
-find ~/Convolutional-Linear-Attention/Segmentation/eval_sameinit -name metrics.json | wc -l    # finished runs, of 240
-cat ~/Convolutional-Linear-Attention/Segmentation/eval_sameinit/failed.txt                     # failures, if any
+tmux attach -t flick_seg          # training; detach: Ctrl+b, then d
+tail -f ~/seg_flick.log
+tmux attach -t slack_flick        # Slack messages (test_scripts_flick/watch.sh)
 ```
 
-To resume after a node restart (finished runs are skipped, an interrupted one starts over):
-
-```bash
-tmux new -s sameinit_all
-bash ~/Convolutional-Linear-Attention/Segmentation/test_scripts_sameinit/run_all_sameinit.sh 2>&1 | tee -a ~/seg_sameinit_all.log
-```
-
-**While it runs**
-- Don't edit or pull changes to the code in `Segmentation/` or `Module/`: every run loads it fresh, so a change would affect the remaining runs.
-- Don't delete `last.pt` files from `results_sameinit/`: a run without one counts as unfinished and is trained again on a restart.
-- Don't run other GPU jobs: they distort the timings, and the full-resolution U-Net runs can run out of memory (this happened in the first suite).
+To resume after a restart, use the commands at the top of `test_scripts_flick/run_flick_and_seeds.sh` and `watch.sh`. While it runs, don't edit or pull `Segmentation/` or `Module/`, and don't run other GPU jobs.
 
 ## Node and disk
 
 - 1× A100-SXM4 40 GB, 32 cores, 115 GB RAM. Python: `~/dit-venv/bin/python` (torch 2.15, CUDA 13.2). Data: `~/seg_data`.
-- Disk: 58 GB in total, 30 GB free on 2026-12-23. The suite's fp16 checkpoints need about 13 GB in total (27 GB in fp32).
+- Disk: 58 GB in total, 16 GB free on 2026-12-29. The finished suite's fp16 checkpoints take 14 GB; the FLICK and seed runs need about 8 GB more.
 - `~/Export-torch-2-of-4` was emptied and kept for later exports. To export the new results without checkpoints:
 
 ```bash
@@ -114,9 +131,5 @@ rsync -a --exclude='*.pt' ~/Convolutional-Linear-Attention/Segmentation/{eval_sa
 
 ## Still to do
 
-- [ ] **Before committing:** `setup_jetstream.sh` has an uncommitted edit containing a real Hugging Face token. Restore the `hf_...` placeholder (the token belongs in `.env`, which is git-ignored) and consider rotating the token.
-- [ ] **Commit** the code changes, scripts, notes and new results. Nothing from this session is committed yet.
-- [ ] **When the suite finishes:** read `comparison.md`, then update the README tables and the paper. Until then, don't use the old SegFormer rows (B0, B1, B2, 512 px) or the old SegFormer CLA options, including the local branch's +4.3 on VOC.
-- [ ] **More seeds** for the comparisons the paper relies on. Everything so far is one seed.
+- [ ] **When the FLICK and seed runs finish:** add FLICK and the means over seeds to the README, then fill in the paper.
 - [ ] **VOC:** U-Net and SegFormer train from scratch and stay weak there. Use the models with pretrained backbones for VOC claims.
-- [ ] **DiT:** CLA and MHLA also start from different weight scales there (see the README), which may explain part of their FID gap (97.5 vs. 91.9). Not tested.

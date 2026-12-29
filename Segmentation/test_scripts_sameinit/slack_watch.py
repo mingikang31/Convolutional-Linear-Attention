@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
-"""Slack messages about the sameinit suite, through ~/Slack-Integration/notify.py. Only reads the suite's files.
+"""Slack messages about an experiment suite, through ~/Slack-Integration/notify.py. Only reads the suite's files.
 
     tmux new -d -s slack_watch "python3 ~/Convolutional-Linear-Attention/Segmentation/test_scripts_sameinit/slack_watch.py 2>&1 | tee -a ~/slack_watch.log"
+
+For another suite, set WATCH_LOG, WATCH_SESSION, WATCH_NAME and WATCH_RUNS, a file with one <dataset>/<config> per line
+(test_scripts_flick/watch.sh does this). Without WATCH_RUNS it watches the whole sameinit suite.
 
 Sends a message for each newly evaluated run, each failed run, low disk, a silent log, a dead tmux session, and the end
 of the suite; then exits. Runs that are already evaluated when it starts are not announced.
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -21,7 +25,10 @@ NEW = Path(os.environ.get("WATCH_EVAL", SEG / "eval_sameinit"))
 OLD = SEG / "eval" / "experiments"
 SESSION = os.environ.get("WATCH_SESSION", "sameinit_all")
 POLL = float(os.environ.get("WATCH_POLL", 60))
-SENDER, TOTAL = "A100 Torch 2 of 7", 240
+SENDER = "A100 Torch 2 of 7"
+NAME = os.environ.get("WATCH_NAME", "Segmentation suite")
+RUNS = set(Path(os.environ["WATCH_RUNS"]).read_text().split()) if os.environ.get("WATCH_RUNS") else None
+TOTAL = len(RUNS) if RUNS else 240
 LOW_DISK_GB, SILENT_MIN = 5, 60
 
 sys.path.insert(0, os.environ.get("NOTIFY_DIR", str(HOME / "Slack-Integration")))
@@ -44,7 +51,8 @@ def flush():
 
 
 def runs():
-    return {f"{p.parent.parent.name}/{p.parent.name}" for p in NEW.glob("*/*/metrics.json")}
+    found = {f"{p.parent.parent.name}/{p.parent.name}" for p in NEW.glob("*/*/metrics.json")}
+    return found & RUNS if RUNS else found
 
 
 def miou(root, run):
@@ -55,6 +63,17 @@ def miou(root, run):
 
 
 def describe(run):
+    if RUNS:    # next to the seed 0 runs of the same model: softmax and CLA for FLICK, itself for another seed
+        base = re.sub(r"_s\d+$", "", run)
+        near = {}
+        if "_flick_" in run:
+            for label, attention in (("softmax", "mha"), ("CLA", "cla")):
+                near[label] = miou(NEW, re.sub(r"(_lv2)?_flick_(linear|regional2|conv3|static3)",
+                                               lambda m: f"_{attention}{m[1] or ''}", base))
+        elif base != run:
+            near["seed 0"] = miou(NEW, base)
+        near = ", ".join(f"{k} {v:.2f}%" for k, v in near.items() if v is not None)
+        return f"{run}: test mIoU {miou(NEW, run):.2f}%" + (f" ({near})" if near else "")
     old = miou(OLD, run)
     return f"{run}: test mIoU {miou(NEW, run):.2f}%" + (f" (old suite: {old:.2f}%)" if old is not None else "")
 
@@ -88,12 +107,14 @@ def main():
                 missing = TOTAL - len(known)
                 head = f"{len(known)} of {TOTAL} runs evaluated" + (
                     f", {missing} MISSING (see eval_sameinit/failed.txt)." if missing else ", none missing.")
-                queue.append(("Segmentation suite finished", "\n".join([head, "Results: Segmentation/eval_sameinit/ (summary.md, report/report.md)"]
-                                       + [f"- {describe(r)}" for r in sorted(known - start)])))
+                lines = [head, "Results: Segmentation/eval_sameinit/ (summary.md, report/report.md)"]
+                fresh = sorted(known - start)
+                lines += [f"- {describe(r)}" for r in fresh] if len(fresh) <= 40 else ["Every run was reported when it finished."]
+                queue.append((f"{NAME} finished", "\n".join(lines)))
             else:
-                queue.append(("Segmentation suite STOPPED early",
+                queue.append((f"{NAME} STOPPED early",
                               f"tmux session {SESSION} is gone, {len(known)} of {TOTAL} runs evaluated. "
-                              "Rerun run_all_sameinit.sh to resume."))
+                              "Rerun its launcher to resume."))
             flush()
             while queue:
                 time.sleep(POLL)

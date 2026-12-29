@@ -1,0 +1,25 @@
+# FLICK, the four diffusion / 3D configurations
+segformer_b1_flick_linear|segformer-b1| --attention flick --attn-flick-readout sector --attn-flick-k 1
+segformer_b1_flick_regional2|segformer-b1| --attention flick --attn-flick-readout sector --attn-flick-k 2
+segformer_b1_flick_conv3|segformer-b1| --attention flick --attn-flick-readout conv --attn-flick-k 3 --attn-flick-reduction 8
+segformer_b1_flick_static3|segformer-b1| --attention flick --attn-flick-readout static --attn-flick-k 3
+segformer_b2_flick_linear|segformer-b2| --attention flick --attn-flick-readout sector --attn-flick-k 1
+segformer_b2_flick_regional2|segformer-b2| --attention flick --attn-flick-readout sector --attn-flick-k 2
+segformer_b2_flick_conv3|segformer-b2| --attention flick --attn-flick-readout conv --attn-flick-k 3 --attn-flick-reduction 8
+segformer_b2_flick_static3|segformer-b2| --attention flick --attn-flick-readout static --attn-flick-k 3
+pspnet_rep_flick_linear|pspnet|--attn-mode replace --attention flick --attn-flick-readout sector --attn-flick-k 1
+pspnet_rep_flick_regional2|pspnet|--attn-mode replace --attention flick --attn-flick-readout sector --attn-flick-k 2
+pspnet_rep_flick_conv3|pspnet|--attn-mode replace --attention flick --attn-flick-readout conv --attn-flick-k 3 --attn-flick-reduction 8
+pspnet_rep_flick_static3|pspnet|--attn-mode replace --attention flick --attn-flick-readout static --attn-flick-k 3
+deeplabv3plus_rep_flick_linear|deeplabv3plus|--attn-mode replace --attention flick --attn-flick-readout sector --attn-flick-k 1
+deeplabv3plus_rep_flick_regional2|deeplabv3plus|--attn-mode replace --attention flick --attn-flick-readout sector --attn-flick-k 2
+deeplabv3plus_rep_flick_conv3|deeplabv3plus|--attn-mode replace --attention flick --attn-flick-readout conv --attn-flick-k 3 --attn-flick-reduction 8
+deeplabv3plus_rep_flick_static3|deeplabv3plus|--attn-mode replace --attention flick --attn-flick-readout static --attn-flick-k 3
+unet_flick_linear|unet| --attention flick --attn-flick-readout sector --attn-flick-k 1
+unet_flick_regional2|unet| --attention flick --attn-flick-readout sector --attn-flick-k 2
+unet_flick_conv3|unet| --attention flick --attn-flick-readout conv --attn-flick-k 3 --attn-flick-reduction 8
+unet_flick_static3|unet| --attention flick --attn-flick-readout static --attn-flick-k 3
+unet_rep_lv2_flick_linear|unet|--attn-mode replace --attn-levels 2 --attention flick --attn-flick-readout sector --attn-flick-k 1
+unet_rep_lv2_flick_regional2|unet|--attn-mode replace --attn-levels 2 --attention flick --attn-flick-readout sector --attn-flick-k 2
+unet_rep_lv2_flick_conv3|unet|--attn-mode replace --attn-levels 2 --attention flick --attn-flick-readout conv --attn-flick-k 3 --attn-flick-reduction 8
+unet_rep_lv2_flick_static3|unet|--attn-mode replace --attn-levels 2 --attention flick --attn-flick-readout static --attn-flick-k 3

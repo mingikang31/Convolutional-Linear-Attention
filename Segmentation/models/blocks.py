@@ -4,6 +4,8 @@ Every model takes an AttentionConfig. Its `attention` field selects the layer:
     none            no attention (the classic CNN)
     mha             softmax multi-head attention with conv projections (Module.ConvMultiHeadAttention)
     cla             convolutional linear attention (Module.CLA2d), channel-first, no flattening
+    flick           FLICK (Module/FLICK_3D.py with 2 dims, the same function as Module/FLICK.py): regional summaries
+                    or an input-dependent conv kernel; channel-first, no flattening
   on flattened tokens (Module/factory.py):
     mhla            multi-head linear attention, nn.Linear projections
     kvt             top-k softmax attention (KVT)
@@ -27,9 +29,10 @@ import torch.nn.functional as F
 from timm.layers import DropPath
 
 from Module import CLA2d, ConvMultiHeadAttention
+from Module.FLICK_3D import FLICKAttentionNd
 from Module.factory import TOKEN_ATTENTIONS, build_token_attention
 
-ATTENTIONS = ("none", "mha", "cla") + TOKEN_ATTENTIONS
+ATTENTIONS = ("none", "mha", "cla", "flick") + TOKEN_ATTENTIONS
 
 
 @dataclass
@@ -49,6 +52,10 @@ class AttentionConfig:
     num_samples: int = 32       # convnn-sampled: keys sampled per forward pass
     sampling: str = "random"    # convnn-sampled: random | spatial
     sample_padding: int = 0     # convnn-sampled: spatial sampling skips this many tokens at both ends
+    flick_readout: str = "sector"   # flick: sector | conv | static
+    flick_k: int = 1            # flick: regions per axis, or conv kernel size
+    flick_reduction: int = 0    # flick: pool K/V to at most this many positions per axis first (0 = FLICK's default)
+    flick_phi: str = "elu1"     # flick: feature map
 
 
 class ConvBNReLU(nn.Sequential):
@@ -96,6 +103,10 @@ def build_attention2d(cfg: AttentionConfig, dim, num_heads=None, kv_stride=None)
             dim, num_heads, qkv_bias=True, feature_map=cfg.feature_map, backend=cfg.backend,
             num_blocks=cfg.num_blocks or None, local_kernel_size=cfg.local_kernel, kv_stride=kv_stride,
         )
+    if cfg.attention == "flick":
+        if kv_stride != 1:
+            raise ValueError("flick has no kv_stride; use flick_reduction")
+        return FLICKAttentionNd(dim, num_heads, 2, cfg.flick_readout, cfg.flick_k, cfg.flick_reduction, cfg.flick_phi)
     raise ValueError(f"unknown attention {cfg.attention!r}; expected one of {ATTENTIONS}")
 
 
