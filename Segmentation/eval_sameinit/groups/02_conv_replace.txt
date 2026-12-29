@@ -1,0 +1,31 @@
+# Convolutions replaced by attention (--attn-mode replace)
+unet|unet|--attention none
+unet_rep_none_lv1|unet|--attn-mode replace --attn-levels 1 --attention none
+unet_rep_mha_lv1|unet|--attn-mode replace --attn-levels 1 --attention mha
+unet_rep_mhla_lv1|unet|--attn-mode replace --attn-levels 1 --attention mhla
+unet_rep_cla_lv1|unet|--attn-mode replace --attn-levels 1 --attention cla
+unet_rep_kvt_lv1|unet|--attn-mode replace --attn-levels 1 --attention kvt --attn-topk 64
+unet_rep_convnn_lv1|unet|--attn-mode replace --attn-levels 1 --attention convnn --attn-convnn-k 9
+unet_rep_convnn_sampled_lv1|unet|--attn-mode replace --attn-levels 1 --attention convnn-sampled --attn-convnn-k 9 --attn-num-samples 64
+unet_rep_none_lv2|unet|--attn-mode replace --attn-levels 2 --attention none
+unet_rep_mha_lv2|unet|--attn-mode replace --attn-levels 2 --attention mha
+unet_rep_mhla_lv2|unet|--attn-mode replace --attn-levels 2 --attention mhla
+unet_rep_cla_lv2|unet|--attn-mode replace --attn-levels 2 --attention cla
+unet_rep_kvt_lv2|unet|--attn-mode replace --attn-levels 2 --attention kvt --attn-topk 64
+unet_rep_convnn_lv2|unet|--attn-mode replace --attn-levels 2 --attention convnn --attn-convnn-k 9
+unet_rep_none_lv3|unet|--attn-mode replace --attn-levels 3 --attention none
+unet_rep_mha_lv3|unet|--attn-mode replace --attn-levels 3 --attention mha
+unet_rep_mhla_lv3|unet|--attn-mode replace --attn-levels 3 --attention mhla
+unet_rep_cla_lv3|unet|--attn-mode replace --attn-levels 3 --attention cla
+unet_rep_none_lv5|unet|--attn-mode replace --attn-levels 5 --attention none
+unet_rep_mhla_lv5|unet|--attn-mode replace --attn-levels 5 --attention mhla
+unet_rep_cla_lv5|unet|--attn-mode replace --attn-levels 5 --attention cla
+deeplabv3plus|deeplabv3plus|--attention none
+deeplabv3plus_rep_none|deeplabv3plus|--attn-mode replace --attention none
+deeplabv3plus_rep_mha|deeplabv3plus|--attn-mode replace --attention mha
+deeplabv3plus_rep_cla|deeplabv3plus|--attn-mode replace --attention cla
+deeplabv3plus_rep_convnn|deeplabv3plus|--attn-mode replace --attention convnn --attn-convnn-k 9
+pspnet|pspnet|--attention none
+pspnet_rep_none|pspnet|--attn-mode replace --attention none
+pspnet_rep_mha|pspnet|--attn-mode replace --attention mha
+pspnet_rep_cla|pspnet|--attn-mode replace --attention cla
