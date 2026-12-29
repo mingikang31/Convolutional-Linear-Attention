@@ -9,3 +9,4 @@
 | 07_dit_b2_kvt_3000ep_ema_cfg1.5 | DiT-B/2 | kvt topk=64 | 33.87 | 47.59 | 13.58 | 0.418 | 0.311 | 129.7 | 0.1278 | 1.68 | 72.85 |
 | 08_dit_b2_convnn_3000ep_ema_cfg1.5 | DiT-B/2 | convnn convnn_k=9 convnn_type=depthwise | 40.32 | 46.41 | 13.94 | 0.379 | 0.336 | 129.7 | 0.1329 | 1.39 | 88.08 |
 | 11_dit_b2_cla_sameinit_3000ep_ema_cfg1.5 | DiT-B/2 | cla feature_map=elu backend=einsum num_blocks=None local_kernel_size=0 qkv_kernel_size=1 init=fused | 92.80 | 68.01 | 13.46 | 0.166 | 0.223 | 129.8 | 0.1255 | 1.94 | 62.94 |
+| 15_dit_b2_cla_performer_3000ep_ema_cfg1.5 | DiT-B/2 | cla feature_map=performer backend=einsum num_blocks=None local_kernel_size=0 qkv_kernel_size=1 kv_stride=1 kv_stride_type=depthwise dynamic_kernel_size=1 init=fused | 112.04 | 73.11 | 13.00 | 0.132 | 0.269 | 129.8 | 0.1275 | 1.88 | 65.12 |

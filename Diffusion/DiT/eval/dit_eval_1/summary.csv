@@ -9,3 +9,6 @@ run,model,attention,FID,sFID,IS,Prec,Recall,params (M),loss,steps/s,train h
 07_dit_b2_kvt_3000ep_ema_cfg1.5,DiT-B/2,kvt topk=64,33.87130957,47.58512341,13.58410835,0.4185,0.310803675,129.74288,0.1278,1.68,72.84805556
 08_dit_b2_convnn_3000ep_ema_cfg1.5,DiT-B/2,convnn convnn_k=9 convnn_type=depthwise,40.32482954236747,46.40720570108283,13.943819046020508,0.3794,0.3363607561516528,129.722144,0.13287,1.39,88.085
 11_dit_b2_cla_sameinit_3000ep_ema_cfg1.5,DiT-B/2,cla feature_map=elu backend=einsum num_blocks=None local_kernel_size=0 qkv_kernel_size=1 init=fused,92.80331463217948,68.0071382565136,13.457406997680664,0.1664,0.2232548315556025,129.752096,0.12549,1.94,62.94416666666667
+15_dit_b2_cla_performer_3000ep_ema_cfg1.5,DiT-B/2,cla feature_map=performer backend=einsum num_blocks=None local_kernel_size=0 qkv_kernel_size=1 kv_stride=1 kv_stride_type=depthwise dynamic_kernel_size=1 init=fused,112.04129501456231,73.1115884632984,13.001224517822266,0.1321,0.2685605660576618,129.752096,0.12749,1.88,65.12
+
+
