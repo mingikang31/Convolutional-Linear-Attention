@@ -1,0 +1,8 @@
+{
+  "name": "16_dit_b2_cla_kvstride2",
+  "model": "DiT-B/2",
+  "attention": "--attention cla --attn-init fused --attn-kv-stride 2 --attn-kv-stride-type depthwise",
+  "epochs": 3000,
+  "batch": 64,
+  "exp_dir": "/home/exouser/Convolutional-Linear-Attention/Diffusion/DiT/results_experiments/16_dit_b2_cla_kvstride2_3000ep_256px_64bs/000-DiT-B-2"
+}
