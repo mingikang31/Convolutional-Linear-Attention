@@ -1,0 +1,8 @@
+{
+  "name": "19_dit_b2_cla_dynkernel3",
+  "model": "DiT-B/2",
+  "attention": "--attention cla --attn-init fused --attn-dynamic-kernel 3",
+  "epochs": 3000,
+  "batch": 64,
+  "exp_dir": "/home/exouser/Convolutional-Linear-Attention/Diffusion/DiT/results_experiments/19_dit_b2_cla_dynkernel3_3000ep_256px_64bs/000-DiT-B-2"
+}

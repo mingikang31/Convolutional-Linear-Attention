@@ -1,7 +1,7 @@
 # CLA ablations in DiT: ideas, runs and results
 
 What we tried, what is running and what we have not done. Update the status table whenever a run starts or finishes.
-Last update: 2026-12-23.
+Last update: 2026-12-31.
 
 **Question:** plain CLA is far behind softmax attention in DiT-B/2 (FID 97.5 vs. 36.3). Which change to CLA closes the gap?
 
@@ -15,9 +15,9 @@ Status: `RUNNING`, `QUEUED`, `DONE`, `FAILED`, `NOT RUN`.
 | Run | Change from 11 | Status | Est. training | FID | Notes |
 |---|---|---|---|---|---|
 | 11 `dit_b2_cla_sameinit` | baseline | RUNNING (another node) | 63 h | | compare every row below with this |
-| 19 `dit_b2_cla_dynkernel3` | 3x3 dynamic kernel | **RUNNING** (this node, 1st in queue) | 77 h | | started 2026-12-23 |
-| 18 `dit_b2_cla_dynkernel2` | 2x2 dynamic kernel | **QUEUED** (this node, 2nd) | 68 h | | |
-| 14 `dit_b2_cla_focused` | focused feature map | **QUEUED** (this node, 3rd) | 73 h | | |
+| 19 `dit_b2_cla_dynkernel3` | 3x3 dynamic kernel | DONE (Torch 4) | 73 h (measured) | 44.37 | finished 2026-12-26; needs run 11 to separate kernel size from the new init |
+| 18 `dit_b2_cla_dynkernel2` | 2x2 dynamic kernel | DONE (Torch 4) | 67 h (measured) | 51.32 | finished 2026-12-29 |
+| 14 `dit_b2_cla_focused` | focused feature map | **RUNNING** (Torch 4) | 73 h | | started 2026-12-29 |
 | 12 `dit_b2_cla_relu` | ReLU feature map | NOT RUN | 63 h | | |
 | 13 `dit_b2_cla_softmax` | softmax feature map | NOT RUN | 65 h | | |
 | 15 `dit_b2_cla_performer` | Performer feature map | NOT RUN | 67 h | | low priority, see below |
@@ -50,7 +50,9 @@ Finished runs, sorted by FID. Full table: `DiT/eval/dit_eval_1/summary.md`. One 
 | 05 FCDiT | softmax | legacy | 36.04 | 50.71 | 0.408 | 0.298 |
 | 01 DiT | softmax | same either way | 36.27 | 50.32 | 0.402 | 0.289 |
 | 08 DiT | ConvNN, k = 9 | legacy | 40.32 | 46.41 | 0.379 | 0.336 |
+| 19 DiT | CLA, 3x3 dynamic kernel | fused | 44.37 | 55.89 | 0.349 | 0.257 |
 | 06 FCDiT | CLA + 2x2 blocks + 3x3 local branch | legacy | 44.88 | 55.74 | 0.359 | 0.285 |
+| 18 DiT | CLA, 2x2 dynamic kernel | fused | 51.32 | 57.22 | 0.305 | 0.237 |
 | 02 DiT | MHLA | same either way | 91.85 | 67.31 | 0.169 | 0.217 |
 | 04 FCDiT | CLA | legacy | 97.21 | 70.18 | 0.157 | 0.216 |
 | 03 DiT | CLA | legacy | 97.50 | 69.14 | 0.157 | 0.234 |
@@ -103,3 +105,5 @@ K and V come from an 8x8 (stride 2) or 4x4 (stride 4) grid instead of 16x16. Q k
 - **2026-12-23:** corrected run 08's record (legacy init). Added the Performer map, depthwise K/V stride, K x K dynamic kernel and
   scripts 12-19. Checked against explicit N x N references (`python -m Module.test_attention`); existing CLA models give identical
   outputs. `summarize.py` now keeps loss and speed of runs whose log is on another machine. Started the queue 19 -> 18 -> 14.
+- **2026-12-26:** run 19 finished: FID 44.37 (plain CLA with the legacy init: 97.50). Run 18 started.
+- **2026-12-29:** run 18 finished: FID 51.32. Run 14 started.
