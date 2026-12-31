@@ -46,7 +46,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DATASET_NAMES = {"cub": "CUB-200-2011", "pets": "Oxford-IIIT Pet", "voc": "Pascal VOC 2012 (val)"}
 ATTENTIONS = ["none", "mha", "mhla", "cla", "kvt", "convnn", "convnn-sampled", "convnn-fast", "flick"]
 # tag pieces that mark a non-default attention option (see models.describe)
-VARIANT = re.compile(r"-(relu|softmax|focused|blk\d+|loc\d+|convbk|hd\d+|d\d+|kv\d+)(?=-|$)")
+VARIANT = re.compile(r"-(relu|softmax|focused|blk\d+|loc\d+|dyn\d+|mixffn|convbk|hd\d+|d\d+|kv\d+)(?=-|$)")
 
 
 # ---------------------------------------------------------------- loading

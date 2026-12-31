@@ -204,18 +204,47 @@ class LabelEmbedder(nn.Module):
 #                                 Core DiT Model                                #
 #################################################################################
 
+class MixMlp(nn.Module):
+    """MixFFN (SegFormer; also SANA): the DiT MLP with a 3x3 depthwise conv on its hidden layer.
+
+    Linear -> 3x3 depthwise conv on the token grid -> GELU -> Linear. Takes and returns (N, T, D) with T a square
+    number. Parameter names fc1 / fc2 match timm's Mlp; the conv keeps PyTorch's default init (DiT's init only
+    touches Linear layers and 1x1 convs), as in Segmentation/models/blocks.py. Adds 10 * hidden parameters per block
+    (0.37M for DiT-B/2).
+    """
+    def __init__(self, in_features, hidden_features, act_layer):
+        super().__init__()
+        self.fc1 = nn.Linear(in_features, hidden_features)
+        self.dwconv = nn.Conv2d(hidden_features, hidden_features, 3, padding=1, groups=hidden_features)
+        self.act = act_layer()
+        self.fc2 = nn.Linear(hidden_features, in_features)
+
+    def forward(self, x):
+        n, t, _ = x.shape
+        h = math.isqrt(t)
+        x = self.fc1(x).transpose(1, 2).reshape(n, -1, h, h)
+        x = self.dwconv(x).flatten(2).transpose(1, 2)
+        return self.fc2(self.act(x))
+
+
 class DiTBlock(nn.Module):
     """
     A DiT block with adaptive layer norm zero (adaLN-Zero) conditioning.
+    ffn: "mlp" (original) or "mix" (MixMlp: 3x3 depthwise conv on the hidden layer).
     """
-    def __init__(self, hidden_size, num_heads, mlp_ratio=4.0, attention="mha", attn_kwargs=None):
+    def __init__(self, hidden_size, num_heads, mlp_ratio=4.0, attention="mha", attn_kwargs=None, ffn="mlp"):
         super().__init__()
         self.norm1 = nn.LayerNorm(hidden_size, elementwise_affine=False, eps=1e-6)
         self.attn = build_attention(attention, hidden_size, num_heads, **(attn_kwargs or {}))
         self.norm2 = nn.LayerNorm(hidden_size, elementwise_affine=False, eps=1e-6)
         mlp_hidden_dim = int(hidden_size * mlp_ratio)
         approx_gelu = lambda: nn.GELU(approximate="tanh")
-        self.mlp = Mlp(in_features=hidden_size, hidden_features=mlp_hidden_dim, act_layer=approx_gelu, drop=0)
+        if ffn == "mlp":
+            self.mlp = Mlp(in_features=hidden_size, hidden_features=mlp_hidden_dim, act_layer=approx_gelu, drop=0)
+        elif ffn == "mix":
+            self.mlp = MixMlp(hidden_size, mlp_hidden_dim, approx_gelu)
+        else:
+            raise ValueError(f"unknown ffn {ffn!r}; expected 'mlp' or 'mix'")
         self.adaLN_modulation = nn.Sequential(
             nn.SiLU(),
             nn.Linear(hidden_size, 6 * hidden_size, bias=True)
@@ -267,6 +296,7 @@ class DiT(nn.Module):
         attention="mha",
         attn_kwargs=None,
         attn_init="fused",
+        ffn="mlp",
     ):
         super().__init__()
         self.attn_init = attn_init
@@ -284,7 +314,8 @@ class DiT(nn.Module):
         self.pos_embed = nn.Parameter(torch.zeros(1, num_patches, hidden_size), requires_grad=False)
 
         self.blocks = nn.ModuleList([
-            DiTBlock(hidden_size, num_heads, mlp_ratio=mlp_ratio, attention=attention, attn_kwargs=attn_kwargs)
+            DiTBlock(hidden_size, num_heads, mlp_ratio=mlp_ratio, attention=attention, attn_kwargs=attn_kwargs,
+                     ffn=ffn)
             for _ in range(depth)
         ])
         self.final_layer = FinalLayer(hidden_size, patch_size, self.out_channels)

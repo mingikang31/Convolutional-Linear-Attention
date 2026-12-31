@@ -34,14 +34,17 @@ Model registry and the attention command-line options shared by train.py, sample
     --attn-flick-reduction flick                 0        pool K/V to this grid first (0 = none; for conv: k, rank-1)
     --attn-flick-phi       flick                 elu1     feature map. relu_pow_norm, FLICK's own default, takes its norm
                                                           over the whole batch: images in a batch affect each other
+    --ffn                  every attention       mlp      feed-forward of each block: mlp (original DiT: Linear -> GELU ->
+                                                          Linear) | mix (MixFFN, as in SegFormer: a 3x3 depthwise conv on
+                                                          the hidden layer, between the first Linear and the GELU)
     --attn-init            cla, convnn*, flick, FCDiT  fused    Q/K/V weight scale at the start of training: fused (that of
                                                           mha/mhla/kvt's single qkv layer) | legacy (runs before
                                                           2026-12-23, 1.15-1.41x larger). No effect on the others
 
 train.py saves the resolved values in the checkpoint's "args". sample.py and sample_ddp.py read them
 back, so a checkpoint is sampled with the attention it was trained with unless a flag overrides it.
-Options missing from a checkpoint (it predates them) take their defaults; old checkpoints resolve to mha and to
---attn-init legacy.
+Options missing from a checkpoint (it predates them) take their defaults; old checkpoints resolve to mha, to
+--attn-init legacy and to --ffn mlp.
 """
 
 from models import DiT_models
@@ -89,6 +92,7 @@ OPTIONS = {
 
 
 ATTN_INITS = ("fused", "legacy")
+FFNS = ("mlp", "mix")
 
 
 def default_attention(model_name):
@@ -102,6 +106,9 @@ def add_attention_args(parser):
     g.add_argument("--attn-init", choices=ATTN_INITS, default=None,
                    help="Q/K/V weight scale at the start of training: fused = the same for every attention type, "
                         "legacy = runs before 2026-12-23 (default fused; legacy for checkpoints without the option)")
+    g.add_argument("--ffn", choices=FFNS, default=None,
+                   help="feed-forward of each block: mlp (original) or mix (MixFFN: 3x3 depthwise conv on the hidden "
+                        "layer) (default mlp)")
     for dest, (default, users, _, kind, help_text) in OPTIONS.items():
         g.add_argument("--" + dest.replace("_", "-"), default=None, **kind,
                        help=f"{', '.join(users)}: {help_text} (default {default})")
@@ -116,6 +123,8 @@ def resolve_attention_args(args, ckpt_args=None):
             setattr(args, name, default if saved is None else saved)
     if args.attn_init is None:
         args.attn_init = "fused" if ckpt_args is None else getattr(ckpt_args, "attn_init", "legacy")
+    if args.ffn is None:
+        args.ffn = getattr(ckpt_args, "ffn", None) or "mlp"
     unused = [f"--{dest.replace('_', '-')}" for dest, (default, users, *_) in OPTIONS.items()
               if args.attention not in users and getattr(args, dest) != default]
     if unused:
@@ -135,6 +144,8 @@ def attention_summary(args):
     parts = [args.attention] + [f"{k}={v}" for k, v in attention_kwargs(args).items()]
     if args.model.startswith("FCDiT") or args.attention not in ("mha", "mhla", "kvt"):  # separate Q/K/V layers
         parts.append(f"init={args.attn_init}")
+    if args.ffn != "mlp":
+        parts.append(f"ffn={args.ffn}")
     return " ".join(parts)
 
 
@@ -145,4 +156,5 @@ def build_model(args, latent_size):
         attention=args.attention,
         attn_kwargs=attention_kwargs(args),
         attn_init=args.attn_init,
+        ffn=args.ffn,
     )

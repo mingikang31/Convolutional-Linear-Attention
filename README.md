@@ -24,12 +24,7 @@ The attention layers live in [`Module/`](Module/). Each one is tested against an
 
 - [x] **Segmentation `mha` runs:** retrained and merged into `Segmentation/eval` and `Segmentation/results` ([results](#results-80-configurations-on-cub-pets-and-voc-2026-12-29)).
 - [x] **FCDiT-B/2 MHA (`05`):** nothing to redo. Its speed and memory are valid too.
-- [ ] **Rerun the benchmark** and update the ConvMHA rows in [Benchmark](#benchmark). ConvMHA should now match token MHA (SDPA), about 3.5 ms and 139 MiB at 64² in bf16.
-  ```bash
-  cd ~/Convolutional-Linear-Attention
-  PASSES="gpu_fp32 gpu_tf32 gpu_bf16 gpu_bf16_inference gpu_bf16_batch16 gpu_bf16_dims gpu_fp32_dims cpu_fp32 cpu_fp32_inference cpu_fp32_dims" \
-    bash Module/run_benchmarks.sh
-  ```
+- [x] **Rerun the benchmark** (2026-12-21, `a100-torch-2-of-4`): ConvMHA now matches token SDPA (2.9 vs. 3.4 ms and 147 vs. 139 MiB at 64² in bf16), and every other layer gave the same GPU times as before. The [Benchmark](#benchmark) tables use this run.
 - [ ] **Optional:** copy in `_tokens` only when the last dimension is not contiguous, which avoids the extra cost in the models.
 - [ ] **Paper (`cla_sections.tex`)**: fill the segmentation table from [`all_results.csv`](Segmentation/eval_sameinit/report/all_results.csv) (not from the older `eval/experiments/`) and delete the `% NOTE` above the segmentation results (it repeats the wrong claim).
 
@@ -136,7 +131,7 @@ y = attn(x, context=skip)               # cross-attention: K, V come from anothe
 
 **Setup:** one attention layer, forward + backward time in ms, C = 256, 8 heads, batch 4 unless stated. Every layer receives `(B, C, *S)`, and token layers are timed including their flatten to `(B, N, C)` and back; ConvMHA and CLA never flatten. Each cell is the median of 3 runs of 10 steps (CPU: 5 steps) after 3 warm-up steps, with cuDNN autotuning on. Peak memory is `torch.cuda.max_memory_allocated` over the timed steps. On the GPU, most min–max ranges are within 2% of the median; the ranges are in the result files.
 
-**Hardware (run of 2026-12-19):** NVIDIA A100-SXM4-40GB; AMD EPYC (Milan) CPU, 32 threads; PyTorch 2.15.0+cu132, CUDA 13.2, cuDNN 9.26. Every pass has a JSON, a Markdown table and a log in [`Module/benchmark_results/a100-torch-2-of-4_20261219_2133/`](Module/benchmark_results/a100-torch-2-of-4_20261219_2133/), combined in [`all.md`](Module/benchmark_results/a100-torch-2-of-4_20261219_2133/all.md).
+**Hardware (run of 2026-12-21, after the `ConvMultiHeadAttention` fix):** NVIDIA A100-SXM4-40GB on `a100-torch-2-of-4`; AMD EPYC (Milan) CPU, 32 threads; PyTorch 2.15.0+cu132, CUDA 13.2, cuDNN 9.26. Every pass has a JSON, a Markdown table and a log in [`Module/benchmark_results/a100-torch-2-of-4_20261221_0631/`](Module/benchmark_results/a100-torch-2-of-4_20261221_0631/), combined in [`all.md`](Module/benchmark_results/a100-torch-2-of-4_20261221_0631/all.md). The first run ([`a100-torch-2-of-4_20261219_2133/`](Module/benchmark_results/a100-torch-2-of-4_20261219_2133/)) is superseded. On the GPU it gave the same times for every layer except `ConvMultiHeadAttention`, which had no fused kernel then. FLICK and CLA's dynamic kernel are in a separate run ([below](#flick-and-clas-dynamic-kernel-run-of-2026-12-31)).
 
 In the tables, *softmax (SDPA)* is PyTorch's fused `scaled_dot_product_attention` (FlashAttention in bf16, the memory-efficient kernel in fp32), and *softmax (explicit)* is `softmax(QKᵀ/√d)·V` with the full N×N matrix in memory. OOM means more than 40 GB; "–" means not run because a smaller size already ran out of memory.
 
@@ -144,28 +139,29 @@ In the tables, *softmax (SDPA)* is PyTorch's fused `scaled_dot_product_attention
 
 | Layer | 16² (N=256) | 32² (N=1,024) | 64² (N=4,096) | 96² (N=9,216) | 128² (N=16,384) |
 |---|---|---|---|---|---|
-| Softmax, tokens (SDPA) | **1.4** · 17 | **1.4** · 37 | 3.5 · 139 | 11.1 · 312 | 31.4 · 550 |
-| Softmax, tokens (explicit) | 2.2 · 39 | 2.3 · 534 | 28.4 · 8,274 | OOM | – |
-| Softmax, conv projections, `ConvMultiHeadAttention` (SDPA) ⚠ | 2.2 · 40 | 4.4 · 538 | 56.4 · 8,290 | OOM | – |
-| Softmax, conv projections (explicit) | 2.1 · 39 | 2.3 · 532 | 28.8 · 8,266 | OOM | – |
-| Linear attention, tokens (`MultiHeadLinearAttention`) | 2.5 · 24 | 2.5 · 63 | 3.5 · 228 | 7.6 · 512 | 13.1 · 905 |
-| **CLA2d, bmm** (`backend="einsum"`, default) | 2.6 · 22 | 2.6 · 59 | 3.2 · 228 | 6.8 · 512 | 11.9 · 905 |
-| **CLA2d, grouped 1×1 conv** (`backend="conv"`) | 2.5 · 21 | 2.5 · 59 | **3.1** · 228 | **5.6** · 512 | **9.4** · 905 |
+| Softmax, tokens (SDPA) | **1.6** · 17 | **1.6** · 37 | 3.4 · 139 | 11.1 · 312 | 31.4 · 550 |
+| Softmax, tokens (explicit) | 2.3 · 39 | 2.4 · 534 | 28.4 · 8,274 | OOM | – |
+| Softmax, conv projections, `ConvMultiHeadAttention` (SDPA) | 1.7 · 11 | 1.7 · 39 | **2.9** · 147 | 11.2 · 330 | 31.8 · 582 |
+| Softmax, conv projections (explicit) | 2.3 · 39 | 2.3 · 532 | 28.3 · 8,266 | OOM | – |
+| Linear attention, tokens (`MultiHeadLinearAttention`) | 2.6 · 24 | 2.6 · 63 | 3.5 · 228 | 7.6 · 512 | 13.1 · 905 |
+| **CLA2d, bmm** (`backend="einsum"`, default) | 2.7 · 22 | 2.6 · 59 | 3.2 · 228 | 6.8 · 512 | 11.9 · 905 |
+| **CLA2d, grouped 1×1 conv** (`backend="conv"`) | 2.6 · 21 | 2.6 · 59 | 3.4 · 228 | **5.5** · 512 | **9.4** · 905 |
 
-⚠ Measured before a fix: in this run `ConvMultiHeadAttention` did not get a fused SDPA kernel; see the last bullet below.
+KVT (top-100), ConvNN (k = 9) and its Triton version build N×N scores: 20–53 ms and 2.1–8.8 GB at 64², out of memory at 128² (KVT already at 96²). ConvNN over 32 sampled keys takes 293 ms at 128².
 
 ### 128² (N = 16,384) in every GPU mode (ms)
 
 | Layer | fp32 | TF32 | bf16 | bf16, batch 16 | bf16 inference |
 |---|---|---|---|---|---|
-| Softmax, tokens (SDPA) | 319 | 316 | 31.4 | 124 | 8.9 |
+| Softmax, tokens (SDPA) | 320 | 316 | 31.4 | 124 | 8.9 |
+| Softmax, conv projections (SDPA) | 322 | 316 | 31.8 | 125 | 9.6 |
 | Softmax, tokens (explicit) | OOM | OOM | OOM | OOM | OOM |
-| Linear attention, tokens | 17.3 | 7.2 | 13.1 | 39.2 | 5.2 |
-| CLA2d, bmm | 17.5 | **6.3** | 11.9 | 33.4 | **4.8** |
-| CLA2d, grouped conv | **14.9** | 6.5 | **9.4** | **28.7** | **4.8** |
-| *SDPA ÷ best CLA* | *21×* | *50×* | *3.3×* | *4.3×* | *1.9×* |
+| Linear attention, tokens | 17.3 | 7.3 | 13.1 | 39.1 | 5.2 |
+| CLA2d, bmm | 17.4 | **6.2** | 11.9 | 33.4 | **4.8** |
+| CLA2d, grouped conv | **14.9** | 6.5 | **9.4** | **28.6** | **4.8** |
+| *SDPA ÷ best CLA* | *21×* | *51×* | *3.3×* | *4.3×* | *1.9×* |
 
-Peak memory at 128²: SDPA 966 MiB vs. CLA 968 in fp32; 550 vs. 905 in bf16; 226 vs. 485 in bf16 inference (token linear attention: 395).
+Peak memory at 128²: SDPA 966 MiB, ConvMHA 838 and CLA 968 in fp32; 550, 582 and 905 in bf16; 226, 225 and 485 in bf16 inference (token linear attention: 395).
 
 ### 1D / 2D / 3D at equal token count, A100, bf16 training
 
@@ -174,48 +170,90 @@ N = 65,536 positions as 65,536, 256×256 and 64×32×32. Time in ms; peak memory
 | Layer | 1D | 2D | 3D | 2D peak MiB |
 |---|---|---|---|---|
 | Softmax, tokens (SDPA) | 469 | 469 | 469 | **2,194** |
+| Softmax, conv projections (SDPA) | 471 | 472 | 470 | 2,322 |
 | Linear attention, tokens | 56.9 | 56.9 | 56.9 | 3,611 |
 | CLA, bmm | 46.9 | 47.7 | 46.4 | 3,611 |
 | CLA, grouped conv | **35.8** | 36.6 | 37.9 | 3,611 |
 | CLA, φ = relu | 46.1 | 46.9 | 45.6 | 3,099 |
-| CLA, φ = softmax | 54.5 | 55.3 | 54.0 | 3,611 |
-| CLA, φ = focused | 67.7 | 68.5 | 67.2 | 5,195 |
-| CLA, `qkv_kernel_size=3` | 52.0 | 57.7 | 78.1 | 3,626 |
-| CLA, `kv_stride=2` | 38.5 | **34.2** | **30.4** | 3,032 |
-| CLA, `local_kernel_size=3` | 51.5 | 53.0 | 57.4 | 3,739 |
+| CLA, φ = softmax | 54.5 | 55.4 | 54.0 | 3,611 |
+| CLA, φ = focused | 67.7 | 68.6 | 67.2 | 5,195 |
+| CLA, `qkv_kernel_size=3` | 52.0 | 57.7 | 78.2 | 3,626 |
+| CLA, `kv_stride=2` | 38.5 | **34.3** | **30.4** | 3,032 |
+| CLA, `local_kernel_size=3` | 51.5 | 53.0 | 57.5 | 3,739 |
 | CLA, `num_blocks=4` (4 / 4×4 / 4×4×4 blocks) | 37.8 | 36.4 | 34.8 | 4,659 |
-| CLA, `num_blocks=4` + local 3 | 42.4 | 41.7 | 45.9 | 4,659 |
-| CLA, causal (1D, chunked) | 62.2 | – | – | 5,954 (1D) |
+| CLA, `num_blocks=4` + local 3 | 42.4 | 41.7 | 45.8 | 4,659 |
+| CLA, causal (1D, chunked) | 62.3 | – | – | 5,954 (1D) |
 | CLA2d/3d flattened to 1D (free view) | – | 47.8 | 47.8 | 3,739 |
 
-Explicit softmax, ConvMHA, KVT and ConvNN k=9 (regular and Triton) run out of memory from N = 16,384 in all three layouts. In fp32 at 256², SDPA takes 4,967 ms and CLA 56.6 ms (88×).
+Explicit softmax (token and conv projections), KVT and ConvNN k=9 (regular and Triton) run out of memory from N = 16,384 in all three layouts; ConvNN over 32 sampled keys takes 1,545 ms at 65,536. In fp32 at 256², SDPA takes 4,982 ms and CLA 56.6 ms (88×).
 
 ### CPU (AMD EPYC Milan, 32 threads, fp32, 2D)
 
 | Layer | 16² train | 64² train | 64² inference |
 |---|---|---|---|
-| Softmax, tokens (SDPA) | 8.2 | 245 | 79.6 |
-| Softmax, tokens (explicit) | 7.8 | 2,090 | 930 |
-| Softmax, conv projections (SDPA) | 12.6 | 2,014 | 1,100 |
-| Linear attention, tokens | 8.3 | 125 | **46.7** |
-| CLA2d, bmm | 12.2 | 119 | 55.9 |
-| CLA2d, grouped conv | 15.2 | **96.4** | 57.3 |
+| Softmax, tokens (SDPA) | 8.5 | 255 | 82.2 |
+| Softmax, tokens (explicit) | 10.7 | 1,941 | 919 |
+| Softmax, conv projections (SDPA) | 10.0 | 290 | 90.8 |
+| Linear attention, tokens | **8.3** | 111 | **61.6** |
+| CLA2d, bmm | 10.9 | 111 | 65.2 |
+| CLA2d, grouped conv | 11.5 | **102** | 68.8 |
 
-In the CPU 1D/2D/3D pass at 64² (N = 4,096): SDPA 247 ms, token linear attention 115, CLA 91.4 (bmm) and 91.8 (conv), `kv_stride=2` 70.1. `qkv_kernel_size=3` is slow on the CPU in 3D (1,141 vs. 90 ms).
+In the CPU 1D/2D/3D pass at 64² (N = 4,096, 2D): SDPA 261 ms, token linear attention 116, CLA 103 (bmm) and 109 (conv), `kv_stride=2` 74.3. `qkv_kernel_size=3` is slow on the CPU in 3D (1,165 vs. 101 ms). CPU times vary between machines and runs far more than GPU times: on `a100-torch-7-of-7` (2026-12-31) CLA took 186 ms and SDPA 296 at 64².
 
 ### What the numbers show
 
-- **Where CLA beats fused softmax attention (bf16 training, batch 4):** SDPA is faster up to 32², where both take under 3 ms. At 64² they tie: CLA 3.1 vs. 3.5 ms in one pass and 3.2–3.7 vs. 2.8 ms in the other. From 96² on CLA wins: 2.0× at 96², 3.3× at 128², 12.8× at 256² (36.6 vs. 469 ms). At batch 16, CLA wins from 64² (8.6 vs. 10.1 ms).
-- **Without FlashAttention the gap is much larger:** fp32 21× at 128² and 88× at 256²; TF32 50× at 128². FlashAttention needs fp16/bf16, so fp32 SDPA uses the slower memory-efficient kernel.
-- **Inference (bf16):** CLA wins from 96² (2.8 vs. 3.9 ms) and is 1.9× faster at 128².
-- **At DiT's token count (16², N = 256) softmax is faster:** 1.4 vs. 2.5 ms. FCDiT with CLA is a quality experiment, not a speed one.
-- **Memory:** fused SDPA never builds the N×N matrix, so its memory is also linear in N. In bf16 it is *lower* than CLA (550 vs. 905 MiB at 128²); in fp32 they are equal. CLA keeps its context and normalization in float32 under autocast, which likely accounts for the bf16 difference. CLA's advantage over fused softmax is time, not memory. Against explicit softmax (the textbook implementation), CLA is 9× faster at 64² and uses 36× less memory; explicit softmax runs out of 40 GB at 96².
-- **1D, 2D and 3D cost the same at equal N.** Softmax and token linear attention take exactly the same time in all three; CLA is within 3% with bmm (46.4–47.7 ms) and 6% with the conv backend. Only options with spatial kernels (`qkv_kernel_size=3`, the local branch) cost more in 3D. Flattening CLA2d/3d to 1D (a free view) gives the same time as CLA itself, 47.8 ms.
+- **Where CLA beats fused softmax attention (bf16 training, batch 4):** SDPA is faster up to 32², where both take under 3 ms. At 64² they tie: CLA 3.2–3.4 ms, token SDPA 3.4, ConvMHA 2.9. From 96² on CLA wins: 2.0× at 96² (5.5 vs. 11.1 ms), 3.3× at 128², 12.8× at 256² (36.6 vs. 469 ms). At batch 16, CLA wins from 64² (8.6 vs. 10.5 ms).
+- **Without FlashAttention the gap is much larger:** fp32 21× at 128² and 88× at 256²; TF32 51× at 128². FlashAttention needs fp16/bf16, so fp32 SDPA uses the slower memory-efficient kernel.
+- **Inference (bf16):** CLA wins from 96² (2.8 vs. 3.9 ms for token SDPA and 3.4 for ConvMHA) and is 1.9× faster at 128².
+- **At DiT's token count (16², N = 256) softmax is faster:** 1.6 vs. 2.6 ms. FCDiT with CLA is a quality experiment, not a speed one.
+- **Memory:** fused SDPA never builds the N×N matrix, so its memory is also linear in N. In bf16 it is *lower* than CLA (550 vs. 905 MiB at 128²); in fp32 they are equal (966 vs. 968). CLA keeps its context and normalization in float32 under autocast, which likely accounts for the bf16 difference. CLA's advantage over fused softmax is time, not memory. Against explicit softmax (the textbook implementation), CLA is 9× faster at 64² and uses 36× less memory; explicit softmax runs out of 40 GB at 96².
+- **1D, 2D and 3D cost the same at equal N.** Softmax and token linear attention take the same time in all three; CLA is within 3% with bmm (46.4–47.7 ms) and 6% with the conv backend. Only options with spatial kernels (`qkv_kernel_size=3`, the local branch, and the dynamic kernel, [below](#flick-and-clas-dynamic-kernel-run-of-2026-12-31)) cost more in 3D. Flattening CLA2d/3d to 1D (a free view) gives the same time as CLA itself, 47.8 ms.
 - **CLA vs. token-layout linear attention:** same math, same training memory, but CLA is faster at large N: 9.4 vs. 13.1 ms at 128² and 36.6 vs. 56.9 ms at 256² with the conv backend, 47.7 vs. 56.9 with bmm. The difference is the token layer's transposes to `(B, N, C)` and back. In inference CLA uses more memory than the token layer (485 vs. 395 MiB at 128²).
 - **The two backends:** the grouped 1×1 conv is 17–30% faster at large N in bf16 and fp32 (9.4 vs. 11.9 ms at 128² and 36.6 vs. 47.7 at 256² in bf16). With TF32 and in bf16 inference they tie. On the CPU neither is consistently faster.
-- **Options (N = 65,536, bf16, vs. CLA bmm 47.7 ms in 2D):** relu costs the same as elu and uses 14% less memory; the softmax feature map costs +16% and focused +44% (and 44% more memory). `kv_stride=2` is the fastest variant (34.2 ms) and saves 16% memory. Block mixing is *not* slower at large N (36.4 ms) but uses 29% more memory, and adds about 1 ms at small N. `qkv_kernel_size=3` costs +21% in 2D and +68% in 3D (3×3×3 convs); in fp32 3D it is 8× slower (632 vs. 75.5 ms). Causal 1D costs +33% over non-causal.
-- **CPU:** at 64², CLA trains 2–2.7× faster than SDPA and as fast as or faster than token linear attention. For inference, token linear attention is fastest (46.7 vs. 55.9 ms).
-- ⚠ **`ConvMultiHeadAttention` got no fused SDPA kernel in this run (fixed since).** It used 8,290 MiB at 64², the same as explicit softmax, and was 16× slower than token MHA (56.4 vs. 3.5 ms). `_tokens` ([`Module/MHA.py`](Module/MHA.py)) passed SDPA a transposed view whose last dimension was not contiguous, so PyTorch fell back to its unfused math kernel. `_tokens` now returns a contiguous tensor; on the CPU at 64² this took ConvMHA from 1,078 to 267 ms, the same as token MHA (268 ms). This happens only with plain NCHW input, as in this benchmark. Segmentation and FCDiT were not affected ([why](#todo-redo-timings-after-the-convmultiheadattention-fix-2026-12-19)). Rerun `bash Module/run_benchmarks.sh` for new ConvMHA rows.
+- **Options (N = 65,536, bf16, vs. CLA bmm 47.7 ms in 2D):** relu costs the same as elu and uses 14% less memory; the softmax feature map costs +16% and focused +44% (and 44% more memory). `kv_stride=2` is the fastest variant (34.3 ms) and saves 16% memory. Block mixing is *not* slower at large N (36.4 ms) but uses 29% more memory, and adds about 1 ms at small N. `qkv_kernel_size=3` costs +21% in 2D and +69% in 3D (3×3×3 convs); in fp32 3D it is 8× slower (632 vs. 75.5 ms). Causal 1D costs +33% over non-causal.
+- **CPU:** at 64², CLA trains 2.3–2.5× faster than SDPA (102–111 vs. 255 ms) and as fast as token linear attention (111 ms). For inference, token linear attention is fastest (61.6 vs. 65.2 ms for CLA and 82.2 for SDPA).
+- **`ConvMultiHeadAttention` now gets the fused SDPA kernel.** In the run of 2026-12-19 it fell back to PyTorch's unfused math kernel, because `_tokens` ([`Module/MHA.py`](Module/MHA.py)) passed SDPA a transposed view: 56.4 ms and 8,290 MiB at 64², like explicit softmax. After the fix it matches token SDPA: 2.9 vs. 3.4 ms and 147 vs. 139 MiB at 64², 31.8 vs. 31.4 ms at 128², with up to 6% more memory in bf16 training from the copy (582 vs. 550 MiB at 128²). The Segmentation and FCDiT runs were never affected ([why](#todo-redo-timings-after-the-convmultiheadattention-fix-2026-12-19)).
+
+### FLICK and CLA's dynamic kernel (run of 2026-12-31)
+
+Same setup, on `a100-torch-7-of-7` with PyTorch 2.16.0 (`LAYERS="FLICK|CLA dynamic|tokens (SDPA)|CLA conv backend|CLA (elu, bmm)"`, all ten passes). Files: [`Module/benchmark_results/a100-torch-7-of-7_20261231_2241/`](Module/benchmark_results/a100-torch-7-of-7_20261231_2241/) ([`all.md`](Module/benchmark_results/a100-torch-7-of-7_20261231_2241/all.md)). The rows these runs share with the 2026-12-21 run match on the GPU: SDPA 31.1 vs. 31.4 ms and CLA (conv) 9.2 vs. 9.4 ms at 128².
+
+The FLICK rows are the four configurations of the DiT, segmentation and 3D runs (`FLICKAttentionNd`): one global summary, 2×2 regional summaries, the 3×3 conv readout with K/V pooled to 8×8 (DiT run 22, FID 36.5), and the learned static 3×3 conv (the control, no attention).
+
+2D, A100, bf16 training, batch 4 (ms · peak MiB), and time in ms in the other modes at 128²:
+
+| Layer | 16² (N=256) | 64² (N=4,096) | 128² (N=16,384) | 128², batch 16 | 128², inference | 128², fp32 | 256² (N=65,536) |
+|---|---|---|---|---|---|---|---|
+| Softmax, tokens (SDPA) | 1.5 · 17 | 3.3 · 139 | 31.1 · 550 | 123 | 8.9 | 321 | 467 |
+| CLA2d, bmm | 2.3 · 22 | 3.2 · 228 | 11.7 · 905 | 33.3 | **4.8** | 17.0 | 46.1 |
+| CLA2d, grouped conv | 2.7 · 21 | 3.3 · 228 | **9.2** · 905 | 28.7 | **4.8** | **14.4** | **34.6** |
+| CLA2d, 3×3 dynamic kernel | 3.4 · 48 | 5.9 · 559 | 21.3 · 2,194 | 83.5 | 8.3 | 26.6 | 84.2 |
+| FLICK, one summary | 3.2 · 22 | 6.9 · 195 | 29.9 · 771 | 51.1 | 14.6 | 34.9 | 118 |
+| FLICK, 2×2 regions | 3.9 · 26 | 6.9 · 243 | 29.7 · 964 | 63.5 | 14.5 | 35.0 | 119 |
+| FLICK, 3×3 conv readout, K/V at 8×8 | 3.9 · 24 | 6.4 · 199 | 25.7 · 775 | 44.9 | 12.0 | 30.7 | 99.6 |
+| Static 3×3 conv (control) | **1.4** · 10 | 5.0 · 130 | 20.8 · 514 | **27.7** | 10.3 | 25.4 | 81.9 |
+
+Equal token counts, bf16 training (ms; the 2×2 dynamic kernel only ran in this pass):
+
+| Layer | 1D, N=16,384 | 2D, N=16,384 | 3D, N=4,096 | 3D, N=16,384 | 3D, N=65,536 | 3D peak MiB, N=16,384 |
+|---|---|---|---|---|---|---|
+| Softmax, tokens (SDPA) | 31.1 | 31.1 | **2.7** | 31.1 | 467 | **553** |
+| CLA, bmm | 11.7 | 11.7 | 3.2 | 11.7 | 46.1 | 907 |
+| CLA, grouped conv | **9.2** | **9.2** | 3.2 | **10.8** | **37.4** | 907 |
+| CLA, 2×2 dynamic kernel | 13.7 | 16.1 | 6.0 | 22.4 | 88.1 | 2,005 |
+| CLA, 3×3 dynamic kernel | 14.3 | 21.3 | 14.3 | 55.0 | 217 | 5,656 |
+| FLICK, one summary | 29.8 | 29.9 | 7.2 | 29.4 | 117 | 774 |
+| FLICK, 3×3 conv readout | 25.6 | 25.5 | 11.3 | 44.4 | 168 | 788 |
+
+CPU (32 threads, fp32, 2D 64²), training / inference in ms: SDPA 296 / 95.7, CLA 186 / 79.0 (either backend), CLA 3×3 dynamic kernel 307 / 137, FLICK one summary 148 / 83.6, FLICK 3×3 conv readout 169 / 85.1, static conv 94.0 / 39.8. CLA was 111 ms in the 2026-12-21 run on another node, so CPU times vary between machines more than GPU times do.
+
+What the numbers show:
+
+- **FLICK costs 2–3× CLA's time at large N, about what fused softmax costs at batch 4.** At 128² FLICK takes 25.7–29.9 ms, CLA 9.2–11.7 and SDPA 31.1. FLICK only pulls clearly ahead of SDPA at batch 16 (44.9 vs. 123 ms) and at 256² (99.6–119 vs. 467 ms), where it is still 2.9–3.4× slower than CLA's conv backend. In bf16 inference FLICK is slower than SDPA even at 128² (12.0–14.6 vs. 8.9 ms). FLICK's single-summary configuration is plain linear attention, yet it takes 2.6× CLA's time. Both run the attention in float32; FLICK adds a squeeze-excite bias and a LayerNorm over the whole output (all channels and positions), which are the likely difference (not profiled). FLICK uses less memory than CLA (775 vs. 905 MiB at 128²).
+- **CLA's 3×3 dynamic kernel in 2D costs 1.8× plain CLA (21.3 vs. 11.7 ms at 128²) and 2.4× its memory (2,194 vs. 905 MiB).** It is still faster than SDPA in training from 128² (1.5× at batch 4 and at batch 16), ties it in inference (8.3 vs. 8.9 ms), and is 5.5× faster at 256². Against FLICK's conv readout, it is faster at batch 4 (21.3 vs. 25.7 ms) and slower at batch 16 (83.5 vs. 44.9 ms), with 2.8× the memory.
+- **The dynamic kernel's cost grows with its number of offsets:** 3 in 1D, 9 in 2D, 27 in 3D. At 16,384 positions the 3×3 kernel costs 1.2×, 1.8× and 4.7× plain CLA. In 3D it is slower than SDPA up to 16,384 positions (55.0 vs. 31.1 ms) and needs 5.7 GB for one layer (22.6 GB at 65,536). That rules it out for the 10,240-position Moving MNIST model (about 14 GB per block), so `3D-problems/experiments/16_dynkernel_local.sh` leaves those runs out. The 2×2×2 kernel (8 offsets) costs 1.9× plain CLA in 3D.
+- **At DiT's 256 tokens the ranking matches the measured training speed:** per layer SDPA 1.5 ms, CLA 2.3, CLA 3×3 dynamic kernel 3.4, FLICK conv readout 3.9. DiT-B/2 trained at 2.04 (softmax), 1.94 (CLA), 1.68 (dynamic kernel) and 1.40 steps/s (FLICK).
+- **The static 3×3 conv control** is the cheapest layer at small N, but at 128² it takes 20.8 ms, more than CLA. It is a 1×1 conv, a grouped 3×3 conv with one group per head (32 channels each, so 9× the work of a 1×1 conv) and FLICK's LayerNorm over the whole output.
 
 ### Running it
 
@@ -365,10 +403,19 @@ In Zhang et al., DiT-S/2 FID is 68.4 with softmax, 89.7 with plain linear attent
    - local branch
    - `qkv_kernel_size`
    - backend, to show they are equivalent
-6. **Benchmark on the training GPU.** Done on the A100 (2026-12-19, [Benchmark](#benchmark)): 1D/2D/3D up to N = 65,536, against fused and explicit softmax, with peak memory. CLA beats FlashAttention from 96² in bf16, and the CLA-vs-token gap reproduces at a smaller, stable margin. Left to do:
-   - `ConvMultiHeadAttention` now gets the fused SDPA kernel (it fell back to the math kernel before). Rerun the benchmark: see the [checklist at the top](#todo-redo-timings-after-the-convmultiheadattention-fix-2026-12-19).
+6. **Benchmark on the training GPU.** Done on the A100 (2026-12-21 after the ConvMHA fix; FLICK and the dynamic kernel 2026-12-31; [Benchmark](#benchmark)): 1D/2D/3D up to N = 65,536, against fused and explicit softmax, with peak memory. CLA beats FlashAttention from 96² in bf16, and the CLA-vs-token gap reproduces at a smaller, stable margin. Left to do:
+   - `ConvMultiHeadAttention` now gets the fused SDPA kernel (it fell back to the math kernel before); the rerun confirms it matches token SDPA.
 7. **Fused kernel (§4.4).** Write a Triton or CUDA kernel that builds A and applies it in one pass, only if profiling on GPU shows the two-step version is a bottleneck.
 8. **Finish the paper.** Complete the §4.3 text, then the Introduction, Related Work (list [above](#novelty-and-the-closest-prior-work)), Experiments and Discussion.
+9. **Close CLA's gap to softmax in DiT (ideas of 2026-12-31).** Linear attention already reaches every position; what it lacks is sharp, local focus. Every change that brought CLA closer to softmax added locality: 3×3 dynamic kernel (FID 92.8 → 44.4), blocks + local branch (97.2 → 44.9), and FLICK's 3×3 conv readout (36.5, level with softmax). K/V stride, which removes local detail, made it worse. In order of priority:
+   1. **MixFFN** (queued): a 3×3 depthwise conv in the FFN, as in SegFormer (where CLA does best) and SANA. DiT 24 / 26 / 27, Segmentation 11, 3D 15.
+   2. **3×3 dynamic kernel + local branch** (queued): DiT 25 / 27, Segmentation 12, 3D 16.
+   3. **Why FLICK's conv readout (36.5) beats CLA's 3×3 dynamic kernel (44.4).** Score DiT run 23 (FLICK's learned static 3×3 conv) first. FLICK normalizes differently (mean over positions and a LayerNorm on the output, no per-query denominator) and has a squeeze-excite bias; try them in CLA.
+   4. **Sharper attention:** rerun 14 (focused feature map, cancelled), or a learnable temperature on φ.
+   5. **Softmax / CLA hybrid:** softmax attention in a few blocks (or at 8×8) and CLA elsewhere.
+   6. **Split DiT run 06:** local branch only and block mixing only, with the matched init.
+   7. **Global response normalization (GRN, ConvNeXt V2):** low priority. It adds a per-channel global statistic, but linear attention is already global, so it targets the wrong weakness.
+   - Also: the speed claim needs more tokens (DiT at 512 px, 1,024 tokens), and every comparison the paper uses needs more seeds.
 
 ---
 
@@ -405,6 +452,7 @@ from timm.models.vision_transformer import PatchEmbed
 | `--attn-kv-stride` | cla | `1` |
 | `--attn-kv-stride-type` | cla | `depthwise` (keeps the model size) or `full` |
 | `--attn-dynamic-kernel` | cla | `1` |
+| `--ffn` | every attention | `mlp` (original DiT MLP); `mix` = MixFFN, a 3×3 depthwise conv on the hidden layer (+0.37M parameters in DiT-B/2) |
 | `--attn-topk` | kvt | `100` |
 | `--attn-convnn-k` | convnn* | `9` |
 | `--attn-convnn-type` | convnn* | `depthwise` (also `standard`, `depthwise-separable`) |
@@ -439,8 +487,13 @@ from timm.models.vision_transformer import PatchEmbed
   | `12_dit_b2_cla_relu.sh`, `13_dit_b2_cla_softmax.sh`, `14_dit_b2_cla_focused.sh`, `15_dit_b2_cla_performer.sh` | DiT-B/2 | 11 with another feature map (11 uses elu+1) |
   | `16_dit_b2_cla_kvstride2.sh`, `17_dit_b2_cla_kvstride4.sh` | DiT-B/2 | 11 with a depthwise strided K/V projection (64 / 16 K/V positions instead of 256) |
   | `18_dit_b2_cla_dynkernel2.sh`, `19_dit_b2_cla_dynkernel3.sh` | DiT-B/2 | 11 with a 2×2 / 3×3 dynamic kernel |
+  | `20_dit_b2_flick_linear.sh` … `23_dit_b2_flick_static3.sh` | DiT-B/2 | FLICK: one global summary, 2×2 regions, 3×3 conv readout, learned 3×3 conv (control) |
+  | `24_dit_b2_cla_mixffn.sh` | DiT-B/2 | 11 with MixFFN (`--ffn mix`) |
+  | `25_dit_b2_cla_dynkernel3_local3.sh` | DiT-B/2 | 19 (3×3 dynamic kernel) plus a 3×3 local branch |
+  | `26_dit_b2_mha_mixffn.sh` | DiT-B/2 | 01 (softmax) with MixFFN: the control for 24 and 27 |
+  | `27_dit_b2_cla_dynkernel3_local3_mixffn.sh` | DiT-B/2 | 25 with MixFFN: everything together |
 
-  - **CLA ablations (11-19):** ideas, status and results are tracked in [`CLA_ABLATIONS.md`](Diffusion/CLA_ABLATIONS.md).
+  - **CLA ablations (11-27):** ideas, status, results and which node runs what are tracked in [`CLA_ABLATIONS.md`](Diffusion/CLA_ABLATIONS.md).
   - **Run:** `bash ~/Convolutional-Linear-Attention/Diffusion/DiT/experiments/03_dit_b2_cla.sh > ~/dit_03.log 2>&1 &` inside tmux.
   - **Settings:** paths and settings are in `experiments/common.sh`. Any of them can be overridden from the environment, e.g. `EPOCHS=1000 BATCH=64`.
   - **Disk:** only `final_save.pt` is kept (`CKPT_EVERY=0`), and the 10K-sample `.npz` is deleted after scoring (`KEEP_NPZ=1` keeps it).
@@ -569,8 +622,12 @@ bash ~/Convolutional-Linear-Attention/Segmentation/experiments/run_all.sh 2>&1 |
 | `08_flick_seeds.sh`* | Seeds 1 and 2 of FLICK in SegFormer-B2 and PSPNet |
 | `09_flick_512.sh`* | FLICK at 512 px in SegFormer-B1 |
 | `10_seeds.sh`* | Seeds 1 and 2 of SegFormer-B2 and PSPNet with softmax and CLA, and of the original PSPNet |
+| `11_mixffn.sh`** | MixFFN (`--attn-ffn mix`, a 3×3 depthwise conv in the FFN) in the replaced stages: U-Net levels 2 and 3, PSPNet; none / mha / mhla / cla; seeds 0–2 |
+| `12_dynkernel_local.sh`** | CLA with a 3×3 dynamic kernel + 3×3 local branch (`--attn-dynamic-kernel 3 --attn-local-kernel 3`), and each alone: U-Net levels 2 and 3, PSPNet, SegFormer-B2; seeds 0–2 |
+| `13_replace_seeds.sh`** | Seeds 1 and 2 of the replace-mode baselines of 11 and 12 (U-Net levels 2 and 3; PSPNet mhla and none) |
 
 \* Not part of `run_all.sh`'s default list. [`run_flick_and_seeds.sh`](Segmentation/test_scripts_flick/run_flick_and_seeds.sh) runs these four and writes into `results_sameinit/` and `eval_sameinit/`.
+\*\* Queued 2026-12-31, also not in the default list: [`run_new_ablations.sh`](Segmentation/test_scripts_sameinit/run_new_ablations.sh) runs 11–13 into the same folders (about 110 h on one A100, estimated; `SCRIPTS=...` splits them over nodes).
 
 - **Run budget:** CUB 50 epochs, Pets 80 and VOC 100. Those are about the same number of steps for CUB and Pets. Every setting can be overridden from the environment (`common.sh`), e.g. `DATASETS="cub pets" EPOCHS=30 SCRIPTS="01_baselines 02_conv_replace" bash run_all.sh`.
 - **One checkpoint per run, to save disk:** only `last.pt`, written at the final epoch. The test metrics and `vis_test.png` come from it. The tables also show the best validation mIoU during training and its epoch.
@@ -777,6 +834,9 @@ bash ~/Convolutional-Linear-Attention/3D-problems/experiments/run_all.sh 2>&1 | 
 | `03_hippocampus.sh` | 3D U-Net: plain; mha / mhla / cla inserted down to 12×16×12; the convs of those levels replaced (none / mha / mhla / cla). UNETR p16 / p8 / p4 (36 / 288 / 2,304 positions) with mha / mhla / cla; kvt and convnn at p8 |
 | `04_spleen.sh` | The UNETR paper's setting (p16, 216 tokens), then p8 (1,728) and p4 (13,824) with mha / mhla / cla. 3D U-Net insert (to 12³) and replace (to 24³) |
 | `05_cla_ablations.sh` | CLA3d feature map, block grid, local branch, 3×3×3 Q/K/V, K/V stride, head dim, divided, conv backend (Moving MNIST); the same on Hippocampus UNETR p8 |
+| `06`–`14` | Later rounds (`run_round2.sh` to `run_round4.sh`): local branch, seeds, feature maps, FLICK, the local branch at 10,240 positions |
+| `15_mixffn.sh` | MixFFN (`--attn-ffn mix`, 3×3×3 depthwise conv in every block's FFN) for none / mha / mhla / cla: Moving MNIST at 1,280 positions (3 seeds) and 10,240 (1 seed), Hippocampus and Spleen with UNETR p8 (Spleen 3 seeds) and the 3D U-Net replace |
+| `16_dynkernel_local.sh` | CLA with a 3×3×3 dynamic kernel + local branch, and the kernel alone, on the same tasks except Moving MNIST at 10,240 positions (out of memory: the 27-offset kernel needs about 14 GB per block there). `run_round5.sh` runs 15 and 16 |
 
 - **Budget** (overridable in `common.sh`): video 200 epochs of 10k sequences (625 steps each at batch 16), or 100 epochs at fine tokens. Hippocampus 500 epochs at batch 8. Spleen 300 epochs × 4 crops per case at batch 2. UNETR is ViT-B (`UNETR_SIZE=base`).
 - **Data** goes to `~/3d_data` (`DATA_ROOT`) and is downloaded on first use: MNIST, Moving MNIST test (about 800 MB), Hippocampus (27 MB), Spleen (1.5 GB). Preprocessed volumes are cached next to the raw data.

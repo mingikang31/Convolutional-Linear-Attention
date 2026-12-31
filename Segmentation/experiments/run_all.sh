@@ -18,6 +18,10 @@
 #   08_flick_seeds       seeds 1 and 2 of FLICK in SegFormer-B2 and PSPNet
 #   09_flick_512         FLICK at 512 px (SegFormer-B1)
 #   10_seeds             seeds 1 and 2 of SegFormer-B2 and PSPNet with softmax and CLA, and of the original PSPNet
+# Third round (run with test_scripts_sameinit/run_new_ablations.sh):
+#   11_mixffn            MixFFN (3x3 depthwise conv in the FFN) in the replaced stages: none / mha / mhla / cla, 3 seeds
+#   12_dynkernel_local   CLA with a 3x3 dynamic kernel + 3x3 local branch, and each alone, 3 seeds
+#   13_replace_seeds     seeds of the replace-mode baselines of 11 and 12 (U-Net levels 2 and 3, PSPNet)
 #
 # Safe to stop and restart: finished runs (last.pt present) and finished evaluations (metrics.json present)
 # are skipped, so a restart resumes with the first unfinished run (an interrupted run starts over).

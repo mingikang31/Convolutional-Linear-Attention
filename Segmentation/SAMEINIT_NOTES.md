@@ -139,6 +139,39 @@ tmux attach -t slack_flick        # Slack messages (test_scripts_flick/watch.sh)
 
 To resume after a restart, use the commands at the top of `test_scripts_flick/run_flick_and_seeds.sh` and `watch.sh`. While it runs (finished 2026-12-31), don't edit or pull `Segmentation/` or `Module/`, and don't run other GPU jobs.
 
+## MixFFN and dynamic kernel + local branch (queued 2026-12-31)
+
+Two ways to give CLA the local detail linear attention lacks, also queued in DiT (runs 24-27) and 3D (scripts 15, 16).
+See the README, "Next steps", item 9, for the reasoning.
+
+**New options** (defaults keep every earlier run unchanged; tags in run folder names in brackets):
+- `--attn-ffn pointwise|mix` [`-mixffn`]: the FFN of the replace-mode attention stages. `mix` is SegFormer's MixFFN
+  (1×1 → 3×3 depthwise → GELU → 1×1), so the stage is no longer conv-free. Insert-mode blocks and SegFormer always had it.
+- `--attn-dynamic-kernel K` [`-dynK`]: CLA's dynamic kernel K×K instead of 1×1 (needs K/V stride 1, no blocks).
+
+| Script | Runs (× 3 datasets) | Contents |
+|---|---|---|
+| `11_mixffn.sh` | 36 | MixFFN in U-Net levels 2 and 3 and PSPNet (replace), with none / mha / mhla / cla; seeds 0-2. `none` + MixFFN is the control: the depthwise conv alone |
+| `12_dynkernel_local.sh` | 35 | CLA with a 3×3 dynamic kernel + 3×3 local branch, the kernel alone and the branch alone, in U-Net levels 2 and 3, PSPNet and SegFormer-B2; seeds 0-2 (`unet_rep_cla_lv2_loc3` seed 0 exists) |
+| `13_replace_seeds.sh` | 21 | seeds 1 and 2 of the baselines that had only seed 0: U-Net levels 2 and 3 with none / mha / mhla / cla, PSPNet with mhla (new, seeds 0-2) and none |
+
+```bash
+tmux new -s seg_new
+bash ~/Convolutional-Linear-Attention/Segmentation/test_scripts_sameinit/run_new_ablations.sh 2>&1 | tee -a ~/seg_new.log
+# or split over two nodes:
+SCRIPTS=11_mixffn bash .../run_new_ablations.sh                         # node A
+SCRIPTS="12_dynkernel_local 13_replace_seeds" bash .../run_new_ablations.sh   # node B
+```
+
+- Same settings and folders as the rest of the sameinit suite. `aggregate_results.py` treats `-mixffn` and `-dynK` as
+  variants, so they do not replace the default configurations in the main tables; the seeds section averages them.
+- **Time (estimated from the training times of the same models, not measured):** about 40 h for 11, 45 h for 12, 25 h
+  for 13 on one A100. The 3×3 dynamic kernel costs 1.8× plain CLA's attention in 2D (A100 benchmark of 2026-12-31) and
+  2.4× its memory, so 12's CLA runs take somewhat longer than plain CLA.
+- **Disk:** about 280 new runs × 40-65 MB fp16 checkpoints = about 15 GB. Export and delete earlier checkpoints first
+  if the node has less free (16 GB free on 2026-12-29, before the FLICK runs).
+- Do not edit or pull `Segmentation/` or `Module/` on a node while it runs.
+
 ## Node and disk
 
 - 1× A100-SXM4 40 GB, 32 cores, 115 GB RAM. Python: `~/dit-venv/bin/python` (torch 2.15, CUDA 13.2). Data: `~/seg_data`.
@@ -151,6 +184,8 @@ rsync -a --exclude='*.pt' ~/Convolutional-Linear-Attention/Segmentation/{eval_sa
 ```
 
 ## Still to do
+
+- [ ] **Run 11-13** (above) and add the results to the README and the paper.
 
 - [ ] **Paper:** fill in the tables, using the means over seeds for SegFormer-B2 and PSPNet.
 - [ ] **VOC:** U-Net and SegFormer train from scratch and stay weak there. Use the models with pretrained backbones for VOC claims.

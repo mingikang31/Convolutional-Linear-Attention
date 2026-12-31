@@ -70,14 +70,20 @@ def build_conv_attention(attention, dim, num_heads, **attn_kwargs):
 
 class FCDiTBlock(nn.Module):
     """DiT block with adaLN-Zero conditioning on a (N, D, h, w) feature map."""
-    def __init__(self, hidden_size, num_heads, mlp_ratio=4.0, attention="cla", attn_kwargs=None):
+    def __init__(self, hidden_size, num_heads, mlp_ratio=4.0, attention="cla", attn_kwargs=None, ffn="mlp"):
         super().__init__()
         self.norm1 = ChannelLayerNorm()
         self.attn = build_conv_attention(attention, hidden_size, num_heads, **(attn_kwargs or {}))
         self.norm2 = ChannelLayerNorm()
         mlp_hidden_dim = int(hidden_size * mlp_ratio)
+        if ffn not in ("mlp", "mix"):
+            raise ValueError(f"unknown ffn {ffn!r}; expected 'mlp' or 'mix'")
+        # mix: MixFFN, a 3x3 depthwise conv on the hidden layer (PyTorch's default init; the model's init only
+        # touches 1x1 convs). Inserted at index 1, so mlp: [conv, GELU, conv] and mix: [conv, dwconv, GELU, conv].
+        dw = [nn.Conv2d(mlp_hidden_dim, mlp_hidden_dim, 3, padding=1, groups=mlp_hidden_dim)] if ffn == "mix" else []
         self.mlp = nn.Sequential(
             nn.Conv2d(hidden_size, mlp_hidden_dim, 1),
+            *dw,
             nn.GELU(approximate="tanh"),
             nn.Conv2d(mlp_hidden_dim, hidden_size, 1),
         )
@@ -122,6 +128,7 @@ class FCDiT(nn.Module):
         attention="cla",
         attn_kwargs=None,
         attn_init="fused",
+        ffn="mlp",
     ):
         super().__init__()
         self.attn_init = attn_init
@@ -138,7 +145,8 @@ class FCDiT(nn.Module):
         self.pos_embed = nn.Parameter(torch.zeros(1, hidden_size, self.grid_size, self.grid_size), requires_grad=False)
 
         self.blocks = nn.ModuleList([
-            FCDiTBlock(hidden_size, num_heads, mlp_ratio=mlp_ratio, attention=attention, attn_kwargs=attn_kwargs)
+            FCDiTBlock(hidden_size, num_heads, mlp_ratio=mlp_ratio, attention=attention, attn_kwargs=attn_kwargs,
+                       ffn=ffn)
             for _ in range(depth)
         ])
         self.final_layer = FCFinalLayer(hidden_size, patch_size, self.out_channels)

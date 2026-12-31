@@ -19,6 +19,10 @@ AttentionConfig.pattern:
              each position (two layers, each with the selected attention). Cheaper for softmax attention, at the
              cost of never mixing space and time in one step.
 
+AttentionConfig.ffn: the feed-forward of every TransformerBlock (video, UNETR, U-Net stages and inserted blocks):
+    pointwise  1x1x1 convs, a ViT MLP at every position (all runs before 2026-12-31)
+    mix        MixFFN (SegFormer): 1x1x1 -> 3x3x3 depthwise conv -> GELU -> 1x1x1, a local mixing step outside
+               the attention
 AttentionConfig.mode (CNNs only, like Segmentation/):
     insert   transformer blocks added after the CNN's convolutions
     replace  attention stages instead of the convolutions (U-Net DoubleConvs at the lowest levels)
@@ -53,6 +57,8 @@ class AttentionConfig:
     local_kernel: int = 0       # cla / mha / mhla: depthwise-conv local branch on V (0 = off)
     qkv_kernel: int = 1         # cla: kernel of the Q/K/V projection convs
     kv_stride: int = 1          # cla: strided K/V projection
+    dynamic_kernel: int = 1     # cla: spatial size of the dynamic kernel (1 = pointwise); K^dims times the cost
+    ffn: str = "pointwise"      # feed-forward of every TransformerBlock: pointwise | mix (MixFFN, 3x3x3 depthwise)
     topk: int = 100             # kvt
     convnn_k: int = 9           # convnn*
     convnn_type: str = "depthwise"
@@ -151,7 +157,7 @@ def build_attention(cfg: AttentionConfig, dim, dims, num_heads=None):
         return ConvLinearAttention(
             dim, num_heads, dims=dims, qkv_bias=True, feature_map=cfg.feature_map, backend=cfg.backend,
             num_blocks=block_grid(cfg.num_blocks, dims), local_kernel_size=cfg.local_kernel, qkv_kernel_size=cfg.qkv_kernel,
-            kv_stride=cfg.kv_stride,
+            kv_stride=cfg.kv_stride, dynamic_kernel_size=cfg.dynamic_kernel,
         )
     if cfg.local_kernel:
         if cfg.local_kernel % 2 == 0:
@@ -194,11 +200,26 @@ class PointwiseMLP(nn.Sequential):
         super().__init__(nn.Conv3d(dim, hidden, 1), nn.GELU(), nn.Conv3d(hidden, dim, 1))
 
 
+class MixMLP(nn.Module):
+    """MixFFN (SegFormer) on (B, C, *S): 1x1x1 conv -> 3x3x3 depthwise conv -> GELU -> 1x1x1 conv.
+    The depthwise conv adds 28 * hidden parameters (weights and bias) to PointwiseMLP."""
+    def __init__(self, dim, mlp_ratio=4.0):
+        super().__init__()
+        hidden = int(dim * mlp_ratio)
+        self.fc1 = nn.Conv3d(dim, hidden, 1)
+        self.dw = nn.Conv3d(hidden, hidden, 3, padding=1, groups=hidden)
+        self.fc2 = nn.Conv3d(hidden, dim, 1)
+
+    def forward(self, x):
+        return self.fc2(F.gelu(self.dw(self.fc1(x))))
+
+
 class TransformerBlock(nn.Module):
     """Pre-norm ViT block on (B, C, T, H, W).
         joint:    x + attn(LN(x)), then x + MLP(LN(x))
         divided:  x + attn_time(LN(x)), then x + attn_space(LN(x)), then x + MLP(LN(x))   (TimeSformer)
         none:     x + MLP(LN(x)) only
+    MLP: PointwiseMLP, or MixMLP with cfg.ffn "mix" (always over the full (T, H, W) grid, also when divided).
     """
     def __init__(self, dim, cfg: AttentionConfig, num_heads=None, mlp_ratio=4.0, drop_path=0.0):
         super().__init__()
@@ -211,7 +232,9 @@ class TransformerBlock(nn.Module):
             self.norm_time = LayerNormNd(dim, eps=1e-6)
             self.attn_time = build_attention(cfg, dim, 1, num_heads)
         self.norm2 = LayerNormNd(dim, eps=1e-6)
-        self.mlp = PointwiseMLP(dim, mlp_ratio)
+        if cfg.ffn not in ("pointwise", "mix"):
+            raise ValueError(f"unknown ffn {cfg.ffn!r}; expected 'pointwise' or 'mix'")
+        self.mlp = (MixMLP if cfg.ffn == "mix" else PointwiseMLP)(dim, mlp_ratio)
         self.drop_path = DropPath(drop_path) if drop_path > 0 else nn.Identity()
 
     def forward(self, x):
@@ -253,6 +276,6 @@ def count_parameters(model):
     return sum(p.numel() for p in model.parameters())
 
 
-__all__ = ["ATTENTIONS", "AttentionConfig", "AttentionStage", "ConvNormAct", "LayerNormNd", "OnTokens",
+__all__ = ["ATTENTIONS", "AttentionConfig", "AttentionStage", "ConvNormAct", "LayerNormNd", "MixMLP", "OnTokens",
            "PointwiseMLP", "TransformerBlock", "build_attention", "context_block", "count_parameters", "over_frames",
            "over_time", "pad_to_multiple"]

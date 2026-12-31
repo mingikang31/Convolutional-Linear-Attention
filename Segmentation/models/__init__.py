@@ -12,7 +12,9 @@
     insert   (default) transformer blocks after the lowest-resolution features (U-Net: also --attn-levels decoder
              stages); attention none = the plain CNN
     replace  attention instead of convolutions: U-Net's DoubleConvs at the lowest --attn-levels resolutions,
-             DeepLabV3+'s ASPP, PSPNet's pyramid pooling; attention none = the same stage without spatial mixing
+             DeepLabV3+'s ASPP, PSPNet's pyramid pooling; attention none = the same stage without spatial mixing.
+             Their FFN is pointwise unless --attn-ffn mix (MixFFN, a 3x3 depthwise conv: then the stage also
+             mixes space outside the attention)
 See models/blocks.py.
 """
 
@@ -71,6 +73,11 @@ def add_model_args(parser):
     g.add_argument("--attn-num-blocks", type=int, default=0, help="cla: block-mixed context on an n x n grid (0 = off)")
     g.add_argument("--attn-local-kernel", type=int, default=0, help="cla: depthwise-conv local branch (0 = off)")
     g.add_argument("--attn-kv-stride", type=int, default=1, help="mha / cla: strided K/V projection")
+    g.add_argument("--attn-dynamic-kernel", type=int, default=1,
+                   help="cla: spatial size of the dynamic kernel (1 = pointwise); needs kv-stride 1 and no blocks")
+    g.add_argument("--attn-ffn", choices=["pointwise", "mix"], default="pointwise",
+                   help="FFN of the replace-mode attention stages: pointwise (1x1 convs) or mix (MixFFN: 1x1 -> 3x3 "
+                        "depthwise -> GELU -> 1x1). Insert-mode blocks and SegFormer always use MixFFN")
     g.add_argument("--attn-topk", type=int, default=100, help="kvt: keys kept per query")
     g.add_argument("--attn-convnn-k", type=int, default=9, help="convnn*: neighbors per query (= conv kernel size)")
     g.add_argument("--attn-convnn-type", choices=["standard", "depthwise", "depthwise-separable"], default="depthwise",
@@ -93,6 +100,7 @@ def add_model_args(parser):
 _ATTN_FIELDS = {
     "head_dim": "attn_head_dim", "feature_map": "attn_feature_map", "backend": "attn_backend",
     "num_blocks": "attn_num_blocks", "local_kernel": "attn_local_kernel", "kv_stride": "attn_kv_stride",
+    "dynamic_kernel": "attn_dynamic_kernel", "stage_ffn": "attn_ffn",
     "mode": "attn_mode", "topk": "attn_topk", "convnn_k": "attn_convnn_k", "convnn_type": "attn_convnn_type",
     "num_samples": "attn_num_samples", "sampling": "attn_sampling", "sample_padding": "attn_sample_padding",
     "flick_readout": "attn_flick_readout", "flick_k": "attn_flick_k", "flick_reduction": "attn_flick_reduction",
@@ -160,6 +168,7 @@ def describe(args):
     if attn.attention == "cla":
         tag += f"-blk{attn.num_blocks}" if attn.num_blocks else ""
         tag += f"-loc{attn.local_kernel}" if attn.local_kernel else ""
+        tag += f"-dyn{attn.dynamic_kernel}" if attn.dynamic_kernel != 1 else ""
         tag += "-convbk" if attn.backend == "conv" else ""
     if attn.attention == "flick":
         tag += f"-{attn.flick_readout}{attn.flick_k}"
@@ -175,6 +184,7 @@ def describe(args):
         tag += f"-d{attn.depth}" if attn.depth != (2 if attn.mode == "replace" else 1) else ""
         tag += f"-hd{attn.head_dim}" if attn.head_dim != 64 and attn.attention != "none" else ""
         tag += f"-kv{attn.kv_stride}" if attn.kv_stride != 1 else ""
+        tag += "-mixffn" if attn.mode == "replace" and attn.stage_ffn == "mix" else ""
     if args.model == "unet" and (attn.attention != "none" or attn.mode == "replace") and args.attn_levels > 1:
         tag += f"-lv{args.attn_levels}"
     return tag

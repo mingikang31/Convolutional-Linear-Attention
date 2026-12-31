@@ -19,6 +19,7 @@ Two ways a CNN gets attention (AttentionConfig.mode):
     replace  AttentionStage: a 1x1 projection and transformer blocks with a pointwise FFN take the place of a
              stack of 3x3 convolutions, so the attention is the stage's only spatial mixing. With attention
              "none" the stage is pointwise only: the control that shows what the spatial mixing contributes.
+             stage_ffn "mix" gives the stage MixFFN instead (SegFormer's FFN, with a 3x3 depthwise conv).
 """
 
 from dataclasses import dataclass
@@ -45,6 +46,8 @@ class AttentionConfig:
     num_blocks: int = 0         # cla: block-mixed context on an n x n grid (0 = global)
     local_kernel: int = 0       # cla: depthwise-conv local branch on V (0 = off)
     kv_stride: int = 1          # mha / cla: strided K/V projection
+    dynamic_kernel: int = 1     # cla: spatial size of the dynamic kernel (1 = pointwise)
+    stage_ffn: str = "pointwise"  # replace mode: FFN of the AttentionStage blocks, "pointwise" or "mix" (MixFFN)
     depth: int = 1              # transformer blocks per insertion point / per replaced conv stage
     topk: int = 100             # kvt: keys kept per query
     convnn_k: int = 9           # convnn*: neighbors per query (= conv kernel size)
@@ -102,6 +105,7 @@ def build_attention2d(cfg: AttentionConfig, dim, num_heads=None, kv_stride=None)
         return CLA2d(
             dim, num_heads, qkv_bias=True, feature_map=cfg.feature_map, backend=cfg.backend,
             num_blocks=cfg.num_blocks or None, local_kernel_size=cfg.local_kernel, kv_stride=kv_stride,
+            dynamic_kernel_size=cfg.dynamic_kernel,
         )
     if cfg.attention == "flick":
         if kv_stride != 1:
@@ -174,9 +178,11 @@ class AttentionStage(nn.Sequential):
     """Conv-free stand-in for a stack of 3x3 convs (cin -> cout channels, same resolution): a 1x1 projection,
     cfg.depth transformer blocks with a pointwise FFN, and a final LayerNorm. Its only spatial mixing is the
     attention; with attention "none" it has none at all. With mlp_ratio 2, two blocks hold about 16 C^2
-    parameters, close to the 18 C^2 of the two 3x3 convs of a U-Net DoubleConv."""
+    parameters, close to the 18 C^2 of the two 3x3 convs of a U-Net DoubleConv.
+    cfg.stage_ffn "mix" uses MixFFN instead (+20 C parameters per block for the 3x3 depthwise conv and its bias): the stage is
+    then no longer conv-free."""
     def __init__(self, cin, cout, cfg: AttentionConfig, mlp_ratio=2.0):
-        blocks = [TransformerBlock2d(cout, cfg, mlp_ratio=mlp_ratio, ffn="pointwise") for _ in range(cfg.depth)]
+        blocks = [TransformerBlock2d(cout, cfg, mlp_ratio=mlp_ratio, ffn=cfg.stage_ffn) for _ in range(cfg.depth)]
         super().__init__(nn.Conv2d(cin, cout, 1), *blocks, LayerNorm2d(cout, eps=1e-6))
 
 

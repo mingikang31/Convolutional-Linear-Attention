@@ -362,3 +362,39 @@ Open gaps listed there: multi-seed the 16×16 `k` sweep; a parameter-matched con
 5. **Seeds and metrics.** Single-seed differences on CUB are not interpretable. Agree on at least 3 seeds and on IoU/mIoU as the reported metric.
 6. **Feature map.** FLICK found `identity` best and `elu1` worst on CIFAR; CLA defaults to `elu+1`.
 7. **Precision.** FLICK's sector readout reaches about 4×10⁴ at 128 px, so it is unsafe in fp16. CLA runs its reduction and normalization in fp32 under autocast.
+
+---
+
+## 10. Speed (A100, 2026-12-31)
+
+One layer, C = 256, 8 heads, batch 4, bf16, forward + backward, `FLICKAttentionNd` in the four configurations of the
+DiT, segmentation and 3D runs. Full tables: README, "FLICK and CLA's dynamic kernel"; files in
+`Module/benchmark_results/a100-torch-7-of-7_20261231_2241/`.
+
+| Layer (2D) | 16² | 64² | 128² | 128², batch 16 | 128², inference | 256² |
+|---|---|---|---|---|---|---|
+| Softmax (SDPA) | 1.5 | 3.3 | 31.1 | 123 | 8.9 | 467 |
+| CLA (grouped conv) | 2.7 | 3.3 | 9.2 | 28.7 | 4.8 | 34.6 |
+| CLA, 3×3 dynamic kernel | 3.4 | 5.9 | 21.3 | 83.5 | 8.3 | 84.2 |
+| FLICK, one summary | 3.2 | 6.9 | 29.9 | 51.1 | 14.6 | 118 |
+| FLICK, 2×2 regions | 3.9 | 6.9 | 29.7 | 63.5 | 14.5 | 119 |
+| FLICK, 3×3 conv readout, K/V at 8×8 | 3.9 | 6.4 | 25.7 | 44.9 | 12.0 | 99.6 |
+| FLICK static 3×3 conv (control) | 1.4 | 5.0 | 20.8 | 27.7 | 10.3 | 81.9 |
+
+- FLICK takes 2.2-3.4× CLA's time at large N, about SDPA's time at 128² and batch 4; it is clearly faster than SDPA
+  only at batch 16 or 256². In bf16 inference it is slower than SDPA at 128².
+- Even the single-summary configuration, which is plain linear attention, takes 2.6× CLA's time. Likely causes (not
+  profiled): the squeeze-excite bias and the LayerNorm over all channels and positions.
+- FLICK uses less memory than CLA (775 vs. 905 MiB at 128²) and much less than CLA's 3×3 dynamic kernel (2,194 MiB).
+- The conv readout pools K/V to 8×8, so its cost does not grow with the kernel's offsets in 3D the way CLA's dynamic
+  kernel does (3D, 16,384 positions: 44.4 ms vs. 55.0 ms and 788 vs. 5,656 MiB).
+
+## 11. Open question from DiT
+
+FLICK's 3×3 conv readout reached FID 36.5 in DiT-B/2 (run 22), level with softmax (36.3), while CLA's 3×3 dynamic
+kernel reached 44.4 (run 19). Both compare positions over a 3×3 neighborhood. Differences that could explain the gap:
+FLICK's normalization (mean over positions and a LayerNorm on the output instead of a per-query denominator), its
+squeeze-excite bias, the K/V pooling to 8×8, and 7M more parameters. Run 23 (the static 3×3 conv, trained, not scored)
+tells first whether the input-dependent kernel matters at all. Then port FLICK's normalization and bias to CLA one at
+a time (README, "Next steps", item 9).
+

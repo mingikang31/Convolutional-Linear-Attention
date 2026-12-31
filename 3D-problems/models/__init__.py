@@ -6,6 +6,7 @@
 
 --attention none | mha | cla | flick | mhla | kvt | convnn | convnn-sampled | convnn-fast (models/blocks.py)
 --attn-pattern joint | divided (TimeSformer: time then space), --attn-mode insert | replace (unet3d)
+--attn-ffn pointwise | mix (MixFFN: a 3x3x3 depthwise conv in every transformer block's feed-forward)
 """
 
 import os
@@ -29,7 +30,8 @@ VIDEO_MODELS = ("stt",)
 _ATTN_FIELDS = {
     "pattern": "attn_pattern", "mode": "attn_mode", "head_dim": "attn_head_dim", "feature_map": "attn_feature_map",
     "backend": "attn_backend", "num_blocks": "attn_num_blocks", "local_kernel": "attn_local_kernel",
-    "qkv_kernel": "attn_qkv_kernel", "kv_stride": "attn_kv_stride", "topk": "attn_topk", "convnn_k": "attn_convnn_k",
+    "qkv_kernel": "attn_qkv_kernel", "kv_stride": "attn_kv_stride", "dynamic_kernel": "attn_dynamic_kernel",
+    "ffn": "attn_ffn", "topk": "attn_topk", "convnn_k": "attn_convnn_k",
     "convnn_type": "attn_convnn_type", "num_samples": "attn_num_samples", "sampling": "attn_sampling",
     "flick_readout": "attn_flick_readout", "flick_k": "attn_flick_k", "flick_reduction": "attn_flick_reduction",
     "flick_phi": "attn_flick_phi",
@@ -57,6 +59,11 @@ def add_attention_args(parser):
     g.add_argument("--attn-local-kernel", type=int, default=0, help="cla / mha / mhla: depthwise-conv local branch on V")
     g.add_argument("--attn-qkv-kernel", type=int, default=1, help="cla: kernel of the Q/K/V projection convs")
     g.add_argument("--attn-kv-stride", type=int, default=1, help="cla: strided K/V projection")
+    g.add_argument("--attn-dynamic-kernel", type=int, default=1,
+                   help="cla: spatial size of the dynamic kernel (1 = pointwise); needs kv-stride 1 and no blocks")
+    g.add_argument("--attn-ffn", choices=["pointwise", "mix"], default="pointwise",
+                   help="feed-forward of every transformer block: pointwise (1x1x1 convs) or mix (MixFFN: 1x1x1 -> "
+                        "3x3x3 depthwise -> GELU -> 1x1x1)")
     g.add_argument("--attn-topk", type=int, default=100, help="kvt")
     g.add_argument("--attn-convnn-k", type=int, default=9, help="convnn*")
     g.add_argument("--attn-convnn-type", choices=["standard", "depthwise", "depthwise-separable"], default="depthwise")
@@ -134,6 +141,7 @@ def describe(args):
     if attn.attention == "cla":
         tag += f"-qkv{attn.qkv_kernel}" if attn.qkv_kernel != 1 else ""
         tag += f"-kv{attn.kv_stride}" if attn.kv_stride != 1 else ""
+        tag += f"-dyn{attn.dynamic_kernel}" if attn.dynamic_kernel != 1 else ""
         tag += "-convbk" if attn.backend == "conv" else ""
     if attn.attention == "flick":
         tag += f"-{attn.flick_readout}{attn.flick_k}"
@@ -145,6 +153,8 @@ def describe(args):
         tag += f"-k{attn.convnn_k}"
     if attn.attention == "convnn-sampled":
         tag += f"-s{attn.num_samples}"
+    if attn.ffn == "mix":
+        tag += "-mixffn"
     if args.model == "unet3d" and (attn.attention != "none" or attn.mode == "replace") and args.attn_levels > 1:
         tag += f"-lv{args.attn_levels}"
     if args.model == "unetr":
