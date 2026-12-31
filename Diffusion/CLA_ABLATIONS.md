@@ -1,7 +1,7 @@
 # CLA ablations in DiT: ideas, runs and results
 
 What we tried, what is running and what we have not done. Update the status table whenever a run starts or finishes.
-Last update: 2026-12-31. **Nothing is running on any node** (paused to sync the nodes and reboot Torch 4).
+Last update: 2026-12-31. **Nothing is running on any node** (paused to sync the nodes and reboot Torch 3 and Torch 4).
 
 **Question:** plain CLA is far behind softmax attention in DiT-B/2 (FID 97.5 vs. 36.3). Which change to CLA closes the gap?
 
@@ -34,8 +34,8 @@ started on two nodes: 22 then 21 on `a100-torch-3-of-4`, 23 then 20 on `a100-tor
 
 | Run | FLICK setting | Status | Est. training | FID | Notes |
 |---|---|---|---|---|---|
-| 22 `dit_b2_flick_conv3` | 3x3 conv readout, K/V pooled to 8x8 | not finished (3-of-4) | 86 h | | started 2026-12-26, stopped by 2026-12-31. FLICK's original operator |
-| 21 `dit_b2_flick_regional2` | 2x2 regional summaries | NOT RUN | 92 h | | |
+| 22 `dit_b2_flick_conv3` | 3x3 conv readout, K/V pooled to 8x8 | DONE | 87 h | 36.50 | level with softmax (36.27). FLICK's original operator |
+| 21 `dit_b2_flick_regional2` | 2x2 regional summaries | **CANCELLED** | 92 h | | stopped 2026-12-31 at step 151,000 of 441,000 for a driver reboot; no checkpoint, must start over |
 | 23 `dit_b2_flick_static3` | learned 3x3 conv | trained, not scored (7-of-7) | 60 h | | finished training 2026-12-31, no metrics in the repo yet. Control for 22; 121M parameters |
 | 20 `dit_b2_flick_linear` | one global summary | NOT RUN | 90 h | | baseline for 21 and 22; compare with 11 |
 
@@ -66,6 +66,7 @@ Finished runs, sorted by FID. Full table: `DiT/eval/dit_eval_1/summary.md`. One 
 | 07 DiT | KVT, top-64 | same either way | 33.87 | 47.59 | 0.418 | 0.311 |
 | 05 FCDiT | softmax | legacy | 36.04 | 50.71 | 0.408 | 0.298 |
 | 01 DiT | softmax | same either way | 36.27 | 50.32 | 0.402 | 0.289 |
+| 22 DiT | FLICK, 3x3 conv readout | fused | 36.50 | 51.92 | 0.399 | 0.289 |
 | 08 DiT | ConvNN, k = 9 | legacy | 40.32 | 46.41 | 0.379 | 0.336 |
 | 19 DiT | CLA, 3x3 dynamic kernel | fused | 44.37 | 55.89 | 0.349 | 0.257 |
 | 06 FCDiT | CLA + 2x2 blocks + 3x3 local branch | legacy | 44.88 | 55.74 | 0.359 | 0.285 |
@@ -118,7 +119,7 @@ K and V come from an 8x8 (stride 2) or 4x4 (stride 4) grid instead of 16x16. Q k
 ## Not done yet
 
 - [ ] Run 14 again from the start.
-- [ ] FLICK: score 23, then 22, 21 and 20.
+- [ ] FLICK: score 23, then run 21 (again from the start) and 20.
 - [ ] Run 08-10 with the new init: `08_dit_b2_convnn_init.sh`, `09_dit_b2_convnn_sampled_init.sh`, `10_dit_b2_convnn_fast_init.sh`.
 - [ ] **Split run 06:** only the local branch (`--attn-local-kernel 3`) and only block mixing (`--attn-num-blocks 2`), with the new
       init. Together they gave 97.2 -> 44.9, and we do not know which one matters. No scripts yet.
@@ -134,3 +135,6 @@ K and V come from an 8x8 (stride 2) or 4x4 (stride 4) grid instead of 16x16. Q k
 - **2026-12-28:** run 15 (Performer) finished on `a100-torch-7-of-7`: FID 112.04. Started 23 -> 20 on the same node.
 - **2026-12-31:** 12, 13, 16, 17, 18 and 19 are done. Run 14 was cancelled at step 324,000 because an automatic NVIDIA update broke
   `nvidia-smi` on Torch 4 until a reboot. All nodes paused and synced.
+- **2026-12-31:** run 22 (FLICK, 3x3 conv readout) finished on `a100-torch-3-of-4`: FID 36.50, level with softmax (36.27; one
+  seed), with 137M parameters and 46% more training time. Run 23 will tell whether the input-dependent kernel or just the 3x3
+  conv is responsible. Run 21 was cancelled at step 151,000 for the same `nvidia-smi` problem and reboot as run 14.

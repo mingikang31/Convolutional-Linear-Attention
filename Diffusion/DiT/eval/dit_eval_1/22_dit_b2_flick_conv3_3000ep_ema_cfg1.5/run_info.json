@@ -1,0 +1,8 @@
+{
+  "name": "22_dit_b2_flick_conv3",
+  "model": "DiT-B/2",
+  "attention": "--attention flick --attn-init fused --attn-flick-readout conv --attn-flick-k 3 --attn-flick-reduction 8",
+  "epochs": 3000,
+  "batch": 64,
+  "exp_dir": "/home/exouser/Convolutional-Linear-Attention/Diffusion/DiT/results_experiments/22_dit_b2_flick_conv3_3000ep_256px_64bs/000-DiT-B-2"
+}
