@@ -1,0 +1,14 @@
+host=a100-torch-7-of-7 device=cuda torch=2.16.0+cu132 cpu=AMD EPYC-Milan Processor cpu_count=32 torch_threads=32 amp=bf16 tf32=False forward_only=False gpu=NVIDIA A100-SXM4-40GB gpu_memory_gib=39.5 cuda=13.2 cudnn=92801
+dim=256  heads=8  batch=16  iters=10x3  suite=attention  (forward+backward, median ms | peak MiB on CUDA)
+
+2D
+layer                                        N=256 16x16            N=1024 32x32            N=4096 64x64            N=9216 96x96         N=16384 128x128
+MHA, flattened tokens (SDPA)               1.41 |    37           1.55 |   139           9.73 |   550          41.59 |  1235         123.00 |  2194
+CLA (elu, bmm)                             2.43 |    59           2.57 |   228           8.71 |   905          18.83 |  2032          33.28 |  3611
+CLA conv backend                           2.70 |    59           3.12 |   228           8.70 |   905          16.75 |  2032          28.71 |  3611
+CLA dynamic kernel 3                       2.77 |   156           5.67 |   565          21.45 |  2200          47.23 |  4925          83.48 |  8740
+FLICK linear (1 summary)                   2.95 |    54           3.48 |   196          13.11 |   772          28.88 |  1732          51.06 |  3076
+FLICK regional k=2                         3.82 |    69           3.75 |   245          15.47 |   965          34.84 |  2165          63.47 |  3845
+FLICK conv readout k=3, K/V pooled to 8           4.89 |    64           6.66 |   208          13.10 |   783          25.75 |  1743          44.85 |  3087
+FLICK static conv k=3 (control)            1.33 |    34           1.74 |   130           7.57 |   514          15.64 |  1154          27.67 |  2050
+Saved /home/exouser/Convolutional-Linear-Attention/Module/benchmark_results/a100-torch-7-of-7_20261231_2241/gpu_bf16_batch16.json and /home/exouser/Convolutional-Linear-Attention/Module/benchmark_results/a100-torch-7-of-7_20261231_2241/gpu_bf16_batch16.md
