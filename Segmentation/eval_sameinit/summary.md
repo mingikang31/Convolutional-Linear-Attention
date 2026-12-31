@@ -374,6 +374,236 @@ Test split at each image's original resolution (VOC: val). fg IoU: foreground Io
 | segformer_b1_mhla_512 | segformer-b1 | mhla | 0.2665 | - | 0.7805 | 0.2835 | 0.2840 (95) | 11.8 | 9.8 | 0.29 | 3.7 |
 | segformer_b1_cla_512 | segformer-b1 | cla | 0.2697 | - | 0.7840 | 0.2481 | 0.2535 (95) | 11.8 | 10.1 | 0.31 | 3.8 |
 
+## 07_flick: FLICK, the four diffusion / 3D configurations
+
+### CUB-200-2011
+
+| config | model | attention | mIoU | fg IoU | pix acc | val mIoU | best val (ep) | params (M) | ms/img | train h | peak GiB |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| segformer_b1_flick_linear | segformer-b1 | flick-sector1 | 0.9042 | 0.8348 | 0.9767 | 0.8966 | 0.8974 (45) | 12.6 | 9.8 | 0.25 | 1.9 |
+| segformer_b1_flick_regional2 | segformer-b1 | flick-sector2 | 0.8987 | 0.8255 | 0.9752 | 0.8950 | 0.8950 (50) | 12.6 | 12.1 | 0.28 | 1.9 |
+| segformer_b1_flick_conv3 | segformer-b1 | flick-conv3-r8 | 0.9015 | 0.8302 | 0.9760 | 0.8943 | 0.8943 (50) | 12.6 | 12.0 | 0.27 | 4.7 |
+| segformer_b1_flick_static3 | segformer-b1 | flick-static3 | 0.9056 | 0.8373 | 0.9771 | 0.9022 | 0.9022 (50) | 11.4 | 6.1 | 0.18 | 1.5 |
+| segformer_b2_flick_linear | segformer-b2 | flick-sector1 | 0.9108 | 0.8460 | 0.9785 | 0.9054 | 0.9054 (50) | 21.9 | 18.0 | 0.43 | 2.9 |
+| segformer_b2_flick_regional2 | segformer-b2 | flick-sector2 | 0.9066 | 0.8388 | 0.9774 | 0.8989 | 0.9007 (45) | 21.9 | 22.3 | 0.48 | 3.0 |
+| segformer_b2_flick_conv3 | segformer-b2 | flick-conv3-r8 | 0.9097 | 0.8441 | 0.9782 | 0.9032 | 0.9058 (45) | 21.9 | 22.4 | 0.46 | 5.0 |
+| segformer_b2_flick_static3 | segformer-b2 | flick-static3 | 0.9096 | 0.8439 | 0.9782 | 0.9071 | 0.9071 (50) | 19.8 | 10.4 | 0.28 | 2.3 |
+| pspnet_rep_flick_linear | pspnet | rep-flick-sector1 | 0.9471 | 0.9081 | 0.9877 | 0.9468 | 0.9471 (45) | 29.3 | 8.8 | 0.29 | 3.3 |
+| pspnet_rep_flick_regional2 | pspnet | rep-flick-sector2 | 0.9469 | 0.9079 | 0.9877 | 0.9471 | 0.9471 (50) | 29.3 | 9.2 | 0.30 | 3.4 |
+| pspnet_rep_flick_conv3 | pspnet | rep-flick-conv3-r8 | 0.9472 | 0.9084 | 0.9878 | 0.9469 | 0.9471 (45) | 29.3 | 9.1 | 0.30 | 4.0 |
+| pspnet_rep_flick_static3 | pspnet | rep-flick-static3 | 0.9477 | 0.9093 | 0.9879 | 0.9478 | 0.9478 (50) | 28.3 | 8.1 | 0.27 | 3.0 |
+| deeplabv3plus_rep_flick_linear | deeplabv3plus | rep-flick-sector1 | 0.9522 | 0.9170 | 0.9889 | 0.9525 | 0.9525 (50) | 26.5 | 8.4 | 0.21 | 1.9 |
+| deeplabv3plus_rep_flick_regional2 | deeplabv3plus | rep-flick-sector2 | 0.9522 | 0.9170 | 0.9889 | 0.9529 | 0.9530 (45) | 26.5 | 9.0 | 0.22 | 1.9 |
+| deeplabv3plus_rep_flick_conv3 | deeplabv3plus | rep-flick-conv3-r8 | 0.9521 | 0.9169 | 0.9889 | 0.9511 | 0.9522 (45) | 26.5 | 9.2 | 0.22 | 1.9 |
+| deeplabv3plus_rep_flick_static3 | deeplabv3plus | rep-flick-static3 | 0.9525 | 0.9175 | 0.9890 | 0.9528 | 0.9528 (50) | 26.4 | 7.6 | 0.20 | 1.9 |
+| unet_flick_linear | unet | flick-sector1 | 0.9326 | 0.8833 | 0.9841 | 0.9327 | 0.9327 (50) | 44.7 | 5.2 | 0.39 | 4.8 |
+| unet_flick_regional2 | unet | flick-sector2 | 0.9318 | 0.8820 | 0.9839 | 0.9275 | 0.9275 (50) | 44.7 | 5.4 | 0.39 | 4.8 |
+| unet_flick_conv3 | unet | flick-conv3-r8 | 0.9321 | 0.8824 | 0.9840 | 0.9299 | 0.9299 (50) | 44.7 | 5.5 | 0.41 | 4.9 |
+| unet_flick_static3 | unet | flick-static3 | 0.9311 | 0.8807 | 0.9837 | 0.9282 | 0.9282 (50) | 42.2 | 4.8 | 0.38 | 4.7 |
+| unet_rep_lv2_flick_linear | unet | rep-flick-sector1-lv2 | 0.8998 | 0.8272 | 0.9755 | 0.8959 | 0.8963 (45) | 35.8 | 9.5 | 0.52 | 6.4 |
+| unet_rep_lv2_flick_regional2 | unet | rep-flick-sector2-lv2 | 0.9044 | 0.8349 | 0.9769 | 0.8966 | 0.8983 (45) | 35.8 | 11.4 | 0.55 | 6.5 |
+| unet_rep_lv2_flick_conv3 | unet | rep-flick-conv3-r8-lv2 | 0.9175 | 0.8576 | 0.9802 | 0.9117 | 0.9117 (50) | 35.8 | 11.1 | 0.60 | 6.7 |
+| unet_rep_lv2_flick_static3 | unet | rep-flick-static3-lv2 | 0.9237 | 0.8681 | 0.9818 | 0.9188 | 0.9188 (50) | 28.7 | 7.5 | 0.46 | 5.6 |
+
+### Oxford-IIIT Pet
+
+| config | model | attention | mIoU | fg IoU | pix acc | val mIoU | best val (ep) | params (M) | ms/img | train h | peak GiB |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| segformer_b1_flick_linear | segformer-b1 | flick-sector1 | 0.9235 | 0.9009 | 0.9638 | 0.9298 | 0.9298 (80) | 12.6 | 9.8 | 0.25 | 1.9 |
+| segformer_b1_flick_regional2 | segformer-b1 | flick-sector2 | 0.9216 | 0.8985 | 0.9629 | 0.9290 | 0.9290 (80) | 12.6 | 12.0 | 0.27 | 1.9 |
+| segformer_b1_flick_conv3 | segformer-b1 | flick-conv3-r8 | 0.9235 | 0.9010 | 0.9638 | 0.9360 | 0.9365 (75) | 12.6 | 11.9 | 0.26 | 4.7 |
+| segformer_b1_flick_static3 | segformer-b1 | flick-static3 | 0.9305 | 0.9097 | 0.9674 | 0.9420 | 0.9420 (80) | 11.4 | 6.3 | 0.18 | 1.5 |
+| segformer_b2_flick_linear | segformer-b2 | flick-sector1 | 0.9312 | 0.9106 | 0.9676 | 0.9376 | 0.9386 (70) | 21.9 | 18.1 | 0.42 | 2.9 |
+| segformer_b2_flick_regional2 | segformer-b2 | flick-sector2 | 0.9238 | 0.9014 | 0.9639 | 0.9238 | 0.9266 (70) | 21.9 | 22.6 | 0.46 | 3.0 |
+| segformer_b2_flick_conv3 | segformer-b2 | flick-conv3-r8 | 0.9305 | 0.9097 | 0.9673 | 0.9375 | 0.9375 (80) | 21.9 | 22.8 | 0.46 | 5.0 |
+| segformer_b2_flick_static3 | segformer-b2 | flick-static3 | 0.9349 | 0.9152 | 0.9695 | 0.9437 | 0.9437 (80) | 19.8 | 10.4 | 0.27 | 2.3 |
+| pspnet_rep_flick_linear | pspnet | rep-flick-sector1 | 0.9779 | 0.9710 | 0.9899 | 0.9894 | 0.9894 (80) | 29.3 | 9.0 | 0.29 | 3.3 |
+| pspnet_rep_flick_regional2 | pspnet | rep-flick-sector2 | 0.9782 | 0.9714 | 0.9901 | 0.9891 | 0.9891 (75) | 29.3 | 9.3 | 0.30 | 3.4 |
+| pspnet_rep_flick_conv3 | pspnet | rep-flick-conv3-r8 | 0.9785 | 0.9717 | 0.9902 | 0.9886 | 0.9887 (60) | 29.3 | 9.2 | 0.30 | 4.0 |
+| pspnet_rep_flick_static3 | pspnet | rep-flick-static3 | 0.9779 | 0.9710 | 0.9899 | 0.9882 | 0.9884 (50) | 28.3 | 8.1 | 0.27 | 3.0 |
+| deeplabv3plus_rep_flick_linear | deeplabv3plus | rep-flick-sector1 | 0.9786 | 0.9719 | 0.9903 | 0.9883 | 0.9896 (60) | 26.5 | 8.6 | 0.21 | 1.9 |
+| deeplabv3plus_rep_flick_regional2 | deeplabv3plus | rep-flick-sector2 | 0.9780 | 0.9711 | 0.9900 | 0.9881 | 0.9886 (60) | 26.5 | 9.3 | 0.22 | 1.9 |
+| deeplabv3plus_rep_flick_conv3 | deeplabv3plus | rep-flick-conv3-r8 | 0.9788 | 0.9722 | 0.9903 | 0.9880 | 0.9897 (60) | 26.5 | 9.2 | 0.22 | 1.9 |
+| deeplabv3plus_rep_flick_static3 | deeplabv3plus | rep-flick-static3 | 0.9789 | 0.9724 | 0.9904 | 0.9888 | 0.9893 (60) | 26.4 | 7.6 | 0.20 | 1.9 |
+| unet_flick_linear | unet | flick-sector1 | 0.9509 | 0.9359 | 0.9772 | 0.9612 | 0.9612 (80) | 44.7 | 5.1 | 0.38 | 4.8 |
+| unet_flick_regional2 | unet | flick-sector2 | 0.9486 | 0.9329 | 0.9761 | 0.9534 | 0.9544 (75) | 44.7 | 5.5 | 0.39 | 4.8 |
+| unet_flick_conv3 | unet | flick-conv3-r8 | 0.9507 | 0.9357 | 0.9772 | 0.9585 | 0.9585 (80) | 44.7 | 5.5 | 0.41 | 4.9 |
+| unet_flick_static3 | unet | flick-static3 | 0.9480 | 0.9321 | 0.9758 | 0.9584 | 0.9592 (75) | 42.2 | 4.8 | 0.38 | 4.7 |
+| unet_rep_lv2_flick_linear | unet | rep-flick-sector1-lv2 | 0.9275 | 0.9061 | 0.9658 | 0.9348 | 0.9384 (75) | 35.8 | 9.5 | 0.51 | 6.4 |
+| unet_rep_lv2_flick_regional2 | unet | rep-flick-sector2-lv2 | 0.9282 | 0.9069 | 0.9662 | 0.9353 | 0.9353 (80) | 35.8 | 11.4 | 0.55 | 6.5 |
+| unet_rep_lv2_flick_conv3 | unet | rep-flick-conv3-r8-lv2 | 0.9406 | 0.9229 | 0.9722 | 0.9468 | 0.9495 (75) | 35.8 | 11.4 | 0.59 | 6.7 |
+| unet_rep_lv2_flick_static3 | unet | rep-flick-static3-lv2 | 0.9435 | 0.9263 | 0.9737 | 0.9528 | 0.9528 (80) | 28.7 | 7.5 | 0.45 | 5.6 |
+
+### Pascal VOC 2012 (val)
+
+| config | model | attention | mIoU | fg IoU | pix acc | val mIoU | best val (ep) | params (M) | ms/img | train h | peak GiB |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| segformer_b1_flick_linear | segformer-b1 | flick-sector1 | 0.1940 | - | 0.7499 | 0.1909 | 0.1909 (100) | 12.6 | 10.0 | 0.13 | 2.0 |
+| segformer_b1_flick_regional2 | segformer-b1 | flick-sector2 | 0.1961 | - | 0.7492 | 0.1828 | 0.1828 (100) | 12.6 | 12.3 | 0.14 | 2.0 |
+| segformer_b1_flick_conv3 | segformer-b1 | flick-conv3-r8 | 0.2047 | - | 0.7575 | 0.2031 | 0.2031 (100) | 12.6 | 12.4 | 0.14 | 4.7 |
+| segformer_b1_flick_static3 | segformer-b1 | flick-static3 | 0.2589 | - | 0.7861 | 0.2511 | 0.2511 (100) | 11.4 | 6.2 | 0.09 | 1.7 |
+| segformer_b2_flick_linear | segformer-b2 | flick-sector1 | 0.2144 | - | 0.7624 | 0.2079 | 0.2079 (100) | 21.9 | 18.4 | 0.22 | 3.1 |
+| segformer_b2_flick_regional2 | segformer-b2 | flick-sector2 | 0.2294 | - | 0.7664 | 0.2246 | 0.2246 (100) | 21.9 | 23.4 | 0.24 | 3.1 |
+| segformer_b2_flick_conv3 | segformer-b2 | flick-conv3-r8 | 0.2098 | - | 0.7607 | 0.1888 | 0.1888 (100) | 21.9 | 23.2 | 0.24 | 5.1 |
+| segformer_b2_flick_static3 | segformer-b2 | flick-static3 | 0.2634 | - | 0.7900 | 0.2477 | 0.2518 (95) | 19.8 | 10.8 | 0.14 | 2.4 |
+| pspnet_rep_flick_linear | pspnet | rep-flick-sector1 | 0.7528 | - | 0.9431 | 0.7065 | 0.7346 (55) | 29.3 | 9.1 | 0.15 | 3.5 |
+| pspnet_rep_flick_regional2 | pspnet | rep-flick-sector2 | 0.7333 | - | 0.9391 | 0.6949 | 0.7097 (55) | 29.3 | 9.3 | 0.16 | 3.5 |
+| pspnet_rep_flick_conv3 | pspnet | rep-flick-conv3-r8 | 0.7453 | - | 0.9417 | 0.7065 | 0.7253 (60) | 29.3 | 9.8 | 0.16 | 4.0 |
+| pspnet_rep_flick_static3 | pspnet | rep-flick-static3 | 0.7072 | - | 0.9329 | 0.6726 | 0.6797 (60) | 28.3 | 8.4 | 0.14 | 3.1 |
+| deeplabv3plus_rep_flick_linear | deeplabv3plus | rep-flick-sector1 | 0.7550 | - | 0.9437 | 0.7291 | 0.7398 (75) | 26.5 | 8.7 | 0.11 | 2.0 |
+| deeplabv3plus_rep_flick_regional2 | deeplabv3plus | rep-flick-sector2 | 0.7459 | - | 0.9422 | 0.7190 | 0.7230 (45) | 26.5 | 9.2 | 0.11 | 2.0 |
+| deeplabv3plus_rep_flick_conv3 | deeplabv3plus | rep-flick-conv3-r8 | 0.7477 | - | 0.9422 | 0.7382 | 0.7551 (40) | 26.5 | 9.6 | 0.11 | 2.0 |
+| deeplabv3plus_rep_flick_static3 | deeplabv3plus | rep-flick-static3 | 0.7315 | - | 0.9386 | 0.7077 | 0.7120 (85) | 26.4 | 7.6 | 0.10 | 1.9 |
+| unet_flick_linear | unet | flick-sector1 | 0.1624 | - | 0.7835 | 0.1764 | 0.1797 (95) | 44.7 | 5.4 | 0.20 | 4.8 |
+| unet_flick_regional2 | unet | flick-sector2 | 0.1568 | - | 0.7826 | 0.1581 | 0.1640 (95) | 44.7 | 5.7 | 0.20 | 4.8 |
+| unet_flick_conv3 | unet | flick-conv3-r8 | 0.1528 | - | 0.7828 | 0.1613 | 0.1613 (100) | 44.7 | 5.8 | 0.21 | 4.9 |
+| unet_flick_static3 | unet | flick-static3 | 0.1586 | - | 0.7884 | 0.1602 | 0.1678 (95) | 42.2 | 5.0 | 0.19 | 4.7 |
+| unet_rep_lv2_flick_linear | unet | rep-flick-sector1-lv2 | 0.1338 | - | 0.7630 | 0.1265 | 0.1285 (90) | 35.8 | 9.8 | 0.26 | 6.4 |
+| unet_rep_lv2_flick_regional2 | unet | rep-flick-sector2-lv2 | 0.1370 | - | 0.7655 | 0.1208 | 0.1252 (90) | 35.8 | 11.7 | 0.28 | 6.5 |
+| unet_rep_lv2_flick_conv3 | unet | rep-flick-conv3-r8-lv2 | 0.1877 | - | 0.7773 | 0.1868 | 0.1868 (100) | 35.8 | 11.4 | 0.30 | 6.8 |
+| unet_rep_lv2_flick_static3 | unet | rep-flick-static3-lv2 | 0.1325 | - | 0.7678 | 0.1140 | 0.1142 (95) | 28.7 | 7.3 | 0.23 | 5.6 |
+
+## 08_flick_seeds: FLICK, seeds 1 and 2 (SegFormer-B2, PSPNet)
+
+### CUB-200-2011
+
+| config | model | attention | mIoU | fg IoU | pix acc | val mIoU | best val (ep) | params (M) | ms/img | train h | peak GiB |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| segformer_b2_flick_linear_s1 | segformer-b2 | flick-sector1 | 0.9104 | 0.8454 | 0.9783 | 0.9125 | 0.9125 (50) | 21.9 | 17.9 | 0.43 | 2.9 |
+| pspnet_rep_flick_linear_s1 | pspnet | rep-flick-sector1 | 0.9471 | 0.9082 | 0.9877 | 0.9465 | 0.9465 (50) | 29.3 | 8.8 | 0.29 | 3.3 |
+| segformer_b2_flick_regional2_s1 | segformer-b2 | flick-sector2 | 0.9067 | 0.8391 | 0.9773 | 0.9015 | 0.9015 (50) | 21.9 | 22.6 | 0.47 | 3.0 |
+| pspnet_rep_flick_regional2_s1 | pspnet | rep-flick-sector2 | 0.9471 | 0.9082 | 0.9877 | 0.9464 | 0.9464 (50) | 29.3 | 9.2 | 0.30 | 3.4 |
+| segformer_b2_flick_conv3_s1 | segformer-b2 | flick-conv3-r8 | 0.9106 | 0.8457 | 0.9784 | 0.9074 | 0.9074 (50) | 21.9 | 22.6 | 0.46 | 5.0 |
+| pspnet_rep_flick_conv3_s1 | pspnet | rep-flick-conv3-r8 | 0.9473 | 0.9085 | 0.9878 | 0.9467 | 0.9467 (50) | 29.3 | 9.2 | 0.30 | 4.0 |
+| segformer_b2_flick_static3_s1 | segformer-b2 | flick-static3 | 0.9102 | 0.8449 | 0.9784 | 0.9062 | 0.9062 (50) | 19.8 | 10.4 | 0.28 | 2.3 |
+| pspnet_rep_flick_static3_s1 | pspnet | rep-flick-static3 | 0.9475 | 0.9088 | 0.9878 | 0.9469 | 0.9469 (50) | 28.3 | 8.1 | 0.27 | 3.0 |
+| segformer_b2_flick_linear_s2 | segformer-b2 | flick-sector1 | 0.9094 | 0.8437 | 0.9781 | 0.9024 | 0.9024 (50) | 21.9 | 17.8 | 0.43 | 2.9 |
+| pspnet_rep_flick_linear_s2 | pspnet | rep-flick-sector1 | 0.9471 | 0.9081 | 0.9877 | 0.9471 | 0.9471 (50) | 29.3 | 8.8 | 0.29 | 3.3 |
+| segformer_b2_flick_regional2_s2 | segformer-b2 | flick-sector2 | 0.9013 | 0.8299 | 0.9759 | 0.8940 | 0.8940 (50) | 21.9 | 21.9 | 0.47 | 3.0 |
+| pspnet_rep_flick_regional2_s2 | pspnet | rep-flick-sector2 | 0.9471 | 0.9081 | 0.9877 | 0.9471 | 0.9471 (50) | 29.3 | 9.2 | 0.30 | 3.4 |
+| segformer_b2_flick_conv3_s2 | segformer-b2 | flick-conv3-r8 | 0.9052 | 0.8366 | 0.9769 | 0.8980 | 0.8980 (50) | 21.9 | 22.3 | 0.47 | 5.0 |
+| pspnet_rep_flick_conv3_s2 | pspnet | rep-flick-conv3-r8 | 0.9473 | 0.9085 | 0.9878 | 0.9472 | 0.9472 (50) | 29.3 | 9.2 | 0.30 | 4.0 |
+| segformer_b2_flick_static3_s2 | segformer-b2 | flick-static3 | 0.9103 | 0.8451 | 0.9784 | 0.9039 | 0.9040 (45) | 19.8 | 10.3 | 0.28 | 2.3 |
+| pspnet_rep_flick_static3_s2 | pspnet | rep-flick-static3 | 0.9476 | 0.9090 | 0.9878 | 0.9480 | 0.9483 (45) | 28.3 | 8.1 | 0.27 | 3.0 |
+
+### Oxford-IIIT Pet
+
+| config | model | attention | mIoU | fg IoU | pix acc | val mIoU | best val (ep) | params (M) | ms/img | train h | peak GiB |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| segformer_b2_flick_linear_s1 | segformer-b2 | flick-sector1 | 0.9335 | 0.9135 | 0.9688 | 0.9365 | 0.9401 (75) | 21.9 | 17.7 | 0.42 | 2.9 |
+| pspnet_rep_flick_linear_s1 | pspnet | rep-flick-sector1 | 0.9783 | 0.9715 | 0.9901 | 0.9858 | 0.9859 (75) | 29.3 | 9.0 | 0.29 | 3.3 |
+| segformer_b2_flick_regional2_s1 | segformer-b2 | flick-sector2 | 0.9268 | 0.9049 | 0.9655 | 0.9358 | 0.9358 (80) | 21.9 | 24.3 | 0.46 | 3.0 |
+| pspnet_rep_flick_regional2_s1 | pspnet | rep-flick-sector2 | 0.9783 | 0.9715 | 0.9901 | 0.9859 | 0.9860 (70) | 29.3 | 9.2 | 0.30 | 3.4 |
+| segformer_b2_flick_conv3_s1 | segformer-b2 | flick-conv3-r8 | 0.9306 | 0.9098 | 0.9674 | 0.9377 | 0.9405 (75) | 21.9 | 22.4 | 0.46 | 5.0 |
+| pspnet_rep_flick_conv3_s1 | pspnet | rep-flick-conv3-r8 | 0.9780 | 0.9711 | 0.9900 | 0.9860 | 0.9860 (80) | 29.3 | 9.3 | 0.30 | 4.0 |
+| segformer_b2_flick_static3_s1 | segformer-b2 | flick-static3 | 0.9316 | 0.9111 | 0.9679 | 0.9356 | 0.9356 (80) | 19.8 | 10.7 | 0.29 | 2.3 |
+| pspnet_rep_flick_static3_s1 | pspnet | rep-flick-static3 | 0.9785 | 0.9718 | 0.9902 | 0.9860 | 0.9861 (50) | 28.3 | 8.2 | 0.27 | 3.0 |
+| segformer_b2_flick_linear_s2 | segformer-b2 | flick-sector1 | 0.9297 | 0.9088 | 0.9669 | 0.8428 | 0.8461 (70) | 21.9 | 18.1 | 0.43 | 2.9 |
+| pspnet_rep_flick_linear_s2 | pspnet | rep-flick-sector1 | 0.9785 | 0.9719 | 0.9902 | 0.8916 | 0.8923 (60) | 29.3 | 9.1 | 0.29 | 3.3 |
+| segformer_b2_flick_regional2_s2 | segformer-b2 | flick-sector2 | 0.9206 | 0.8973 | 0.9623 | 0.8389 | 0.8389 (80) | 21.9 | 22.7 | 0.47 | 3.0 |
+| pspnet_rep_flick_regional2_s2 | pspnet | rep-flick-sector2 | 0.9786 | 0.9719 | 0.9902 | 0.8896 | 0.8915 (60) | 29.3 | 9.4 | 0.30 | 3.4 |
+| segformer_b2_flick_conv3_s2 | segformer-b2 | flick-conv3-r8 | 0.9334 | 0.9135 | 0.9687 | 0.8441 | 0.8472 (70) | 21.9 | 22.4 | 0.47 | 5.0 |
+| pspnet_rep_flick_conv3_s2 | pspnet | rep-flick-conv3-r8 | 0.9791 | 0.9725 | 0.9905 | 0.8894 | 0.8905 (65) | 29.3 | 9.2 | 0.30 | 4.0 |
+| segformer_b2_flick_static3_s2 | segformer-b2 | flick-static3 | 0.9316 | 0.9112 | 0.9679 | 0.8481 | 0.8493 (70) | 19.8 | 10.2 | 0.28 | 2.3 |
+| pspnet_rep_flick_static3_s2 | pspnet | rep-flick-static3 | 0.9783 | 0.9716 | 0.9901 | 0.8901 | 0.8909 (60) | 28.3 | 8.2 | 0.27 | 3.0 |
+
+### Pascal VOC 2012 (val)
+
+| config | model | attention | mIoU | fg IoU | pix acc | val mIoU | best val (ep) | params (M) | ms/img | train h | peak GiB |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| segformer_b2_flick_linear_s1 | segformer-b2 | flick-sector1 | 0.2274 | - | 0.7686 | 0.2055 | 0.2055 (100) | 21.9 | 18.6 | 0.22 | 3.1 |
+| pspnet_rep_flick_linear_s1 | pspnet | rep-flick-sector1 | 0.7522 | - | 0.9430 | 0.6424 | 0.6829 (40) | 29.3 | 9.2 | 0.15 | 3.5 |
+| segformer_b2_flick_regional2_s1 | segformer-b2 | flick-sector2 | 0.2163 | - | 0.7642 | 0.1936 | 0.1936 (100) | 21.9 | 23.2 | 0.24 | 3.1 |
+| pspnet_rep_flick_regional2_s1 | pspnet | rep-flick-sector2 | 0.7400 | - | 0.9399 | 0.6359 | 0.6509 (45) | 29.3 | 9.3 | 0.16 | 3.5 |
+| segformer_b2_flick_conv3_s1 | segformer-b2 | flick-conv3-r8 | 0.2130 | - | 0.7603 | 0.2042 | 0.2042 (100) | 21.9 | 22.8 | 0.24 | 5.1 |
+| pspnet_rep_flick_conv3_s1 | pspnet | rep-flick-conv3-r8 | 0.7461 | - | 0.9408 | 0.6441 | 0.6655 (65) | 29.3 | 9.7 | 0.16 | 4.0 |
+| segformer_b2_flick_static3_s1 | segformer-b2 | flick-static3 | 0.2690 | - | 0.7898 | 0.2808 | 0.2874 (90) | 19.8 | 10.6 | 0.14 | 2.4 |
+| pspnet_rep_flick_static3_s1 | pspnet | rep-flick-static3 | 0.7066 | - | 0.9334 | 0.6491 | 0.6507 (60) | 28.3 | 8.4 | 0.14 | 3.1 |
+| segformer_b2_flick_linear_s2 | segformer-b2 | flick-sector1 | 0.2106 | - | 0.7526 | 0.2503 | 0.2503 (100) | 21.9 | 18.3 | 0.22 | 3.1 |
+| pspnet_rep_flick_linear_s2 | pspnet | rep-flick-sector1 | 0.7479 | - | 0.9408 | 0.7259 | 0.7363 (45) | 29.3 | 9.2 | 0.15 | 3.5 |
+| segformer_b2_flick_regional2_s2 | segformer-b2 | flick-sector2 | 0.1815 | - | 0.7509 | 0.1990 | 0.1990 (100) | 21.9 | 23.0 | 0.24 | 3.1 |
+| pspnet_rep_flick_regional2_s2 | pspnet | rep-flick-sector2 | 0.7447 | - | 0.9410 | 0.7244 | 0.7335 (60) | 29.3 | 9.4 | 0.16 | 3.5 |
+| segformer_b2_flick_conv3_s2 | segformer-b2 | flick-conv3-r8 | 0.2011 | - | 0.7520 | 0.2441 | 0.2441 (100) | 21.9 | 22.7 | 0.23 | 5.1 |
+| pspnet_rep_flick_conv3_s2 | pspnet | rep-flick-conv3-r8 | 0.7420 | - | 0.9395 | 0.7360 | 0.7360 (100) | 29.3 | 9.6 | 0.16 | 4.0 |
+| segformer_b2_flick_static3_s2 | segformer-b2 | flick-static3 | 0.2871 | - | 0.7999 | 0.3216 | 0.3216 (100) | 19.8 | 10.6 | 0.14 | 2.4 |
+| pspnet_rep_flick_static3_s2 | pspnet | rep-flick-static3 | 0.7008 | - | 0.9315 | 0.6920 | 0.6976 (45) | 28.3 | 8.4 | 0.14 | 3.1 |
+
+## 09_flick_512: FLICK at 512 px (SegFormer-B1, batch 8)
+
+### CUB-200-2011
+
+| config | model | attention | mIoU | fg IoU | pix acc | val mIoU | best val (ep) | params (M) | ms/img | train h | peak GiB |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| segformer_b1_flick_linear_512 | segformer-b1 | flick-sector1 | 0.9240 | 0.8686 | 0.9819 | 0.9235 | 0.9235 (50) | 12.6 | 10.6 | 0.68 | 3.5 |
+| segformer_b1_flick_regional2_512 | segformer-b1 | flick-sector2 | 0.9183 | 0.8588 | 0.9804 | 0.9118 | 0.9118 (50) | 12.6 | 12.1 | 0.72 | 3.5 |
+| segformer_b1_flick_conv3_512 | segformer-b1 | flick-conv3-r8 | 0.9231 | 0.8670 | 0.9816 | 0.9222 | 0.9222 (50) | 12.6 | 12.1 | 0.73 | 17.2 |
+| segformer_b1_flick_static3_512 | segformer-b1 | flick-static3 | 0.9237 | 0.8681 | 0.9818 | 0.9181 | 0.9181 (50) | 11.4 | 8.6 | 0.57 | 2.9 |
+
+### Oxford-IIIT Pet
+
+| config | model | attention | mIoU | fg IoU | pix acc | val mIoU | best val (ep) | params (M) | ms/img | train h | peak GiB |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| segformer_b1_flick_linear_512 | segformer-b1 | flick-sector1 | 0.9358 | 0.9164 | 0.9700 | 0.9409 | 0.9420 (75) | 12.6 | 10.8 | 0.66 | 3.5 |
+| segformer_b1_flick_regional2_512 | segformer-b1 | flick-sector2 | 0.9359 | 0.9166 | 0.9700 | 0.9384 | 0.9422 (75) | 12.6 | 12.2 | 0.72 | 3.5 |
+| segformer_b1_flick_conv3_512 | segformer-b1 | flick-conv3-r8 | 0.9406 | 0.9226 | 0.9723 | 0.9541 | 0.9542 (75) | 12.6 | 12.2 | 0.71 | 17.2 |
+| segformer_b1_flick_static3_512 | segformer-b1 | flick-static3 | 0.9430 | 0.9255 | 0.9735 | 0.9538 | 0.9538 (80) | 11.4 | 8.8 | 0.56 | 2.9 |
+
+### Pascal VOC 2012 (val)
+
+| config | model | attention | mIoU | fg IoU | pix acc | val mIoU | best val (ep) | params (M) | ms/img | train h | peak GiB |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| segformer_b1_flick_linear_512 | segformer-b1 | flick-sector1 | 0.2107 | - | 0.7534 | 0.1993 | 0.2138 (95) | 12.6 | 11.0 | 0.35 | 3.8 |
+| segformer_b1_flick_regional2_512 | segformer-b1 | flick-sector2 | 0.2085 | - | 0.7615 | 0.1900 | 0.1900 (100) | 12.6 | 12.5 | 0.38 | 3.8 |
+| segformer_b1_flick_conv3_512 | segformer-b1 | flick-conv3-r8 | 0.2419 | - | 0.7690 | 0.2264 | 0.2318 (95) | 12.6 | 12.4 | 0.37 | 17.4 |
+| segformer_b1_flick_static3_512 | segformer-b1 | flick-static3 | 0.2767 | - | 0.7932 | 0.2568 | 0.2594 (90) | 11.4 | 8.8 | 0.30 | 3.2 |
+
+## 10_seeds: Seeds 1 and 2: SegFormer-B2 and PSPNet
+
+### CUB-200-2011
+
+| config | model | attention | mIoU | fg IoU | pix acc | val mIoU | best val (ep) | params (M) | ms/img | train h | peak GiB |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| segformer_b2_mha_s1 | segformer-b2 | mha | 0.9124 | 0.8487 | 0.9789 | 0.9085 | 0.9096 (45) | 24.7 | 13.9 | 0.34 | 2.3 |
+| segformer_b2_cla_s1 | segformer-b2 | cla | 0.9169 | 0.8564 | 0.9801 | 0.9100 | 0.9100 (50) | 20.4 | 17.0 | 0.39 | 2.9 |
+| pspnet_s1 | pspnet | none | 0.9474 | 0.9088 | 0.9878 | 0.9478 | 0.9478 (50) | 46.6 | 7.6 | 0.43 | 3.5 |
+| pspnet_rep_mha_s1 | pspnet | rep-mha | 0.9474 | 0.9087 | 0.9878 | 0.9466 | 0.9466 (50) | 28.8 | 7.4 | 0.26 | 3.0 |
+| pspnet_rep_cla_s1 | pspnet | rep-cla | 0.9473 | 0.9086 | 0.9878 | 0.9462 | 0.9462 (50) | 28.8 | 8.0 | 0.28 | 3.3 |
+| segformer_b2_mha_s2 | segformer-b2 | mha | 0.9098 | 0.8443 | 0.9782 | 0.9045 | 0.9045 (50) | 24.7 | 14.1 | 0.34 | 2.3 |
+| segformer_b2_cla_s2 | segformer-b2 | cla | 0.9144 | 0.8520 | 0.9795 | 0.9080 | 0.9091 (45) | 20.4 | 17.2 | 0.39 | 2.9 |
+| pspnet_s2 | pspnet | none | 0.9475 | 0.9089 | 0.9878 | 0.9485 | 0.9485 (50) | 46.6 | 7.7 | 0.43 | 3.5 |
+| pspnet_rep_mha_s2 | pspnet | rep-mha | 0.9472 | 0.9083 | 0.9877 | 0.9474 | 0.9478 (45) | 28.8 | 7.3 | 0.27 | 3.0 |
+| pspnet_rep_cla_s2 | pspnet | rep-cla | 0.9467 | 0.9075 | 0.9876 | 0.9475 | 0.9475 (45) | 28.8 | 7.9 | 0.27 | 3.3 |
+
+### Oxford-IIIT Pet
+
+| config | model | attention | mIoU | fg IoU | pix acc | val mIoU | best val (ep) | params (M) | ms/img | train h | peak GiB |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| segformer_b2_mha_s1 | segformer-b2 | mha | 0.9399 | 0.9218 | 0.9719 | 0.9510 | 0.9510 (80) | 24.7 | 14.3 | 0.33 | 2.3 |
+| segformer_b2_cla_s1 | segformer-b2 | cla | 0.9423 | 0.9250 | 0.9731 | 0.9528 | 0.9545 (75) | 20.4 | 17.0 | 0.38 | 2.9 |
+| pspnet_s1 | pspnet | none | 0.9784 | 0.9717 | 0.9902 | 0.9856 | 0.9857 (65) | 46.6 | 7.6 | 0.42 | 3.5 |
+| pspnet_rep_mha_s1 | pspnet | rep-mha | 0.9788 | 0.9722 | 0.9904 | 0.9872 | 0.9873 (75) | 28.8 | 7.5 | 0.26 | 3.0 |
+| pspnet_rep_cla_s1 | pspnet | rep-cla | 0.9784 | 0.9717 | 0.9902 | 0.9875 | 0.9875 (80) | 28.8 | 8.1 | 0.27 | 3.3 |
+| segformer_b2_mha_s2 | segformer-b2 | mha | 0.9412 | 0.9234 | 0.9726 | 0.8514 | 0.8552 (70) | 24.7 | 14.3 | 0.34 | 2.3 |
+| segformer_b2_cla_s2 | segformer-b2 | cla | 0.9418 | 0.9241 | 0.9729 | 0.8558 | 0.8558 (80) | 20.4 | 17.1 | 0.39 | 2.9 |
+| pspnet_s2 | pspnet | none | 0.9792 | 0.9727 | 0.9905 | 0.8906 | 0.8906 (80) | 46.6 | 7.7 | 0.42 | 3.5 |
+| pspnet_rep_mha_s2 | pspnet | rep-mha | 0.9791 | 0.9726 | 0.9905 | 0.8938 | 0.8948 (25) | 28.8 | 7.5 | 0.26 | 3.0 |
+| pspnet_rep_cla_s2 | pspnet | rep-cla | 0.9793 | 0.9728 | 0.9906 | 0.8937 | 0.8942 (75) | 28.8 | 8.0 | 0.27 | 3.3 |
+
+### Pascal VOC 2012 (val)
+
+| config | model | attention | mIoU | fg IoU | pix acc | val mIoU | best val (ep) | params (M) | ms/img | train h | peak GiB |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| segformer_b2_mha_s1 | segformer-b2 | mha | 0.2499 | - | 0.7800 | 0.2429 | 0.2471 (90) | 24.7 | 14.4 | 0.18 | 2.5 |
+| segformer_b2_cla_s1 | segformer-b2 | cla | 0.2555 | - | 0.7778 | 0.2443 | 0.2443 (100) | 20.4 | 17.3 | 0.20 | 3.0 |
+| pspnet_s1 | pspnet | none | 0.7479 | - | 0.9421 | 0.7004 | 0.7059 (90) | 46.6 | 7.8 | 0.22 | 3.5 |
+| pspnet_rep_mha_s1 | pspnet | rep-mha | 0.7609 | - | 0.9451 | 0.6851 | 0.6947 (80) | 28.8 | 7.6 | 0.14 | 3.2 |
+| pspnet_rep_cla_s1 | pspnet | rep-cla | 0.7483 | - | 0.9427 | 0.6686 | 0.6921 (75) | 28.8 | 8.1 | 0.14 | 3.4 |
+| segformer_b2_mha_s2 | segformer-b2 | mha | 0.2556 | - | 0.7789 | 0.2966 | 0.2966 (100) | 24.7 | 15.5 | 0.19 | 2.5 |
+| segformer_b2_cla_s2 | segformer-b2 | cla | 0.2675 | - | 0.7848 | 0.3138 | 0.3159 (85) | 20.4 | 17.8 | 0.24 | 3.0 |
+| pspnet_s2 | pspnet | none | 0.7468 | - | 0.9421 | 0.6914 | 0.7289 (40) | 46.6 | 8.7 | 0.23 | 3.5 |
+| pspnet_rep_mha_s2 | pspnet | rep-mha | 0.7469 | - | 0.9418 | 0.7437 | 0.7511 (60) | 28.8 | 8.4 | 0.15 | 3.2 |
+| pspnet_rep_cla_s2 | pspnet | rep-cla | 0.7495 | - | 0.9419 | 0.7359 | 0.7431 (90) | 28.8 | 9.5 | 0.16 | 3.4 |
+
 ## segformer_b1_sameinit: SegFormer-B1, same attention init and LayerNorm after the mha K/V reduction
 
 ### CUB-200-2011

@@ -599,7 +599,7 @@ The fixes changed the SegFormer conclusions (softmax B1 on CUB: 74.8 → 90.5) a
 - **The speed advantage needs large feature maps.** With attention on 128² maps (U-Net, 512 px), the CLA model is 2.5× faster at inference and 1.6× faster to train than softmax, but scores 0.6 (CUB) and 2.5 (Pets) points lower. At 256 px, softmax is slightly faster and uses less memory.
 - **The best models use pretrained convolutional backbones,** and there the choice of attention hardly matters.
 
-**Noise.** Configurations without attention are not affected by the fixes, so their change between the two suites shows run-to-run noise: at most 0.2 points on CUB, 0.9 on Pets and 0.8 on VOC. CLA's two backends compute the same function and differ by 0.2 / 0.1 / 0.8 points in SegFormer-B1. U-Net on VOC is noisier still: CLA and MHLA differ by up to 4.6 points there. Extra seeds of SegFormer-B2 and PSPNet are running.
+**Noise.** Configurations without attention are not affected by the fixes, so their change between the two suites shows run-to-run noise: at most 0.2 points on CUB, 0.9 on Pets and 0.8 on VOC. CLA's two backends compute the same function and differ by 0.2 / 0.1 / 0.8 points in SegFormer-B1. U-Net on VOC is noisier still: CLA and MHLA differ by up to 4.6 points there. SegFormer-B2 and PSPNet have three seeds: see "Seeds and FLICK" below.
 
 **Convolutions replaced by attention, U-Net** (trained from scratch). Level 1 is the 16² bottleneck, level 2 adds 32², level 3 adds 64², level 5 is every level up to 256² (no 3×3 conv left). `none` is the control without spatial mixing.
 
@@ -655,7 +655,7 @@ Adding CLA helps by 0.7–1.1 points on CUB and Pets. These variants also have 4
 | PSPNet, **CLA** | 94.7 | 97.8 | 75.6 | 28.8 | 8.0 | 0.28 | 3.3 |
 
 - CUB and Pets are saturated: rows of the same model are within 0.2 points. Only VOC separates them, and there global mixing is worth 6–8 points over the control.
-- **PSPNet with CLA beats pyramid pooling on VOC (75.6 vs. 73.5) with 38% fewer parameters** and 35% less training time. Softmax reaches 75.1 there, so this is a result for attention in general.
+- **PSPNet with CLA matches pyramid pooling with 38% fewer parameters** and 35% less training time. On VOC it is 2.1 points ahead with seed 0, but only 0.8 (75.1 vs. 74.3) over three seeds. Softmax does the same (75.3), so this is a result for attention in general.
 - DeepLabV3+ with CLA is within 0.2 points of ASPP with 34% fewer parameters.
 
 **SegFormer** (trained from scratch, no ImageNet pretraining)
@@ -672,7 +672,7 @@ Adding CLA helps by 0.7–1.1 points on CUB and Pets. These variants also have 4
 | B2, MHLA | 91.5 | 94.1 | 25.4 | 20.4 | 16.1 | 0.37 | 2.8 |
 | B2, **CLA** | 91.6 | 94.1 | 25.9 | 20.4 | 16.9 | 0.39 | 2.9 |
 
-- **CLA matches softmax with fewer parameters** (14% fewer in B1, 17% in B2). It is behind by 0.4 on CUB and Pets in B0, about even in B1, and ahead by 0.5–1.5 in B2.
+- **CLA matches softmax with fewer parameters** (14% fewer in B1, 17% in B2). It is behind by 0.4 on CUB and Pets in B0, about even in B1, and ahead by 0.5–1.5 in B2 (0.3–1.1 over three seeds).
 - **CLA is not faster here:** SegFormer's softmax attention has reduced K/V.
 
 **512 px** (batch 8)
@@ -693,10 +693,45 @@ Adding CLA helps by 0.7–1.1 points on CUB and Pets. These variants also have 4
 
 **CLA options** (SegFormer-B1 and U-Net level 2): the feature maps are within 0.7 points of each other on CUB and Pets, and `focused` is the slowest. The local branch is the only option with a clear gain: +2.1 (CUB) and +1.5 (Pets) in U-Net, but at most +1.0 in SegFormer-B1. The +4.3 on VOC reported before came mostly from the old init. K/V stride 2 costs nothing on CUB and Pets but adds 4.6M parameters; its strided K/V conv is not covered by the shared init.
 
-**FLICK** (`--attention flick`, [`FLICK_3D.py`](Module/FLICK_3D.py) with 2 spatial dims, the same function as [`FLICK.py`](Module/FLICK.py)): the four configurations of the diffusion and 3D runs are running in SegFormer, U-Net, PSPNet and DeepLabV3+ (`experiments/07`–`09`). Results will be in the FLICK and seeds sections of the [report](Segmentation/eval_sameinit/report/report.md).
+**Seeds and FLICK** (2026-12-31). Mean ± sample standard deviation over seeds 0, 1 and 2:
+
+| Model (3 seeds) | CUB | Pets | VOC |
+|---|---|---|---|
+| SegFormer-B2, softmax | 90.9 ± 0.3 | 93.9 ± 0.2 | 25.0 ± 0.6 |
+| SegFormer-B2, **CLA** | 91.6 ± 0.1 | 94.2 ± 0.0 | 26.1 ± 0.6 |
+| SegFormer-B2, `flick_linear` | 91.0 ± 0.1 | 93.1 ± 0.2 | 21.7 ± 0.9 |
+| SegFormer-B2, `flick_regional2` | 90.5 ± 0.3 | 92.4 ± 0.3 | 20.9 ± 2.5 |
+| SegFormer-B2, `flick_conv3` | 90.9 ± 0.3 | 93.1 ± 0.2 | 20.8 ± 0.6 |
+| SegFormer-B2, `flick_static3` (control) | 91.0 ± 0.0 | 93.3 ± 0.2 | 27.3 ± 1.2 |
+| PSPNet, pyramid pooling | 94.8 ± 0.0 | 97.9 ± 0.0 | 74.3 ± 0.7 |
+| PSPNet, softmax | 94.7 ± 0.0 | 97.9 ± 0.0 | 75.3 ± 0.7 |
+| PSPNet, **CLA** | 94.7 ± 0.0 | 97.9 ± 0.0 | 75.1 ± 0.4 |
+| PSPNet, `flick_linear` | 94.7 ± 0.0 | 97.8 ± 0.0 | 75.1 ± 0.3 |
+| PSPNet, `flick_regional2` | 94.7 ± 0.0 | 97.8 ± 0.0 | 73.9 ± 0.6 |
+| PSPNet, `flick_conv3` | 94.7 ± 0.0 | 97.9 ± 0.1 | 74.4 ± 0.2 |
+| PSPNet, `flick_static3` (control) | 94.8 ± 0.0 | 97.8 ± 0.0 | 70.5 ± 0.4 |
+
+- **SegFormer-B2:** CLA is ahead of softmax on average by about 0.7 (CUB), 0.3 (Pets) and 1.1 (VOC) points, with 17% fewer parameters. With three seeds this is a small, fairly consistent lead, not a large one.
+- **PSPNet:** CLA and softmax are equal within noise. CLA's lead over pyramid pooling on VOC is 0.8 points on average, not the 2.1 of seed 0, and is about the size of the noise. The 38% parameter saving stands.
+
+FLICK (`--attention flick`, [`FLICK_3D.py`](Module/FLICK_3D.py) with 2 spatial dims, the same function as [`FLICK.py`](Module/FLICK.py)) in the four configurations of the diffusion and 3D runs. `flick_static3` is a learned 3×3 conv without K or V.
+
+| Model (seed 0), CUB / Pets / VOC | softmax | **CLA** | `flick_linear` | `flick_regional2` | `flick_conv3` | `flick_static3` (control) |
+|---|---|---|---|---|---|---|
+| SegFormer-B1 | 90.5 / 93.4 / 24.0 | 91.1 / 93.4 / 24.9 | 90.4 / 92.3 / 19.4 | 89.9 / 92.2 / 19.6 | 90.1 / 92.3 / 20.5 | 90.6 / 93.1 / 25.9 |
+| SegFormer-B1, 512 px | 91.9 / 93.7 / 24.1 | 92.8 / 94.6 / 27.0 | 92.4 / 93.6 / 21.1 | 91.8 / 93.6 / 20.8 | 92.3 / 94.1 / 24.2 | 92.4 / 94.3 / 27.7 |
+| U-Net, added at the bottleneck | 92.8 / 94.4 / 12.5 | 93.4 / 95.2 / 14.9 | 93.3 / 95.1 / 16.2 | 93.2 / 94.9 / 15.7 | 93.2 / 95.1 / 15.3 | 93.1 / 94.8 / 15.9 |
+| U-Net, two levels replaced | 90.9 / 93.2 / 10.4 | 90.7 / 93.2 / 17.0 | 90.0 / 92.8 / 13.4 | 90.4 / 92.8 / 13.7 | 91.8 / 94.1 / 18.8 | 92.4 / 94.4 / 13.3 |
+| DeepLabV3+, ASPP replaced | 95.2 / 97.9 / 75.3 | 95.2 / 97.8 / 75.7 | 95.2 / 97.9 / 75.5 | 95.2 / 97.8 / 74.6 | 95.2 / 97.9 / 74.8 | 95.2 / 97.9 / 73.1 |
+
+- **SegFormer:** the three FLICK attention configurations score below CLA on every dataset, and the 3×3 conv control does as well as or better than them in most cases. FLICK's attention shows no benefit there.
+- **PSPNet and DeepLabV3+, VOC:** `flick_linear` is level with CLA and softmax. The control is 2–5 points lower, so global context matters in these models.
+- **U-Net with two levels replaced:** `flick_conv3` and the control beat CLA by 0.9–1.7 points on CUB and Pets; CLA with its local 3×3 branch (92.8 / 94.7) is higher still.
+- `flick_regional2` does not improve on `flick_linear` consistently.
+- The first three FLICK configurations have more parameters than CLA (SegFormer-B1: 12.6M vs. 11.8M).
 
 **Limits**
-- One seed per configuration until the extra seeds finish.
+- One seed per configuration, except SegFormer-B2 (softmax, CLA, FLICK) and PSPNet (pyramid pooling, softmax, CLA, FLICK) at 256 px, which have three.
 - VOC without a pretrained backbone does not train properly: U-Net and SegFormer reach only 4–27%, against 63–76% with pretraining. Use only the pretrained rows for VOC.
 
 ### 3D problems (`3D-problems/`)

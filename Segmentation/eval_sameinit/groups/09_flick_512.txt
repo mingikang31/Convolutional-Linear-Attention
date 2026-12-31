@@ -1,0 +1,5 @@
+# FLICK at 512 px (SegFormer-B1, batch 8)
+segformer_b1_flick_linear_512|segformer-b1|--attention flick --attn-flick-readout sector --attn-flick-k 1 --image-size 512 --batch-size 8
+segformer_b1_flick_regional2_512|segformer-b1|--attention flick --attn-flick-readout sector --attn-flick-k 2 --image-size 512 --batch-size 8
+segformer_b1_flick_conv3_512|segformer-b1|--attention flick --attn-flick-readout conv --attn-flick-k 3 --attn-flick-reduction 8 --image-size 512 --batch-size 8
+segformer_b1_flick_static3_512|segformer-b1|--attention flick --attn-flick-readout static --attn-flick-k 3 --image-size 512 --batch-size 8

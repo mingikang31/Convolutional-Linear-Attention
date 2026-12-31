@@ -1,0 +1,17 @@
+# FLICK, seeds 1 and 2 (SegFormer-B2, PSPNet)
+segformer_b2_flick_linear_s1|segformer-b2|--attention flick --attn-flick-readout sector --attn-flick-k 1 --seed 1
+pspnet_rep_flick_linear_s1|pspnet|--attn-mode replace --attention flick --attn-flick-readout sector --attn-flick-k 1 --seed 1
+segformer_b2_flick_regional2_s1|segformer-b2|--attention flick --attn-flick-readout sector --attn-flick-k 2 --seed 1
+pspnet_rep_flick_regional2_s1|pspnet|--attn-mode replace --attention flick --attn-flick-readout sector --attn-flick-k 2 --seed 1
+segformer_b2_flick_conv3_s1|segformer-b2|--attention flick --attn-flick-readout conv --attn-flick-k 3 --attn-flick-reduction 8 --seed 1
+pspnet_rep_flick_conv3_s1|pspnet|--attn-mode replace --attention flick --attn-flick-readout conv --attn-flick-k 3 --attn-flick-reduction 8 --seed 1
+segformer_b2_flick_static3_s1|segformer-b2|--attention flick --attn-flick-readout static --attn-flick-k 3 --seed 1
+pspnet_rep_flick_static3_s1|pspnet|--attn-mode replace --attention flick --attn-flick-readout static --attn-flick-k 3 --seed 1
+segformer_b2_flick_linear_s2|segformer-b2|--attention flick --attn-flick-readout sector --attn-flick-k 1 --seed 2
+pspnet_rep_flick_linear_s2|pspnet|--attn-mode replace --attention flick --attn-flick-readout sector --attn-flick-k 1 --seed 2
+segformer_b2_flick_regional2_s2|segformer-b2|--attention flick --attn-flick-readout sector --attn-flick-k 2 --seed 2
+pspnet_rep_flick_regional2_s2|pspnet|--attn-mode replace --attention flick --attn-flick-readout sector --attn-flick-k 2 --seed 2
+segformer_b2_flick_conv3_s2|segformer-b2|--attention flick --attn-flick-readout conv --attn-flick-k 3 --attn-flick-reduction 8 --seed 2
+pspnet_rep_flick_conv3_s2|pspnet|--attn-mode replace --attention flick --attn-flick-readout conv --attn-flick-k 3 --attn-flick-reduction 8 --seed 2
+segformer_b2_flick_static3_s2|segformer-b2|--attention flick --attn-flick-readout static --attn-flick-k 3 --seed 2
+pspnet_rep_flick_static3_s2|pspnet|--attn-mode replace --attention flick --attn-flick-readout static --attn-flick-k 3 --seed 2

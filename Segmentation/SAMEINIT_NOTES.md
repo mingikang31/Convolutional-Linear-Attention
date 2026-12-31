@@ -9,7 +9,7 @@ To apply the init fix in other parts of the project (DiT and so on), see `ATTENT
 - The SegFormer comparison between attention types was unfair because of two setup problems. Both are fixed.
 - With the fixes, softmax, MHLA and CLA perform about the same in SegFormer. The old large gaps came from the setup.
 - The whole suite (80 configurations × CUB, Pets, VOC = 240 runs) was rerun with the fixes: started 2026-12-23 03:49, finished 2026-12-29 04:50, 240 of 240 evaluated, no failures.
-- FLICK and extra seeds (162 runs) were queued on 2026-12-29: see [FLICK and extra seeds](#flick-and-extra-seeds).
+- FLICK and extra seeds (162 runs) finished 2026-12-31 21:38, no failures: see [FLICK and extra seeds](#flick-and-extra-seeds).
 
 ## What was wrong
 
@@ -68,10 +68,10 @@ All tables are in the main README ("Results: 80 configurations on CUB, Pets and 
 | SegFormer-B1 softmax | 90.5 / 93.4 / 24.0 (old: 74.8 / 79.6 / 4.7) | |
 | SegFormer-B1 CLA | 91.1 / 93.4 / 24.9 (old: 90.1 / 91.8 / 17.3) | about equal, 14% fewer parameters |
 | SegFormer-B2 softmax | 90.6 / 93.7 / 24.4 | |
-| SegFormer-B2 CLA | 91.6 / 94.1 / 25.9 | CLA ahead by 0.5–1.5; needs the extra seeds |
+| SegFormer-B2 CLA | 91.6 / 94.1 / 25.9 | CLA ahead by 0.5–1.5; over three seeds 0.3–1.1 |
 | PSPNet, pyramid pooling | 94.8 / 97.9 / 73.5 | |
 | PSPNet, softmax instead | 94.7 / 97.9 / 75.1 | |
-| PSPNet, CLA instead | 94.7 / 97.8 / 75.6 | +2.1 on VOC with 38% fewer parameters |
+| PSPNet, CLA instead | 94.7 / 97.8 / 75.6 | +2.1 on VOC, but only +0.8 over three seeds; 38% fewer parameters |
 | U-Net + softmax (bottleneck) | 92.8 / 94.4 / – | |
 | U-Net + CLA (bottleneck) | 93.4 / 95.2 / – | CLA ahead by 0.5–0.7 |
 | U-Net, 3 levels replaced, softmax | 88.9 / 92.2 / – | |
@@ -110,13 +110,34 @@ FLICK (`Module/FLICK.py`) is a collaborator's version of convolutional linear at
 - **Difference from CLA:** FLICK has no per-query normalizer. It averages over positions and applies a LayerNorm over the whole output map.
 - **Pulled `Module/` changes:** three checkpoints of the sameinit suite were evaluated again with the new code and gave the same mIoU (within 0.001 points), so old and new runs are comparable.
 
+**Results** (all tables in the README, "Seeds and FLICK"):
+
+| Model (3 seeds) | CUB | Pets | VOC |
+|---|---|---|---|
+| SegFormer-B2, softmax | 90.9 ± 0.3 | 93.9 ± 0.2 | 25.0 ± 0.6 |
+| SegFormer-B2, **CLA** | 91.6 ± 0.1 | 94.2 ± 0.0 | 26.1 ± 0.6 |
+| SegFormer-B2, `flick_linear` | 91.0 ± 0.1 | 93.1 ± 0.2 | 21.7 ± 0.9 |
+| SegFormer-B2, `flick_regional2` | 90.5 ± 0.3 | 92.4 ± 0.3 | 20.9 ± 2.5 |
+| SegFormer-B2, `flick_conv3` | 90.9 ± 0.3 | 93.1 ± 0.2 | 20.8 ± 0.6 |
+| SegFormer-B2, `flick_static3` (control) | 91.0 ± 0.0 | 93.3 ± 0.2 | 27.3 ± 1.2 |
+| PSPNet, pyramid pooling | 94.8 ± 0.0 | 97.9 ± 0.0 | 74.3 ± 0.7 |
+| PSPNet, softmax | 94.7 ± 0.0 | 97.9 ± 0.0 | 75.3 ± 0.7 |
+| PSPNet, **CLA** | 94.7 ± 0.0 | 97.9 ± 0.0 | 75.1 ± 0.4 |
+| PSPNet, `flick_linear` | 94.7 ± 0.0 | 97.8 ± 0.0 | 75.1 ± 0.3 |
+| PSPNet, `flick_regional2` | 94.7 ± 0.0 | 97.8 ± 0.0 | 73.9 ± 0.6 |
+| PSPNet, `flick_conv3` | 94.7 ± 0.0 | 97.9 ± 0.1 | 74.4 ± 0.2 |
+| PSPNet, `flick_static3` (control) | 94.8 ± 0.0 | 97.8 ± 0.0 | 70.5 ± 0.4 |
+
+- In SegFormer, CLA beats the FLICK attention configurations, and the 3×3 conv control mostly matches or beats them too.
+- In PSPNet on VOC, `flick_linear`, CLA and softmax are level; the control is about 5 points lower.
+
 ```bash
 tmux attach -t flick_seg          # training; detach: Ctrl+b, then d
 tail -f ~/seg_flick.log
 tmux attach -t slack_flick        # Slack messages (test_scripts_flick/watch.sh)
 ```
 
-To resume after a restart, use the commands at the top of `test_scripts_flick/run_flick_and_seeds.sh` and `watch.sh`. While it runs, don't edit or pull `Segmentation/` or `Module/`, and don't run other GPU jobs.
+To resume after a restart, use the commands at the top of `test_scripts_flick/run_flick_and_seeds.sh` and `watch.sh`. While it runs (finished 2026-12-31), don't edit or pull `Segmentation/` or `Module/`, and don't run other GPU jobs.
 
 ## Node and disk
 
@@ -131,5 +152,5 @@ rsync -a --exclude='*.pt' ~/Convolutional-Linear-Attention/Segmentation/{eval_sa
 
 ## Still to do
 
-- [ ] **When the FLICK and seed runs finish:** add FLICK and the means over seeds to the README, then fill in the paper.
+- [ ] **Paper:** fill in the tables, using the means over seeds for SegFormer-B2 and PSPNet.
 - [ ] **VOC:** U-Net and SegFormer train from scratch and stay weak there. Use the models with pretrained backbones for VOC claims.

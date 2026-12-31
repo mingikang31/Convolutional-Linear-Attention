@@ -1,0 +1,23 @@
+{
+  "miou": 0.947392584959321,
+  "pixel_acc": 0.987790603010681,
+  "mean_acc": 0.9719695391195882,
+  "mdice": 0.9725797631826762,
+  "iou_per_class": {
+    "background": 0.9861020878038874,
+    "bird": 0.9086830821147546
+  },
+  "fg_iou": 0.9086830821147546,
+  "fg_dice": 0.9521571083534364,
+  "ms_per_image": 7.389652704312744,
+  "checkpoint": "/home/exouser/Convolutional-Linear-Attention/Segmentation/results_sameinit/cub/pspnet_rep_mha_s1/000-cub-pspnet-rep-mha/last.pt",
+  "epoch": 50,
+  "split": "test",
+  "num_images": 5794,
+  "dataset": "cub",
+  "model": "pspnet",
+  "attention": "rep-mha",
+  "image_size": 256,
+  "params": 28764738,
+  "val_miou": 0.9466167947576646
+}

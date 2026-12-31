@@ -11,6 +11,8 @@ __pycache__/
 
 Segmentation/data/
 *.pt
+*.pth
+*.ckpt
 *.npz
 
 # unpublished paper draft

@@ -1,0 +1,23 @@
+{
+  "miou": 0.9305882711351344,
+  "pixel_acc": 0.9673818884978865,
+  "mean_acc": 0.967428600225264,
+  "mdice": 0.9639260056260427,
+  "iou_per_class": {
+    "background": 0.9513936445260716,
+    "pet": 0.9097828977441973
+  },
+  "fg_iou": 0.9097828977441973,
+  "fg_dice": 0.9527605455246428,
+  "ms_per_image": 22.36581104547374,
+  "checkpoint": "/home/exouser/Convolutional-Linear-Attention/Segmentation/results_sameinit/pets/segformer_b2_flick_conv3_s1/000-pets-segformer-b2-flick-conv3-r8/last.pt",
+  "epoch": 80,
+  "split": "test",
+  "num_images": 3669,
+  "dataset": "pets",
+  "model": "segformer-b2",
+  "attention": "flick-conv3-r8",
+  "image_size": 256,
+  "params": 21892482,
+  "val_miou": 0.9377475184741799
+}

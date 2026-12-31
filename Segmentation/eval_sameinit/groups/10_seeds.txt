@@ -1,0 +1,11 @@
+# Seeds 1 and 2: SegFormer-B2 and PSPNet
+segformer_b2_mha_s1|segformer-b2|--attention mha --seed 1
+segformer_b2_cla_s1|segformer-b2|--attention cla --seed 1
+pspnet_s1|pspnet|--attention none --seed 1
+pspnet_rep_mha_s1|pspnet|--attn-mode replace --attention mha --seed 1
+pspnet_rep_cla_s1|pspnet|--attn-mode replace --attention cla --seed 1
+segformer_b2_mha_s2|segformer-b2|--attention mha --seed 2
+segformer_b2_cla_s2|segformer-b2|--attention cla --seed 2
+pspnet_s2|pspnet|--attention none --seed 2
+pspnet_rep_mha_s2|pspnet|--attn-mode replace --attention mha --seed 2
+pspnet_rep_cla_s2|pspnet|--attn-mode replace --attention cla --seed 2
