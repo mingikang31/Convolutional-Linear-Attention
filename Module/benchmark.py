@@ -16,7 +16,11 @@ Suites (--suite):
              Softmax attention appears twice: "(SDPA)" = F.scaled_dot_product_attention (FlashAttention /
              memory-efficient kernels where available) and "(explicit)" = softmax(Q K^T / sqrt(d)) V with the
              full N x N matrix in memory, the standard baseline (it runs out of memory first).
+             FLICK (Module/FLICK_3D.py, channel-first) in the four trained configurations: one global summary,
+             k=2 regions per axis, the input-dependent k=3 conv readout with K/V pooled to 8 per axis, and the
+             learned static k=3 conv control. CLA's 3x3 dynamic kernel (the best CLA in DiT) is listed with them.
   cla        CLA options: feature maps, conv backend, QKV kernel 3, K/V stride 2, local branch, block mixing,
+             dynamic kernel 2,
              causal (1D), and "flattened to 1D" (a channel-first flatten is a free view: this row isolates the
              cost of the token layers' (B, N, C) transpose).
   all        both.
@@ -45,6 +49,7 @@ import torch.nn as nn
 
 from Module import ConvLinearAttention, ConvMultiHeadAttention, MultiHeadAttention, MultiHeadLinearAttention
 from Module.factory import build_token_attention
+from Module.FLICK_3D import FLICKAttentionNd
 
 
 class OnTokens(nn.Module):
@@ -81,6 +86,10 @@ def _tokens(kind, **kw):
     return lambda C, h, d, dev: OnTokens(build_token_attention(kind, C, h, **kw))
 
 
+def _flick(readout, k=1, reduction=0):
+    return lambda C, h, d, dev: FLICKAttentionNd(C, h, d, readout=readout, k=k, reduction=reduction)
+
+
 def _fast_convnn(C, h, d, dev):
     if dev.type != "cuda":
         return None
@@ -100,6 +109,11 @@ LAYERS = [
     ("MHLA, flattened tokens", "attention", lambda C, h, d, dev: OnTokens(MultiHeadLinearAttention(C, h))),
     ("CLA (elu, bmm)", "attention", _cla(backend="einsum")),
     ("CLA conv backend", "attention", _cla(backend="conv")),
+    ("CLA dynamic kernel 3", "attention", _cla(dynamic_kernel_size=3)),
+    ("FLICK linear (1 summary)", "attention", _flick("sector")),
+    ("FLICK regional k=2", "attention", _flick("sector", k=2)),
+    ("FLICK conv readout k=3, K/V pooled to 8", "attention", _flick("conv", k=3, reduction=8)),
+    ("FLICK static conv k=3 (control)", "attention", _flick("static", k=3)),
     ("KVT top-100, flattened", "attention", _tokens("kvt", topk=100)),
     ("ConvNN k=9, flattened", "attention", _tokens("convnn", convnn_k=9)),
     ("ConvNN sampled 32, flattened", "attention", _tokens("convnn-sampled", convnn_k=9, num_samples=32)),
@@ -112,6 +126,7 @@ LAYERS = [
     ("CLA local 3", "cla", _cla(local_kernel_size=3)),
     ("CLA blocks 4", "cla", _cla(num_blocks=4)),
     ("CLA blocks 4 + local 3", "cla", _cla(num_blocks=4, local_kernel_size=3)),
+    ("CLA dynamic kernel 2", "cla", _cla(dynamic_kernel_size=2)),
     ("CLA causal (1D, chunked)", "cla",
      lambda C, h, d, dev: ConvLinearAttention(C, h, dims=1, causal=True) if d == 1 else None),
     ("CLA flattened to 1D", "cla",

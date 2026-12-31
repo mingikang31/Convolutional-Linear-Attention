@@ -231,7 +231,7 @@ python -m Module.benchmark --dim 256 --heads 8 --batch 4 --sizes 16 32 64 96 --i
 - 2D on all CPU cores: fp32 training and inference.
 - 1D / 2D / 3D at equal token counts, with every attention and every CLA option: GPU bf16, GPU fp32, CPU.
 
-`PASSES="..."` picks a subset. The output is a JSON and a Markdown table per pass, combined in `Module/benchmark_results/<host>_<time>/all.md`. Use an idle GPU: the script stops if another process is using it. `benchmark.py` also takes:
+`PASSES="..."` picks a subset, and `LAYERS="FLICK|CLA dynamic|tokens (SDPA)"` times only layers whose name contains one of the `|`-separated strings. The output is a JSON and a Markdown table per pass, combined in `Module/benchmark_results/<host>_<time>/all.md`. Use an idle GPU: the script stops if another process is using it. `benchmark.py` also takes:
 
 - `--repeats`: number of timing runs; the table shows the median (min–max).
 - `--amp bf16|fp16`: autocast precision.
@@ -242,8 +242,8 @@ python -m Module.benchmark --dim 256 --heads 8 --batch 4 --sizes 16 32 64 96 --i
 - `--out`: save JSON and Markdown.
 - `--dims 1 2 3 --tokens 256 1024 ...`: splits each N = 2^k over the dims, e.g. 4096 → (4096,), (64, 64), (16, 16, 16).
 - `--suite attention|cla|all`:
-  - `attention`: every attention type. Softmax attention appears twice: `(SDPA)` and `(explicit)`. The explicit path is `MultiHeadAttention(..., fused=False)` or `ConvMultiHeadAttention(..., fused=False)`; it computes the same layer (checked in `test_explicit_softmax_matches_fused`).
-  - `cla`: the CLA options (feature maps, QKV kernel 3, K/V stride 2, local branch, block mixing, causal 1D) plus "CLA flattened to 1D". That flatten is a free view on a channel-first map, so the row isolates the token layers' transpose cost.
+  - `attention`: every attention type. Softmax attention appears twice: `(SDPA)` and `(explicit)`. The explicit path is `MultiHeadAttention(..., fused=False)` or `ConvMultiHeadAttention(..., fused=False)`; it computes the same layer (checked in `test_explicit_softmax_matches_fused`). FLICK (`Module/FLICK_3D.py`) appears in its four trained configurations (linear, regional k=2, conv readout k=3 with K/V pooled to 8, static k=3 control), next to CLA's 3×3 dynamic kernel.
+  - `cla`: the CLA options (feature maps, QKV kernel 3, K/V stride 2, local branch, block mixing, dynamic kernel 2, causal 1D) plus "CLA flattened to 1D". That flatten is a free view on a channel-first map, so the row isolates the token layers' transpose cost.
 
 <details>
 <summary>Earlier run: Apple M4 laptop (MPS)</summary>

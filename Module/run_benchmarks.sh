@@ -46,6 +46,14 @@ CPU_TOKENS=${CPU_TOKENS:-"256 1024 4096"}
 ALL_PASSES="gpu_fp32 gpu_tf32 gpu_bf16 gpu_bf16_inference gpu_bf16_batch16 cpu_fp32 cpu_fp32_inference
             gpu_bf16_dims gpu_fp32_dims cpu_fp32_dims"
 PASSES=${PASSES:-$ALL_PASSES}
+# Only layers whose name contains one of these |-separated strings (case-insensitive), e.g.
+#   LAYERS="FLICK|CLA dynamic|tokens (SDPA)|CLA conv backend" bash run_benchmarks.sh
+LAYERS=${LAYERS:-}
+LAYER_ARGS=()
+if [ -n "$LAYERS" ]; then
+  IFS='|' read -ra LAYER_LIST <<< "$LAYERS"
+  LAYER_ARGS=(--layers "${LAYER_LIST[@]}")
+fi
 
 cd "$REPO"
 mkdir -p "$OUT"
@@ -69,7 +77,7 @@ run() {  # run NAME ARGS...: one benchmark.py call, its output also in NAME.log 
   echo
   echo "=== $name: $* ($(date +%H:%M:%S))"
   if ! "$PY" -m Module.benchmark --dim "$DIM" --heads "$HEADS" --repeats "$REPEATS" --out "$OUT/$name.json" "$@" \
-      2>&1 | tee "$OUT/$name.log"; then
+      ${LAYER_ARGS[@]+"${LAYER_ARGS[@]}"} 2>&1 | tee "$OUT/$name.log"; then
     FAILED+=("$name")
   fi
 }
