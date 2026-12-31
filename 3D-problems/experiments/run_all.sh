@@ -22,6 +22,8 @@
 #   11_flick              Moving MNIST 1,280 positions, Spleen and Hippocampus UNETR p8
 #   12_flick_seeds        seeds 1 and 2 on Moving MNIST and Spleen
 #   13_flick_fine         Moving MNIST, 10,240 positions
+# Fourth round (run with experiments/run_round4.sh):
+#   14_local_kernel_fine  MHA / MHLA / CLA with the local branch, Moving MNIST, 10,240 positions
 #
 # Safe to stop and restart: finished runs (metrics.json present) are skipped, a run with last.pt but no
 # metrics.json is only evaluated, so a restart resumes with the first unfinished run (an interrupted training

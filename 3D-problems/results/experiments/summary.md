@@ -281,3 +281,17 @@ Not finished: mmnist/convnn_fast
 | fine_flick_conv3 | 9.47 | 100.33 | 226.20 | 0.6396 | 16.29 | 117.73 | 0.408 | 20.2 | 7.09 |
 | fine_flick_static3 | 11.43 | 86.64 | 198.20 | 0.6645 | 17.21 | 116.17 | 0.255 | 13.3 | 4.43 |
 
+## 14_local_kernel_fine: Local 3x3x3 branch on 10,240 tokens (Moving MNIST 1x2x2)
+
+**mmnist_fine**
+
+| name | params (M) | MSE ↓ | MAE ↓ | SSIM ↑ | PSNR ↑ | MSE frame 10 ↓ | s/step | peak GiB | train h |
+|---|---|---|---|---|---|---|---|---|---|
+| fine_mha | 8.94 | 72.53 | 169.98 | 0.7450 | 17.90 | 97.57 | 0.411 | 13.3 | 7.14 |
+| fine_mhla | 8.94 | 111.12 | 250.42 | 0.5511 | 15.82 | 123.34 | 0.231 | 18.4 | 4.01 |
+| fine_cla | 8.94 | 111.78 | 252.52 | 0.5393 | 15.79 | 124.09 | 0.247 | 19.0 | 4.29 |
+| fine_cla_blk2_loc3 | 9.00 | 60.27 | 139.45 | 0.8164 | 18.95 | 86.48 | 0.412 | 20.3 | 7.16 |
+| fine_mha_loc3 | 9.00 | 47.26 | 111.35 | 0.8608 | 20.19 | 66.28 | 0.550 | 13.9 | 9.54 |
+
+Not finished: mmnist_fine/fine_mhla_loc3, mmnist_fine/fine_cla_loc3
+

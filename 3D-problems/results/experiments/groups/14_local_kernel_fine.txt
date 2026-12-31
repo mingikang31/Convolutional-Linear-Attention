@@ -1,0 +1,8 @@
+# Local 3x3x3 branch on 10,240 tokens (Moving MNIST 1x2x2)
+mmnist_fine|fine_mha|--attention mha
+mmnist_fine|fine_mhla|--attention mhla
+mmnist_fine|fine_cla|--attention cla
+mmnist_fine|fine_cla_blk2_loc3|--attention cla --attn-num-blocks 2 --attn-local-kernel 3
+mmnist_fine|fine_mha_loc3|--attention mha --attn-local-kernel 3
+mmnist_fine|fine_mhla_loc3|--attention mhla --attn-local-kernel 3
+mmnist_fine|fine_cla_loc3|--attention cla --attn-local-kernel 3
