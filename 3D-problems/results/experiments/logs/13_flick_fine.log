@@ -1,0 +1,73 @@
+##### 13_flick_fine: FLICK on 10,240 tokens (Moving MNIST 1x2x2) (7 configurations)
+=== [13_flick_fine] mmnist_fine fine_mha: done (/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist_fine/fine_mha/000-mmnist-t1x2x2-mha)
+=== [13_flick_fine] mmnist_fine fine_mhla: done (/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist_fine/fine_mhla/000-mmnist-t1x2x2-mhla)
+=== [13_flick_fine] mmnist_fine fine_cla: done (/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist_fine/fine_cla/000-mmnist-t1x2x2-cla)
+=== [13_flick_fine] mmnist_fine fine_flick_linear: training --attention flick --attn-flick-readout sector --attn-flick-k 1 - 14:41:57
+[[34m2026-12-29 14:42:01[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist_fine/fine_flick_linear/000-mmnist-t1x2x2-flick-sector1
+[[34m2026-12-29 14:42:01[0m] Args: {'data_root': '/home/exouser/3d_data', 'download': True, 'train_size': 10000, 'val_size': 1000, 'test_set': 'official', 'test_size': 10000, 'model': 'stt', 'dim': 256, 'depth': 8, 'tubelet': [1, 2, 2], 'drop_path': 0.0, 'attention': 'flick', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'attn_flick_readout': 'sector', 'attn_flick_k': 1, 'attn_flick_reduction': 0, 'attn_flick_phi': 'elu1', 'epochs': 100, 'batch_size': 16, 'lr': 0.001, 'weight_decay': 0.05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist_fine/fine_flick_linear', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-29 14:42:01[0m] Model: stt t1x2x2-flick-sector1, 9,468,673 parameters, token grid [10, 32, 32] (10,240 positions)
+[[34m2026-12-29 14:42:01[0m] Training 100 epochs x 625 steps = 62,500 steps
+[[34m2026-12-29 15:16:19[0m] epoch 10/100  loss 0.03666  val MSE 151.06  SSIM 0.2201  (204 s/epoch, peak 19.5 GiB)
+[[34m2026-12-29 15:50:32[0m] epoch 20/100  loss 0.03233  val MSE 131.89  SSIM 0.3479  (204 s/epoch, peak 19.5 GiB)
+[[34m2026-12-29 16:24:45[0m] epoch 30/100  loss 0.03035  val MSE 124.64  SSIM 0.4774  (204 s/epoch, peak 19.5 GiB)
+[[34m2026-12-29 16:58:59[0m] epoch 40/100  loss 0.02952  val MSE 121.77  SSIM 0.4555  (204 s/epoch, peak 19.5 GiB)
+[[34m2026-12-29 17:33:12[0m] epoch 50/100  loss 0.02923  val MSE 119.52  SSIM 0.4092  (204 s/epoch, peak 19.5 GiB)
+[[34m2026-12-29 18:07:25[0m] epoch 60/100  loss 0.02862  val MSE 117.44  SSIM 0.4410  (204 s/epoch, peak 19.5 GiB)
+[[34m2026-12-29 18:41:39[0m] epoch 70/100  loss 0.02805  val MSE 115.63  SSIM 0.4869  (204 s/epoch, peak 19.5 GiB)
+[[34m2026-12-29 19:15:52[0m] epoch 80/100  loss 0.02757  val MSE 113.75  SSIM 0.5406  (204 s/epoch, peak 19.5 GiB)
+[[34m2026-12-29 19:50:06[0m] epoch 90/100  loss 0.02733  val MSE 112.58  SSIM 0.5198  (204 s/epoch, peak 19.5 GiB)
+[[34m2026-12-29 20:24:20[0m] epoch 100/100  loss 0.02733  val MSE 112.29  SSIM 0.5175  (204 s/epoch, peak 19.5 GiB)
+[[34m2026-12-29 20:24:20[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist_fine/fine_flick_linear/000-mmnist-t1x2x2-flick-sector1/last.pt after 5.68 h of training
+[[34m2026-12-29 20:25:55[0m] Test (official, 10000 sequences): MSE 113.39  MAE 257.47  SSIM 0.5153  PSNR 15.74
+=== [13_flick_fine] mmnist_fine fine_flick_regional2: training --attention flick --attn-flick-readout sector --attn-flick-k 2 - 20:25:59
+[[34m2026-12-29 20:26:02[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist_fine/fine_flick_regional2/000-mmnist-t1x2x2-flick-sector2
+[[34m2026-12-29 20:26:02[0m] Args: {'data_root': '/home/exouser/3d_data', 'download': True, 'train_size': 10000, 'val_size': 1000, 'test_set': 'official', 'test_size': 10000, 'model': 'stt', 'dim': 256, 'depth': 8, 'tubelet': [1, 2, 2], 'drop_path': 0.0, 'attention': 'flick', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'attn_flick_readout': 'sector', 'attn_flick_k': 2, 'attn_flick_reduction': 0, 'attn_flick_phi': 'elu1', 'epochs': 100, 'batch_size': 16, 'lr': 0.001, 'weight_decay': 0.05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist_fine/fine_flick_regional2', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-29 20:26:02[0m] Model: stt t1x2x2-flick-sector2, 9,468,673 parameters, token grid [10, 32, 32] (10,240 positions)
+[[34m2026-12-29 20:26:02[0m] Training 100 epochs x 625 steps = 62,500 steps
+[[34m2026-12-29 21:09:07[0m] epoch 10/100  loss 0.03529  val MSE 145.15  SSIM 0.2061  (257 s/epoch, peak 19.6 GiB)
+[[34m2026-12-29 21:52:09[0m] epoch 20/100  loss 0.03355  val MSE 137.82  SSIM 0.2128  (257 s/epoch, peak 19.6 GiB)
+[[34m2026-12-29 22:35:10[0m] epoch 30/100  loss 0.03192  val MSE 130.72  SSIM 0.3557  (257 s/epoch, peak 19.6 GiB)
+[[34m2026-12-29 23:18:11[0m] epoch 40/100  loss 0.03036  val MSE 123.93  SSIM 0.3509  (257 s/epoch, peak 19.6 GiB)
+[[34m2026-12-30 00:01:13[0m] epoch 50/100  loss 0.02902  val MSE 117.38  SSIM 0.4300  (257 s/epoch, peak 19.6 GiB)
+[[34m2026-12-30 00:44:14[0m] epoch 60/100  loss 0.02757  val MSE 112.18  SSIM 0.5406  (257 s/epoch, peak 19.6 GiB)
+[[34m2026-12-30 01:27:17[0m] epoch 70/100  loss 0.02648  val MSE 108.30  SSIM 0.5900  (257 s/epoch, peak 19.6 GiB)
+[[34m2026-12-30 02:10:18[0m] epoch 80/100  loss 0.02569  val MSE 105.62  SSIM 0.5781  (257 s/epoch, peak 19.6 GiB)
+[[34m2026-12-30 02:53:20[0m] epoch 90/100  loss 0.02538  val MSE 103.83  SSIM 0.6070  (257 s/epoch, peak 19.6 GiB)
+[[34m2026-12-30 03:36:21[0m] epoch 100/100  loss 0.02531  val MSE 103.40  SSIM 0.6034  (257 s/epoch, peak 19.6 GiB)
+[[34m2026-12-30 03:36:21[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist_fine/fine_flick_regional2/000-mmnist-t1x2x2-flick-sector2/last.pt after 7.14 h of training
+[[34m2026-12-30 03:38:14[0m] Test (official, 10000 sequences): MSE 105.01  MAE 238.13  SSIM 0.6012  PSNR 16.05
+=== [13_flick_fine] mmnist_fine fine_flick_conv3: training --attention flick --attn-flick-readout conv --attn-flick-k 3 --attn-flick-reduction 8 - 03:38:18
+[[34m2026-12-30 03:38:21[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist_fine/fine_flick_conv3/000-mmnist-t1x2x2-flick-conv3-r8
+[[34m2026-12-30 03:38:21[0m] Args: {'data_root': '/home/exouser/3d_data', 'download': True, 'train_size': 10000, 'val_size': 1000, 'test_set': 'official', 'test_size': 10000, 'model': 'stt', 'dim': 256, 'depth': 8, 'tubelet': [1, 2, 2], 'drop_path': 0.0, 'attention': 'flick', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'attn_flick_readout': 'conv', 'attn_flick_k': 3, 'attn_flick_reduction': 8, 'attn_flick_phi': 'elu1', 'epochs': 100, 'batch_size': 16, 'lr': 0.001, 'weight_decay': 0.05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist_fine/fine_flick_conv3', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-30 03:38:21[0m] Model: stt t1x2x2-flick-conv3-r8, 9,468,673 parameters, token grid [10, 32, 32] (10,240 positions)
+[[34m2026-12-30 03:38:21[0m] Training 100 epochs x 625 steps = 62,500 steps
+[[34m2026-12-30 04:21:15[0m] epoch 10/100  loss 0.03307  val MSE 134.76  SSIM 0.2580  (256 s/epoch, peak 20.2 GiB)
+[[34m2026-12-30 05:04:00[0m] epoch 20/100  loss 0.02928  val MSE 120.00  SSIM 0.5159  (255 s/epoch, peak 20.2 GiB)
+[[34m2026-12-30 05:46:44[0m] epoch 30/100  loss 0.02793  val MSE 114.38  SSIM 0.4955  (255 s/epoch, peak 20.2 GiB)
+[[34m2026-12-30 06:29:29[0m] epoch 40/100  loss 0.02699  val MSE 110.36  SSIM 0.4836  (255 s/epoch, peak 20.2 GiB)
+[[34m2026-12-30 07:12:15[0m] epoch 50/100  loss 0.02646  val MSE 107.62  SSIM 0.5298  (255 s/epoch, peak 20.2 GiB)
+[[34m2026-12-30 07:55:00[0m] epoch 60/100  loss 0.02569  val MSE 104.73  SSIM 0.6252  (255 s/epoch, peak 20.2 GiB)
+[[34m2026-12-30 08:37:43[0m] epoch 70/100  loss 0.02501  val MSE 102.10  SSIM 0.6333  (255 s/epoch, peak 20.2 GiB)
+[[34m2026-12-30 09:20:28[0m] epoch 80/100  loss 0.02443  val MSE 100.08  SSIM 0.6358  (255 s/epoch, peak 20.2 GiB)
+[[34m2026-12-30 10:03:11[0m] epoch 90/100  loss 0.02417  val MSE 98.95  SSIM 0.6166  (255 s/epoch, peak 20.2 GiB)
+[[34m2026-12-30 10:45:55[0m] epoch 100/100  loss 0.02414  val MSE 98.55  SSIM 0.6422  (255 s/epoch, peak 20.2 GiB)
+[[34m2026-12-30 10:45:55[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist_fine/fine_flick_conv3/000-mmnist-t1x2x2-flick-conv3-r8/last.pt after 7.09 h of training
+[[34m2026-12-30 10:47:53[0m] Test (official, 10000 sequences): MSE 100.33  MAE 226.20  SSIM 0.6396  PSNR 16.29
+=== [13_flick_fine] mmnist_fine fine_flick_static3: training --attention flick --attn-flick-readout static --attn-flick-k 3 - 10:47:57
+[[34m2026-12-30 10:48:00[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist_fine/fine_flick_static3/000-mmnist-t1x2x2-flick-static3
+[[34m2026-12-30 10:48:00[0m] Args: {'data_root': '/home/exouser/3d_data', 'download': True, 'train_size': 10000, 'val_size': 1000, 'test_set': 'official', 'test_size': 10000, 'model': 'stt', 'dim': 256, 'depth': 8, 'tubelet': [1, 2, 2], 'drop_path': 0.0, 'attention': 'flick', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'attn_flick_readout': 'static', 'attn_flick_k': 3, 'attn_flick_reduction': 0, 'attn_flick_phi': 'elu1', 'epochs': 100, 'batch_size': 16, 'lr': 0.001, 'weight_decay': 0.05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist_fine/fine_flick_static3', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-30 10:48:00[0m] Model: stt t1x2x2-flick-static3, 11,430,657 parameters, token grid [10, 32, 32] (10,240 positions)
+[[34m2026-12-30 10:48:00[0m] Training 100 epochs x 625 steps = 62,500 steps
+[[34m2026-12-30 11:14:59[0m] epoch 10/100  loss 0.03217  val MSE 130.55  SSIM 0.3265  (159 s/epoch, peak 13.3 GiB)
+[[34m2026-12-30 11:41:40[0m] epoch 20/100  loss 0.02969  val MSE 120.69  SSIM 0.4061  (159 s/epoch, peak 13.3 GiB)
+[[34m2026-12-30 12:08:21[0m] epoch 30/100  loss 0.02767  val MSE 111.93  SSIM 0.4521  (160 s/epoch, peak 13.3 GiB)
+[[34m2026-12-30 12:35:02[0m] epoch 40/100  loss 0.02569  val MSE 103.88  SSIM 0.5078  (159 s/epoch, peak 13.3 GiB)
+[[34m2026-12-30 13:01:43[0m] epoch 50/100  loss 0.02413  val MSE 97.36  SSIM 0.5109  (159 s/epoch, peak 13.3 GiB)
+[[34m2026-12-30 13:28:24[0m] epoch 60/100  loss 0.02277  val MSE 92.20  SSIM 0.5857  (159 s/epoch, peak 13.3 GiB)
+[[34m2026-12-30 13:55:06[0m] epoch 70/100  loss 0.02175  val MSE 88.64  SSIM 0.6507  (159 s/epoch, peak 13.3 GiB)
+[[34m2026-12-30 14:21:48[0m] epoch 80/100  loss 0.02084  val MSE 84.58  SSIM 0.6624  (159 s/epoch, peak 13.3 GiB)
+[[34m2026-12-30 14:48:29[0m] epoch 90/100  loss 0.02041  val MSE 82.53  SSIM 0.6540  (159 s/epoch, peak 13.3 GiB)
+[[34m2026-12-30 15:15:10[0m] epoch 100/100  loss 0.02009  val MSE 81.96  SSIM 0.6738  (159 s/epoch, peak 13.3 GiB)
+[[34m2026-12-30 15:15:10[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist_fine/fine_flick_static3/000-mmnist-t1x2x2-flick-static3/last.pt after 4.43 h of training
+[[34m2026-12-30 15:16:26[0m] Test (official, 10000 sequences): MSE 86.64  MAE 198.20  SSIM 0.6645  PSNR 17.21
+##### 13_flick_fine: done (tables: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/summary.md)

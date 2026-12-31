@@ -1,0 +1,17 @@
+[[34m2026-12-29 02:54:10[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unetr_p8_flick_conv3_s1/000-spleen-unetr-p8-base-flick-conv3-r8
+[[34m2026-12-29 02:54:10[0m] Args: {'task': 'spleen', 'data_root': '/home/exouser/3d_data', 'download': True, 'crop_size': [96, 96, 96], 'samples_per_volume': 4, 'pos_fraction': 0.5, 'sw_overlap': 0.5, 'sw_batch': 4, 'model': 'unetr', 'base_channels': 32, 'unetr_size': 'base', 'patch_size': 8, 'drop_path': 0.0, 'attention': 'flick', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'attn_flick_readout': 'conv', 'attn_flick_k': 3, 'attn_flick_reduction': 8, 'attn_flick_phi': 'elu1', 'epochs': 300, 'batch_size': 2, 'lr': 0.0001, 'weight_decay': 1e-05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 1, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unetr_p8_flick_conv3_s1', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-29 02:54:12[0m] spleen: 29 train / 4 val / 8 test cases, volume size per axis (231, 231, 96) .. (330, 330, 258), crop (96, 96, 96)
+[[34m2026-12-29 02:54:13[0m] Model: unetr p8-base-flick-conv3-r8, 95,357,970 parameters
+[[34m2026-12-29 02:54:13[0m] Training 300 epochs x 58 steps = 17,400 steps
+[[34m2026-12-29 02:58:49[0m] epoch 30/300  loss 0.6421  val Dice 0.3184  (9 s/epoch, peak 6.1 GiB)
+[[34m2026-12-29 03:03:20[0m] epoch 60/300  loss 0.5166  val Dice 0.3557  (9 s/epoch, peak 6.1 GiB)
+[[34m2026-12-29 03:07:51[0m] epoch 90/300  loss 0.4989  val Dice 0.6538  (9 s/epoch, peak 6.1 GiB)
+[[34m2026-12-29 03:12:21[0m] epoch 120/300  loss 0.3177  val Dice 0.6716  (9 s/epoch, peak 6.1 GiB)
+[[34m2026-12-29 03:16:51[0m] epoch 150/300  loss 0.2946  val Dice 0.7051  (9 s/epoch, peak 6.1 GiB)
+[[34m2026-12-29 03:21:21[0m] epoch 180/300  loss 0.3189  val Dice 0.9035  (9 s/epoch, peak 6.1 GiB)
+[[34m2026-12-29 03:25:51[0m] epoch 210/300  loss 0.3269  val Dice 0.9040  (9 s/epoch, peak 6.1 GiB)
+[[34m2026-12-29 03:30:22[0m] epoch 240/300  loss 0.1967  val Dice 0.8807  (9 s/epoch, peak 6.1 GiB)
+[[34m2026-12-29 03:34:51[0m] epoch 270/300  loss 0.2132  val Dice 0.9211  (9 s/epoch, peak 6.1 GiB)
+[[34m2026-12-29 03:39:21[0m] epoch 300/300  loss 0.2213  val Dice 0.9219  (9 s/epoch, peak 6.1 GiB)
+[[34m2026-12-29 03:39:21[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unetr_p8_flick_conv3_s1/000-spleen-unetr-p8-base-flick-conv3-r8/last.pt after 0.73 h of training
+[[34m2026-12-29 03:39:42[0m] Test (8 cases): mean Dice 0.8140 (spleen 0.8140), IoU 0.7156, 2.53 s/case
