@@ -1,0 +1,274 @@
+##### 04_spleen: Spleen (MSD Task09): 3D U-Net and UNETR with attention swapped (15 configurations)
+=== [04_spleen] spleen unet3d: training --model unet3d --attention none - 19:56:45
+[[34m2026-12-24 19:58:09[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unet3d/000-spleen-unet3d-none
+[[34m2026-12-24 19:58:09[0m] Args: {'task': 'spleen', 'data_root': '/home/exouser/3d_data', 'download': True, 'crop_size': [96, 96, 96], 'samples_per_volume': 4, 'pos_fraction': 0.5, 'sw_overlap': 0.5, 'sw_batch': 4, 'model': 'unet3d', 'base_channels': 32, 'unetr_size': 'base', 'patch_size': 16, 'drop_path': 0.0, 'attention': 'none', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 300, 'batch_size': 2, 'lr': 0.0003, 'weight_decay': 1e-05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unet3d', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-24 19:58:11[0m] spleen: 29 train / 4 val / 8 test cases, volume size per axis (231, 231, 96) .. (330, 330, 258), crop (96, 96, 96)
+[[34m2026-12-24 19:58:12[0m] Model: unet3d none, 16,544,130 parameters
+[[34m2026-12-24 19:58:12[0m] Training 300 epochs x 58 steps = 17,400 steps
+downloading https://msd-for-monai.s3-us-west-2.amazonaws.com/Task09_Spleen.tar
+extracting /home/exouser/3d_data/Task09_Spleen.tar
+[[34m2026-12-24 20:00:14[0m] epoch 30/300  loss 0.3537  val Dice 0.5755  (4 s/epoch, peak 4.6 GiB)
+[[34m2026-12-24 20:02:12[0m] epoch 60/300  loss 0.3928  val Dice 0.4488  (4 s/epoch, peak 4.6 GiB)
+[[34m2026-12-24 20:04:10[0m] epoch 90/300  loss 0.2588  val Dice 0.6645  (4 s/epoch, peak 4.6 GiB)
+[[34m2026-12-24 20:06:08[0m] epoch 120/300  loss 0.2311  val Dice 0.7489  (4 s/epoch, peak 4.6 GiB)
+[[34m2026-12-24 20:08:07[0m] epoch 150/300  loss 0.2323  val Dice 0.7166  (4 s/epoch, peak 4.6 GiB)
+[[34m2026-12-24 20:10:05[0m] epoch 180/300  loss 0.2252  val Dice 0.9344  (4 s/epoch, peak 4.6 GiB)
+[[34m2026-12-24 20:12:03[0m] epoch 210/300  loss 0.2036  val Dice 0.7448  (4 s/epoch, peak 4.6 GiB)
+[[34m2026-12-24 20:14:01[0m] epoch 240/300  loss 0.1838  val Dice 0.8656  (4 s/epoch, peak 4.6 GiB)
+[[34m2026-12-24 20:16:00[0m] epoch 270/300  loss 0.1383  val Dice 0.9649  (4 s/epoch, peak 4.6 GiB)
+[[34m2026-12-24 20:17:59[0m] epoch 300/300  loss 0.1945  val Dice 0.9588  (4 s/epoch, peak 4.6 GiB)
+[[34m2026-12-24 20:17:59[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unet3d/000-spleen-unet3d-none/last.pt after 0.32 h of training
+[[34m2026-12-24 20:18:09[0m] Test (8 cases): mean Dice 0.9094 (spleen 0.9094), IoU 0.8369, 1.15 s/case
+=== [04_spleen] spleen unet3d_mha_lv2: training --model unet3d --attention mha --attn-levels 2 - 20:18:11
+[[34m2026-12-24 20:18:15[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unet3d_mha_lv2/000-spleen-unet3d-mha-lv2
+[[34m2026-12-24 20:18:15[0m] Args: {'task': 'spleen', 'data_root': '/home/exouser/3d_data', 'download': True, 'crop_size': [96, 96, 96], 'samples_per_volume': 4, 'pos_fraction': 0.5, 'sw_overlap': 0.5, 'sw_batch': 4, 'model': 'unet3d', 'base_channels': 32, 'unetr_size': 'base', 'patch_size': 16, 'drop_path': 0.0, 'attention': 'mha', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 2, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 300, 'batch_size': 2, 'lr': 0.0003, 'weight_decay': 1e-05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unet3d_mha_lv2', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-24 20:18:17[0m] spleen: 29 train / 4 val / 8 test cases, volume size per axis (231, 231, 96) .. (330, 330, 258), crop (96, 96, 96)
+[[34m2026-12-24 20:18:17[0m] Model: unet3d mha-lv2, 18,566,850 parameters
+[[34m2026-12-24 20:18:17[0m] Training 300 epochs x 58 steps = 17,400 steps
+[[34m2026-12-24 20:20:23[0m] epoch 30/300  loss 0.4098  val Dice 0.5461  (4 s/epoch, peak 4.6 GiB)
+[[34m2026-12-24 20:22:24[0m] epoch 60/300  loss 0.2752  val Dice 0.6840  (4 s/epoch, peak 4.6 GiB)
+[[34m2026-12-24 20:24:25[0m] epoch 90/300  loss 0.2678  val Dice 0.8559  (4 s/epoch, peak 4.6 GiB)
+[[34m2026-12-24 20:26:26[0m] epoch 120/300  loss 0.2630  val Dice 0.8571  (4 s/epoch, peak 4.6 GiB)
+[[34m2026-12-24 20:28:28[0m] epoch 150/300  loss 0.2415  val Dice 0.8543  (4 s/epoch, peak 4.6 GiB)
+[[34m2026-12-24 20:30:29[0m] epoch 180/300  loss 0.2423  val Dice 0.8492  (4 s/epoch, peak 4.6 GiB)
+[[34m2026-12-24 20:32:30[0m] epoch 210/300  loss 0.2143  val Dice 0.9260  (4 s/epoch, peak 4.6 GiB)
+[[34m2026-12-24 20:34:32[0m] epoch 240/300  loss 0.2151  val Dice 0.9172  (4 s/epoch, peak 4.6 GiB)
+[[34m2026-12-24 20:36:34[0m] epoch 270/300  loss 0.1507  val Dice 0.9500  (4 s/epoch, peak 4.6 GiB)
+[[34m2026-12-24 20:38:36[0m] epoch 300/300  loss 0.2874  val Dice 0.9602  (4 s/epoch, peak 4.6 GiB)
+[[34m2026-12-24 20:38:36[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unet3d_mha_lv2/000-spleen-unet3d-mha-lv2/last.pt after 0.33 h of training
+[[34m2026-12-24 20:38:46[0m] Test (8 cases): mean Dice 0.8996 (spleen 0.8996), IoU 0.8211, 1.19 s/case
+=== [04_spleen] spleen unet3d_cla_lv2: training --model unet3d --attention cla --attn-levels 2 - 20:38:49
+[[34m2026-12-24 20:38:52[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unet3d_cla_lv2/000-spleen-unet3d-cla-lv2
+[[34m2026-12-24 20:38:52[0m] Args: {'task': 'spleen', 'data_root': '/home/exouser/3d_data', 'download': True, 'crop_size': [96, 96, 96], 'samples_per_volume': 4, 'pos_fraction': 0.5, 'sw_overlap': 0.5, 'sw_batch': 4, 'model': 'unet3d', 'base_channels': 32, 'unetr_size': 'base', 'patch_size': 16, 'drop_path': 0.0, 'attention': 'cla', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 2, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 300, 'batch_size': 2, 'lr': 0.0003, 'weight_decay': 1e-05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unet3d_cla_lv2', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-24 20:38:55[0m] spleen: 29 train / 4 val / 8 test cases, volume size per axis (231, 231, 96) .. (330, 330, 258), crop (96, 96, 96)
+[[34m2026-12-24 20:38:55[0m] Model: unet3d cla-lv2, 18,566,850 parameters
+[[34m2026-12-24 20:38:55[0m] Training 300 epochs x 58 steps = 17,400 steps
+[[34m2026-12-24 20:41:04[0m] epoch 30/300  loss 0.3881  val Dice 0.4342  (4 s/epoch, peak 4.6 GiB)
+[[34m2026-12-24 20:43:07[0m] epoch 60/300  loss 0.2960  val Dice 0.6903  (4 s/epoch, peak 4.6 GiB)
+[[34m2026-12-24 20:45:10[0m] epoch 90/300  loss 0.2695  val Dice 0.8500  (4 s/epoch, peak 4.6 GiB)
+[[34m2026-12-24 20:47:13[0m] epoch 120/300  loss 0.2674  val Dice 0.8365  (4 s/epoch, peak 4.6 GiB)
+[[34m2026-12-24 20:49:16[0m] epoch 150/300  loss 0.2399  val Dice 0.8730  (4 s/epoch, peak 4.6 GiB)
+[[34m2026-12-24 20:51:19[0m] epoch 180/300  loss 0.2118  val Dice 0.9145  (4 s/epoch, peak 4.6 GiB)
+[[34m2026-12-24 20:53:22[0m] epoch 210/300  loss 0.2091  val Dice 0.9245  (4 s/epoch, peak 4.6 GiB)
+[[34m2026-12-24 20:55:26[0m] epoch 240/300  loss 0.2060  val Dice 0.9031  (4 s/epoch, peak 4.6 GiB)
+[[34m2026-12-24 20:57:30[0m] epoch 270/300  loss 0.1280  val Dice 0.9290  (4 s/epoch, peak 4.6 GiB)
+[[34m2026-12-24 20:59:34[0m] epoch 300/300  loss 0.2945  val Dice 0.9475  (4 s/epoch, peak 4.6 GiB)
+[[34m2026-12-24 20:59:34[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unet3d_cla_lv2/000-spleen-unet3d-cla-lv2/last.pt after 0.34 h of training
+[[34m2026-12-24 20:59:44[0m] Test (8 cases): mean Dice 0.9156 (spleen 0.9156), IoU 0.8489, 1.22 s/case
+=== [04_spleen] spleen unet3d_rep_none_lv3: training --model unet3d --attn-mode replace --attn-levels 3 --attention none - 20:59:47
+[[34m2026-12-24 20:59:51[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unet3d_rep_none_lv3/000-spleen-unet3d-rep-none-lv3
+[[34m2026-12-24 20:59:51[0m] Args: {'task': 'spleen', 'data_root': '/home/exouser/3d_data', 'download': True, 'crop_size': [96, 96, 96], 'samples_per_volume': 4, 'pos_fraction': 0.5, 'sw_overlap': 0.5, 'sw_batch': 4, 'model': 'unet3d', 'base_channels': 32, 'unetr_size': 'base', 'patch_size': 16, 'drop_path': 0.0, 'attention': 'none', 'attn_pattern': 'joint', 'attn_mode': 'replace', 'attn_levels': 3, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 300, 'batch_size': 2, 'lr': 0.0003, 'weight_decay': 1e-05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unet3d_rep_none_lv3', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-24 20:59:53[0m] spleen: 29 train / 4 val / 8 test cases, volume size per axis (231, 231, 96) .. (330, 330, 258), crop (96, 96, 96)
+[[34m2026-12-24 20:59:54[0m] Model: unet3d rep-none-lv3, 4,729,218 parameters
+[[34m2026-12-24 20:59:54[0m] Training 300 epochs x 58 steps = 17,400 steps
+[[34m2026-12-24 21:01:58[0m] epoch 30/300  loss 0.5284  val Dice 0.4967  (4 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 21:03:57[0m] epoch 60/300  loss 0.4478  val Dice 0.3438  (4 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 21:05:58[0m] epoch 90/300  loss 0.3827  val Dice 0.6190  (4 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 21:07:59[0m] epoch 120/300  loss 0.3497  val Dice 0.5347  (4 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 21:09:59[0m] epoch 150/300  loss 0.2997  val Dice 0.6775  (4 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 21:11:58[0m] epoch 180/300  loss 0.3434  val Dice 0.7676  (4 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 21:13:58[0m] epoch 210/300  loss 0.3270  val Dice 0.8261  (4 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 21:15:58[0m] epoch 240/300  loss 0.3073  val Dice 0.6880  (4 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 21:17:57[0m] epoch 270/300  loss 0.2087  val Dice 0.8288  (4 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 21:19:56[0m] epoch 300/300  loss 0.2666  val Dice 0.8059  (4 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 21:19:57[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unet3d_rep_none_lv3/000-spleen-unet3d-rep-none-lv3/last.pt after 0.33 h of training
+[[34m2026-12-24 21:20:08[0m] Test (8 cases): mean Dice 0.7672 (spleen 0.7672), IoU 0.6351, 1.21 s/case
+=== [04_spleen] spleen unet3d_rep_mha_lv3: training --model unet3d --attn-mode replace --attn-levels 3 --attention mha - 21:20:10
+[[34m2026-12-24 21:20:13[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unet3d_rep_mha_lv3/000-spleen-unet3d-rep-mha-lv3
+[[34m2026-12-24 21:20:13[0m] Args: {'task': 'spleen', 'data_root': '/home/exouser/3d_data', 'download': True, 'crop_size': [96, 96, 96], 'samples_per_volume': 4, 'pos_fraction': 0.5, 'sw_overlap': 0.5, 'sw_batch': 4, 'model': 'unet3d', 'base_channels': 32, 'unetr_size': 'base', 'patch_size': 16, 'drop_path': 0.0, 'attention': 'mha', 'attn_pattern': 'joint', 'attn_mode': 'replace', 'attn_levels': 3, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 300, 'batch_size': 2, 'lr': 0.0003, 'weight_decay': 1e-05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unet3d_rep_mha_lv3', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-24 21:20:15[0m] spleen: 29 train / 4 val / 8 test cases, volume size per axis (231, 231, 96) .. (330, 330, 258), crop (96, 96, 96)
+[[34m2026-12-24 21:20:16[0m] Model: unet3d rep-mha-lv3, 6,872,194 parameters
+[[34m2026-12-24 21:20:16[0m] Training 300 epochs x 58 steps = 17,400 steps
+[[34m2026-12-24 21:23:00[0m] epoch 30/300  loss 0.6160  val Dice 0.3713  (5 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 21:25:39[0m] epoch 60/300  loss 0.4038  val Dice 0.4602  (5 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 21:28:18[0m] epoch 90/300  loss 0.4106  val Dice 0.6448  (5 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 21:30:57[0m] epoch 120/300  loss 0.4491  val Dice 0.4587  (5 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 21:33:37[0m] epoch 150/300  loss 0.3138  val Dice 0.6812  (5 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 21:36:17[0m] epoch 180/300  loss 0.2698  val Dice 0.7586  (5 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 21:38:57[0m] epoch 210/300  loss 0.2823  val Dice 0.8024  (5 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 21:41:36[0m] epoch 240/300  loss 0.3957  val Dice 0.8168  (5 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 21:44:15[0m] epoch 270/300  loss 0.2541  val Dice 0.8707  (5 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 21:46:55[0m] epoch 300/300  loss 0.2984  val Dice 0.8464  (5 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 21:46:55[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unet3d_rep_mha_lv3/000-spleen-unet3d-rep-mha-lv3/last.pt after 0.43 h of training
+[[34m2026-12-24 21:47:07[0m] Test (8 cases): mean Dice 0.7469 (spleen 0.7469), IoU 0.6359, 1.40 s/case
+=== [04_spleen] spleen unet3d_rep_mhla_lv3: training --model unet3d --attn-mode replace --attn-levels 3 --attention mhla - 21:47:09
+[[34m2026-12-24 21:47:12[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unet3d_rep_mhla_lv3/000-spleen-unet3d-rep-mhla-lv3
+[[34m2026-12-24 21:47:12[0m] Args: {'task': 'spleen', 'data_root': '/home/exouser/3d_data', 'download': True, 'crop_size': [96, 96, 96], 'samples_per_volume': 4, 'pos_fraction': 0.5, 'sw_overlap': 0.5, 'sw_batch': 4, 'model': 'unet3d', 'base_channels': 32, 'unetr_size': 'base', 'patch_size': 16, 'drop_path': 0.0, 'attention': 'mhla', 'attn_pattern': 'joint', 'attn_mode': 'replace', 'attn_levels': 3, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 300, 'batch_size': 2, 'lr': 0.0003, 'weight_decay': 1e-05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unet3d_rep_mhla_lv3', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-24 21:47:14[0m] spleen: 29 train / 4 val / 8 test cases, volume size per axis (231, 231, 96) .. (330, 330, 258), crop (96, 96, 96)
+[[34m2026-12-24 21:47:15[0m] Model: unet3d rep-mhla-lv3, 6,872,194 parameters
+[[34m2026-12-24 21:47:15[0m] Training 300 epochs x 58 steps = 17,400 steps
+[[34m2026-12-24 21:49:47[0m] epoch 30/300  loss 0.6218  val Dice 0.4214  (5 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 21:52:14[0m] epoch 60/300  loss 0.3999  val Dice 0.5385  (5 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 21:54:41[0m] epoch 90/300  loss 0.3738  val Dice 0.6072  (5 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 21:57:08[0m] epoch 120/300  loss 0.4203  val Dice 0.2445  (5 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 21:59:36[0m] epoch 150/300  loss 0.3100  val Dice 0.6836  (5 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 22:02:02[0m] epoch 180/300  loss 0.2555  val Dice 0.7330  (5 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 22:04:30[0m] epoch 210/300  loss 0.3219  val Dice 0.6303  (5 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 22:06:58[0m] epoch 240/300  loss 0.3970  val Dice 0.7415  (5 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 22:09:24[0m] epoch 270/300  loss 0.2380  val Dice 0.8104  (5 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 22:11:51[0m] epoch 300/300  loss 0.3014  val Dice 0.7916  (5 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 22:11:51[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unet3d_rep_mhla_lv3/000-spleen-unet3d-rep-mhla-lv3/last.pt after 0.40 h of training
+[[34m2026-12-24 22:12:02[0m] Test (8 cases): mean Dice 0.7304 (spleen 0.7304), IoU 0.5876, 1.34 s/case
+=== [04_spleen] spleen unet3d_rep_cla_lv3: training --model unet3d --attn-mode replace --attn-levels 3 --attention cla - 22:12:05
+[[34m2026-12-24 22:12:09[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unet3d_rep_cla_lv3/000-spleen-unet3d-rep-cla-lv3
+[[34m2026-12-24 22:12:09[0m] Args: {'task': 'spleen', 'data_root': '/home/exouser/3d_data', 'download': True, 'crop_size': [96, 96, 96], 'samples_per_volume': 4, 'pos_fraction': 0.5, 'sw_overlap': 0.5, 'sw_batch': 4, 'model': 'unet3d', 'base_channels': 32, 'unetr_size': 'base', 'patch_size': 16, 'drop_path': 0.0, 'attention': 'cla', 'attn_pattern': 'joint', 'attn_mode': 'replace', 'attn_levels': 3, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 300, 'batch_size': 2, 'lr': 0.0003, 'weight_decay': 1e-05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unet3d_rep_cla_lv3', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-24 22:12:11[0m] spleen: 29 train / 4 val / 8 test cases, volume size per axis (231, 231, 96) .. (330, 330, 258), crop (96, 96, 96)
+[[34m2026-12-24 22:12:11[0m] Model: unet3d rep-cla-lv3, 6,872,194 parameters
+[[34m2026-12-24 22:12:11[0m] Training 300 epochs x 58 steps = 17,400 steps
+[[34m2026-12-24 22:14:47[0m] epoch 30/300  loss 0.6258  val Dice 0.3773  (5 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 22:17:18[0m] epoch 60/300  loss 0.3919  val Dice 0.5400  (5 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 22:19:49[0m] epoch 90/300  loss 0.4059  val Dice 0.5453  (5 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 22:22:20[0m] epoch 120/300  loss 0.4243  val Dice 0.1627  (5 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 22:24:51[0m] epoch 150/300  loss 0.3148  val Dice 0.5488  (5 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 22:27:20[0m] epoch 180/300  loss 0.2641  val Dice 0.8431  (5 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 22:29:51[0m] epoch 210/300  loss 0.3165  val Dice 0.7640  (5 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 22:32:22[0m] epoch 240/300  loss 0.3866  val Dice 0.8099  (5 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 22:34:52[0m] epoch 270/300  loss 0.2478  val Dice 0.8423  (5 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 22:37:22[0m] epoch 300/300  loss 0.3050  val Dice 0.8523  (5 s/epoch, peak 4.4 GiB)
+[[34m2026-12-24 22:37:22[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unet3d_rep_cla_lv3/000-spleen-unet3d-rep-cla-lv3/last.pt after 0.41 h of training
+[[34m2026-12-24 22:37:34[0m] Test (8 cases): mean Dice 0.7394 (spleen 0.7394), IoU 0.6268, 1.38 s/case
+=== [04_spleen] spleen unetr_p16_mha: training --model unetr --patch-size 16 --attention mha - 22:37:36
+[[34m2026-12-24 22:37:39[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unetr_p16_mha/000-spleen-unetr-p16-base-mha
+[[34m2026-12-24 22:37:39[0m] Args: {'task': 'spleen', 'data_root': '/home/exouser/3d_data', 'download': True, 'crop_size': [96, 96, 96], 'samples_per_volume': 4, 'pos_fraction': 0.5, 'sw_overlap': 0.5, 'sw_batch': 4, 'model': 'unetr', 'base_channels': 32, 'unetr_size': 'base', 'patch_size': 16, 'drop_path': 0.0, 'attention': 'mha', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 300, 'batch_size': 2, 'lr': 0.0001, 'weight_decay': 1e-05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unetr_p16_mha', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-24 22:37:41[0m] spleen: 29 train / 4 val / 8 test cases, volume size per axis (231, 231, 96) .. (330, 330, 258), crop (96, 96, 96)
+[[34m2026-12-24 22:37:42[0m] Model: unetr p16-base-mha, 92,647,474 parameters
+[[34m2026-12-24 22:37:42[0m] Training 300 epochs x 58 steps = 17,400 steps
+[[34m2026-12-24 22:39:58[0m] epoch 30/300  loss 0.5852  val Dice 0.2685  (4 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 22:42:10[0m] epoch 60/300  loss 0.5079  val Dice 0.3798  (4 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 22:44:20[0m] epoch 90/300  loss 0.4493  val Dice 0.3123  (4 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 22:46:30[0m] epoch 120/300  loss 0.3921  val Dice 0.4054  (4 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 22:48:41[0m] epoch 150/300  loss 0.3629  val Dice 0.5015  (4 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 22:50:51[0m] epoch 180/300  loss 0.3051  val Dice 0.4547  (4 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 22:53:01[0m] epoch 210/300  loss 0.2646  val Dice 0.5285  (4 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 22:55:12[0m] epoch 240/300  loss 0.2965  val Dice 0.6798  (4 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 22:57:21[0m] epoch 270/300  loss 0.3459  val Dice 0.7704  (4 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 22:59:30[0m] epoch 300/300  loss 0.2120  val Dice 0.7806  (4 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 22:59:30[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unetr_p16_mha/000-spleen-unetr-p16-base-mha/last.pt after 0.36 h of training
+[[34m2026-12-24 22:59:38[0m] Test (8 cases): mean Dice 0.7968 (spleen 0.7968), IoU 0.6940, 0.92 s/case
+=== [04_spleen] spleen unetr_p16_cla: training --model unetr --patch-size 16 --attention cla - 22:59:40
+[[34m2026-12-24 22:59:43[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unetr_p16_cla/000-spleen-unetr-p16-base-cla
+[[34m2026-12-24 22:59:43[0m] Args: {'task': 'spleen', 'data_root': '/home/exouser/3d_data', 'download': True, 'crop_size': [96, 96, 96], 'samples_per_volume': 4, 'pos_fraction': 0.5, 'sw_overlap': 0.5, 'sw_batch': 4, 'model': 'unetr', 'base_channels': 32, 'unetr_size': 'base', 'patch_size': 16, 'drop_path': 0.0, 'attention': 'cla', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 300, 'batch_size': 2, 'lr': 0.0001, 'weight_decay': 1e-05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unetr_p16_cla', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-24 22:59:45[0m] spleen: 29 train / 4 val / 8 test cases, volume size per axis (231, 231, 96) .. (330, 330, 258), crop (96, 96, 96)
+[[34m2026-12-24 22:59:46[0m] Model: unetr p16-base-cla, 92,647,474 parameters
+[[34m2026-12-24 22:59:46[0m] Training 300 epochs x 58 steps = 17,400 steps
+[[34m2026-12-24 23:02:22[0m] epoch 30/300  loss 0.5189  val Dice 0.2941  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 23:04:50[0m] epoch 60/300  loss 0.4878  val Dice 0.4346  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 23:07:22[0m] epoch 90/300  loss 0.5177  val Dice 0.3262  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 23:09:56[0m] epoch 120/300  loss 0.3795  val Dice 0.5888  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 23:12:28[0m] epoch 150/300  loss 0.3467  val Dice 0.5780  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 23:15:00[0m] epoch 180/300  loss 0.2885  val Dice 0.7508  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 23:17:32[0m] epoch 210/300  loss 0.2429  val Dice 0.7512  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 23:20:03[0m] epoch 240/300  loss 0.2939  val Dice 0.8039  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 23:22:30[0m] epoch 270/300  loss 0.3324  val Dice 0.8412  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 23:24:56[0m] epoch 300/300  loss 0.2038  val Dice 0.8351  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 23:24:57[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unetr_p16_cla/000-spleen-unetr-p16-base-cla/last.pt after 0.41 h of training
+[[34m2026-12-24 23:25:06[0m] Test (8 cases): mean Dice 0.8131 (spleen 0.8131), IoU 0.7122, 1.06 s/case
+=== [04_spleen] spleen unetr_p8_mha: training --model unetr --patch-size 8 --attention mha - 23:25:08
+[[34m2026-12-24 23:25:11[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unetr_p8_mha/000-spleen-unetr-p8-base-mha
+[[34m2026-12-24 23:25:11[0m] Args: {'task': 'spleen', 'data_root': '/home/exouser/3d_data', 'download': True, 'crop_size': [96, 96, 96], 'samples_per_volume': 4, 'pos_fraction': 0.5, 'sw_overlap': 0.5, 'sw_batch': 4, 'model': 'unetr', 'base_channels': 32, 'unetr_size': 'base', 'patch_size': 8, 'drop_path': 0.0, 'attention': 'mha', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 300, 'batch_size': 2, 'lr': 0.0001, 'weight_decay': 1e-05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unetr_p8_mha', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-24 23:25:14[0m] spleen: 29 train / 4 val / 8 test cases, volume size per axis (231, 231, 96) .. (330, 330, 258), crop (96, 96, 96)
+[[34m2026-12-24 23:25:15[0m] Model: unetr p8-base-mha, 88,270,866 parameters
+[[34m2026-12-24 23:25:15[0m] Training 300 epochs x 58 steps = 17,400 steps
+[[34m2026-12-24 23:27:47[0m] epoch 30/300  loss 0.7290  val Dice 0.3732  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 23:30:15[0m] epoch 60/300  loss 0.5672  val Dice 0.3647  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 23:32:42[0m] epoch 90/300  loss 0.5894  val Dice 0.3541  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 23:35:10[0m] epoch 120/300  loss 0.4482  val Dice 0.3593  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 23:37:39[0m] epoch 150/300  loss 0.4306  val Dice 0.4567  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 23:40:07[0m] epoch 180/300  loss 0.3765  val Dice 0.4515  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 23:42:35[0m] epoch 210/300  loss 0.3633  val Dice 0.4960  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 23:45:04[0m] epoch 240/300  loss 0.3781  val Dice 0.5740  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 23:47:33[0m] epoch 270/300  loss 0.3024  val Dice 0.6344  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 23:50:02[0m] epoch 300/300  loss 0.2340  val Dice 0.6632  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 23:50:03[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unetr_p8_mha/000-spleen-unetr-p8-base-mha/last.pt after 0.40 h of training
+[[34m2026-12-24 23:50:13[0m] Test (8 cases): mean Dice 0.6185 (spleen 0.6185), IoU 0.4870, 1.22 s/case
+=== [04_spleen] spleen unetr_p8_mhla: training --model unetr --patch-size 8 --attention mhla - 23:50:15
+[[34m2026-12-24 23:50:18[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unetr_p8_mhla/000-spleen-unetr-p8-base-mhla
+[[34m2026-12-24 23:50:18[0m] Args: {'task': 'spleen', 'data_root': '/home/exouser/3d_data', 'download': True, 'crop_size': [96, 96, 96], 'samples_per_volume': 4, 'pos_fraction': 0.5, 'sw_overlap': 0.5, 'sw_batch': 4, 'model': 'unetr', 'base_channels': 32, 'unetr_size': 'base', 'patch_size': 8, 'drop_path': 0.0, 'attention': 'mhla', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 300, 'batch_size': 2, 'lr': 0.0001, 'weight_decay': 1e-05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unetr_p8_mhla', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-24 23:50:20[0m] spleen: 29 train / 4 val / 8 test cases, volume size per axis (231, 231, 96) .. (330, 330, 258), crop (96, 96, 96)
+[[34m2026-12-24 23:50:21[0m] Model: unetr p8-base-mhla, 88,270,866 parameters
+[[34m2026-12-24 23:50:21[0m] Training 300 epochs x 58 steps = 17,400 steps
+[[34m2026-12-24 23:53:07[0m] epoch 30/300  loss 0.7110  val Dice 0.3152  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 23:55:45[0m] epoch 60/300  loss 0.5211  val Dice 0.4097  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-24 23:58:26[0m] epoch 90/300  loss 0.5403  val Dice 0.5267  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-25 00:01:07[0m] epoch 120/300  loss 0.3594  val Dice 0.6625  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-25 00:03:49[0m] epoch 150/300  loss 0.2976  val Dice 0.7625  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-25 00:06:29[0m] epoch 180/300  loss 0.2788  val Dice 0.8502  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-25 00:09:09[0m] epoch 210/300  loss 0.2769  val Dice 0.8194  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-25 00:11:50[0m] epoch 240/300  loss 0.3190  val Dice 0.8358  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-25 00:14:31[0m] epoch 270/300  loss 0.1976  val Dice 0.8395  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-25 00:17:10[0m] epoch 300/300  loss 0.1665  val Dice 0.7930  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-25 00:17:11[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unetr_p8_mhla/000-spleen-unetr-p8-base-mhla/last.pt after 0.44 h of training
+[[34m2026-12-25 00:17:22[0m] Test (8 cases): mean Dice 0.8296 (spleen 0.8296), IoU 0.7472, 1.35 s/case
+=== [04_spleen] spleen unetr_p8_cla: training --model unetr --patch-size 8 --attention cla - 00:17:24
+[[34m2026-12-25 00:17:27[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unetr_p8_cla/000-spleen-unetr-p8-base-cla
+[[34m2026-12-25 00:17:27[0m] Args: {'task': 'spleen', 'data_root': '/home/exouser/3d_data', 'download': True, 'crop_size': [96, 96, 96], 'samples_per_volume': 4, 'pos_fraction': 0.5, 'sw_overlap': 0.5, 'sw_batch': 4, 'model': 'unetr', 'base_channels': 32, 'unetr_size': 'base', 'patch_size': 8, 'drop_path': 0.0, 'attention': 'cla', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 300, 'batch_size': 2, 'lr': 0.0001, 'weight_decay': 1e-05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unetr_p8_cla', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-25 00:17:29[0m] spleen: 29 train / 4 val / 8 test cases, volume size per axis (231, 231, 96) .. (330, 330, 258), crop (96, 96, 96)
+[[34m2026-12-25 00:17:30[0m] Model: unetr p8-base-cla, 88,270,866 parameters
+[[34m2026-12-25 00:17:30[0m] Training 300 epochs x 58 steps = 17,400 steps
+[[34m2026-12-25 00:20:20[0m] epoch 30/300  loss 0.7292  val Dice 0.3490  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-25 00:23:03[0m] epoch 60/300  loss 0.5931  val Dice 0.3472  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-25 00:25:47[0m] epoch 90/300  loss 0.5762  val Dice 0.4435  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-25 00:28:32[0m] epoch 120/300  loss 0.4310  val Dice 0.4630  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-25 00:31:15[0m] epoch 150/300  loss 0.4077  val Dice 0.5005  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-25 00:33:59[0m] epoch 180/300  loss 0.3926  val Dice 0.5337  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-25 00:36:43[0m] epoch 210/300  loss 0.3455  val Dice 0.5644  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-25 00:39:29[0m] epoch 240/300  loss 0.3676  val Dice 0.6940  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-25 00:42:14[0m] epoch 270/300  loss 0.3082  val Dice 0.6064  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-25 00:44:59[0m] epoch 300/300  loss 0.2351  val Dice 0.6561  (5 s/epoch, peak 6.0 GiB)
+[[34m2026-12-25 00:44:59[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unetr_p8_cla/000-spleen-unetr-p8-base-cla/last.pt after 0.45 h of training
+[[34m2026-12-25 00:45:11[0m] Test (8 cases): mean Dice 0.5587 (spleen 0.5587), IoU 0.4290, 1.38 s/case
+=== [04_spleen] spleen unetr_p4_mha: training --model unetr --patch-size 4 --attention mha - 00:45:13
+[[34m2026-12-25 00:45:16[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unetr_p4_mha/000-spleen-unetr-p4-base-mha
+[[34m2026-12-25 00:45:16[0m] Args: {'task': 'spleen', 'data_root': '/home/exouser/3d_data', 'download': True, 'crop_size': [96, 96, 96], 'samples_per_volume': 4, 'pos_fraction': 0.5, 'sw_overlap': 0.5, 'sw_batch': 4, 'model': 'unetr', 'base_channels': 32, 'unetr_size': 'base', 'patch_size': 4, 'drop_path': 0.0, 'attention': 'mha', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 300, 'batch_size': 2, 'lr': 0.0001, 'weight_decay': 1e-05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unetr_p4_mha', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-25 00:45:18[0m] spleen: 29 train / 4 val / 8 test cases, volume size per axis (231, 231, 96) .. (330, 330, 258), crop (96, 96, 96)
+[[34m2026-12-25 00:45:19[0m] Model: unetr p4-base-mha, 96,234,034 parameters
+[[34m2026-12-25 00:45:19[0m] Training 300 epochs x 58 steps = 17,400 steps
+[[34m2026-12-25 00:59:09[0m] epoch 30/300  loss 0.6775  val Dice 0.2187  (27 s/epoch, peak 12.4 GiB)
+[[34m2026-12-25 01:12:58[0m] epoch 60/300  loss 0.6555  val Dice 0.2653  (27 s/epoch, peak 12.4 GiB)
+[[34m2026-12-25 01:26:45[0m] epoch 90/300  loss 0.5493  val Dice 0.2567  (27 s/epoch, peak 12.4 GiB)
+[[34m2026-12-25 01:40:35[0m] epoch 120/300  loss 0.4630  val Dice 0.4317  (27 s/epoch, peak 12.4 GiB)
+[[34m2026-12-25 01:54:24[0m] epoch 150/300  loss 0.4486  val Dice 0.4352  (27 s/epoch, peak 12.4 GiB)
+[[34m2026-12-25 02:08:15[0m] epoch 180/300  loss 0.3739  val Dice 0.5403  (27 s/epoch, peak 12.4 GiB)
+[[34m2026-12-25 02:22:04[0m] epoch 210/300  loss 0.4668  val Dice 0.6152  (27 s/epoch, peak 12.4 GiB)
+[[34m2026-12-25 02:35:53[0m] epoch 240/300  loss 0.3327  val Dice 0.5867  (27 s/epoch, peak 12.4 GiB)
+[[34m2026-12-25 02:49:42[0m] epoch 270/300  loss 0.3367  val Dice 0.6828  (27 s/epoch, peak 12.4 GiB)
+[[34m2026-12-25 03:03:31[0m] epoch 300/300  loss 0.3234  val Dice 0.6873  (27 s/epoch, peak 12.4 GiB)
+[[34m2026-12-25 03:03:31[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unetr_p4_mha/000-spleen-unetr-p4-base-mha/last.pt after 2.25 h of training
+[[34m2026-12-25 03:04:27[0m] Test (8 cases): mean Dice 0.6742 (spleen 0.6742), IoU 0.5495, 6.93 s/case
+=== [04_spleen] spleen unetr_p4_mhla: training --model unetr --patch-size 4 --attention mhla - 03:04:29
+[[34m2026-12-25 03:04:33[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unetr_p4_mhla/000-spleen-unetr-p4-base-mhla
+[[34m2026-12-25 03:04:33[0m] Args: {'task': 'spleen', 'data_root': '/home/exouser/3d_data', 'download': True, 'crop_size': [96, 96, 96], 'samples_per_volume': 4, 'pos_fraction': 0.5, 'sw_overlap': 0.5, 'sw_batch': 4, 'model': 'unetr', 'base_channels': 32, 'unetr_size': 'base', 'patch_size': 4, 'drop_path': 0.0, 'attention': 'mhla', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 300, 'batch_size': 2, 'lr': 0.0001, 'weight_decay': 1e-05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unetr_p4_mhla', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-25 03:04:35[0m] spleen: 29 train / 4 val / 8 test cases, volume size per axis (231, 231, 96) .. (330, 330, 258), crop (96, 96, 96)
+[[34m2026-12-25 03:04:36[0m] Model: unetr p4-base-mhla, 96,234,034 parameters
+[[34m2026-12-25 03:04:36[0m] Training 300 epochs x 58 steps = 17,400 steps
+[[34m2026-12-25 03:12:28[0m] epoch 30/300  loss 0.7007  val Dice 0.2050  (15 s/epoch, peak 16.3 GiB)
+[[34m2026-12-25 03:20:17[0m] epoch 60/300  loss 0.6561  val Dice 0.2224  (15 s/epoch, peak 16.3 GiB)
+[[34m2026-12-25 03:28:05[0m] epoch 90/300  loss 0.5642  val Dice 0.3242  (15 s/epoch, peak 16.3 GiB)
+[[34m2026-12-25 03:35:54[0m] epoch 120/300  loss 0.5093  val Dice 0.3818  (15 s/epoch, peak 16.3 GiB)
+[[34m2026-12-25 03:43:43[0m] epoch 150/300  loss 0.3896  val Dice 0.4946  (15 s/epoch, peak 16.3 GiB)
+[[34m2026-12-25 03:51:33[0m] epoch 180/300  loss 0.3676  val Dice 0.5875  (15 s/epoch, peak 16.3 GiB)
+[[34m2026-12-25 03:59:23[0m] epoch 210/300  loss 0.4760  val Dice 0.6555  (15 s/epoch, peak 16.3 GiB)
+[[34m2026-12-25 04:07:12[0m] epoch 240/300  loss 0.3211  val Dice 0.6856  (15 s/epoch, peak 16.3 GiB)
+[[34m2026-12-25 04:15:00[0m] epoch 270/300  loss 0.3331  val Dice 0.7221  (15 s/epoch, peak 16.3 GiB)
+[[34m2026-12-25 04:22:49[0m] epoch 300/300  loss 0.3209  val Dice 0.7026  (15 s/epoch, peak 16.3 GiB)
+[[34m2026-12-25 04:22:49[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unetr_p4_mhla/000-spleen-unetr-p4-base-mhla/last.pt after 1.27 h of training
+[[34m2026-12-25 04:23:28[0m] Test (8 cases): mean Dice 0.7476 (spleen 0.7476), IoU 0.6321, 4.79 s/case
+=== [04_spleen] spleen unetr_p4_cla: training --model unetr --patch-size 4 --attention cla - 04:23:30
+[[34m2026-12-25 04:23:33[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unetr_p4_cla/000-spleen-unetr-p4-base-cla
+[[34m2026-12-25 04:23:33[0m] Args: {'task': 'spleen', 'data_root': '/home/exouser/3d_data', 'download': True, 'crop_size': [96, 96, 96], 'samples_per_volume': 4, 'pos_fraction': 0.5, 'sw_overlap': 0.5, 'sw_batch': 4, 'model': 'unetr', 'base_channels': 32, 'unetr_size': 'base', 'patch_size': 4, 'drop_path': 0.0, 'attention': 'cla', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 300, 'batch_size': 2, 'lr': 0.0001, 'weight_decay': 1e-05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unetr_p4_cla', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-25 04:23:36[0m] spleen: 29 train / 4 val / 8 test cases, volume size per axis (231, 231, 96) .. (330, 330, 258), crop (96, 96, 96)
+[[34m2026-12-25 04:23:37[0m] Model: unetr p4-base-cla, 96,234,034 parameters
+[[34m2026-12-25 04:23:37[0m] Training 300 epochs x 58 steps = 17,400 steps
+[[34m2026-12-25 04:31:44[0m] epoch 30/300  loss 0.6647  val Dice 0.1934  (16 s/epoch, peak 16.7 GiB)
+[[34m2026-12-25 04:39:48[0m] epoch 60/300  loss 0.6733  val Dice 0.2214  (16 s/epoch, peak 16.7 GiB)
+[[34m2026-12-25 04:47:51[0m] epoch 90/300  loss 0.5808  val Dice 0.3326  (16 s/epoch, peak 16.7 GiB)
+[[34m2026-12-25 04:55:55[0m] epoch 120/300  loss 0.4905  val Dice 0.3883  (16 s/epoch, peak 16.7 GiB)
+[[34m2026-12-25 05:03:58[0m] epoch 150/300  loss 0.4050  val Dice 0.5760  (16 s/epoch, peak 16.7 GiB)
+[[34m2026-12-25 05:12:02[0m] epoch 180/300  loss 0.3671  val Dice 0.6889  (16 s/epoch, peak 16.7 GiB)
+[[34m2026-12-25 05:20:06[0m] epoch 210/300  loss 0.4586  val Dice 0.7339  (16 s/epoch, peak 16.7 GiB)
+[[34m2026-12-25 05:28:09[0m] epoch 240/300  loss 0.3145  val Dice 0.7187  (16 s/epoch, peak 16.7 GiB)
+[[34m2026-12-25 05:36:13[0m] epoch 270/300  loss 0.3226  val Dice 0.8087  (16 s/epoch, peak 16.7 GiB)
+[[34m2026-12-25 05:44:16[0m] epoch 300/300  loss 0.3027  val Dice 0.7584  (16 s/epoch, peak 16.7 GiB)
+[[34m2026-12-25 05:44:16[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/spleen/unetr_p4_cla/000-spleen-unetr-p4-base-cla/last.pt after 1.31 h of training
+[[34m2026-12-25 05:44:56[0m] Test (8 cases): mean Dice 0.7570 (spleen 0.7570), IoU 0.6457, 4.85 s/case
+##### 04_spleen: done (tables: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/summary.md)

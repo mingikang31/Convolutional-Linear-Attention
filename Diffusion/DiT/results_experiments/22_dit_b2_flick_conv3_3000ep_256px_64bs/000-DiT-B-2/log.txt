@@ -1,0 +1,9 @@
+[[34m2026-12-26 19:51:07[0m] Experiment directory created at /home/exouser/Convolutional-Linear-Attention/Diffusion/DiT/results_experiments/22_dit_b2_flick_conv3_3000ep_256px_64bs/000-DiT-B-2
+[[34m2026-12-26 19:51:09[0m] HTTP Request: GET https://huggingface.co/api/models/stabilityai/sd-vae-ft-ema "HTTP/1.1 200 OK"
+[[34m2026-12-26 19:51:09[0m] HTTP Request: HEAD https://huggingface.co/stabilityai/sd-vae-ft-ema/resolve/f04b2c4b98319346dad8c65879f680b1997b204a/diffusion_pytorch_model.safetensors.index.json "HTTP/1.1 404 Not Found"
+[[34m2026-12-26 19:51:09[0m] Model: DiT-B/2, attention: flick readout=conv k=3 reduction=8 phi=elu1 init=fused
+[[34m2026-12-26 19:51:09[0m] DiT Parameters: 136,839,200
+[[34m2026-12-26 19:51:09[0m] Dataset contains 9,469 images (/home/exouser/imagenette2/train)
+[[34m2026-12-26 19:51:09[0m] Training for 3000 epochs...
+[[34m2026-12-26 19:51:09[0m] Beginning epoch 0...
+[[34m2026-12-26 19:52:22[0m] (step=0000100) Train Loss: 0.3769, Train Steps/Sec: 1.37

@@ -1,0 +1,23 @@
+{
+  "miou": 0.9784410276017161,
+  "pixel_acc": 0.9901719469014885,
+  "mean_acc": 0.9909602988370811,
+  "mdice": 0.9890913901055154,
+  "iou_per_class": {
+    "background": 0.9851602608807083,
+    "pet": 0.971721794322724
+  },
+  "fg_iou": 0.971721794322724,
+  "fg_dice": 0.9856581157855541,
+  "ms_per_image": 7.620500781669559,
+  "checkpoint": "/home/exouser/Convolutional-Linear-Attention/Segmentation/results_sameinit/pets/pspnet_s1/000-pets-pspnet-none/last.pt",
+  "epoch": 80,
+  "split": "test",
+  "num_images": 3669,
+  "dataset": "pets",
+  "model": "pspnet",
+  "attention": "none",
+  "image_size": 256,
+  "params": 46582850,
+  "val_miou": 0.9855743932848451
+}

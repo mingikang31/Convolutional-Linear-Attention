@@ -7,11 +7,21 @@
 #   (detach with Ctrl+b d; reattach with tmux attach -t 3d)
 #
 # Scripts (each also runs on its own, e.g. bash experiments/03_hippocampus.sh):
-#   01_video_attention    Moving MNIST, 1,280 positions: none / mha / mha divided / mhla / cla / kvt / convnn
+#   01_video_attention    Moving MNIST, 1,280 positions: none / mha / mha divided / mhla / cla / kvt
 #   02_video_fine_tokens  Moving MNIST, 10,240 positions: mha / mhla / cla (joint and divided)
 #   03_hippocampus        MSD Task04: 3D U-Net (insert / replace) and UNETR p16 / p8 / p4
 #   04_spleen             MSD Task09: 3D U-Net and UNETR p16 / p8 / p4 (the UNETR paper's setting at p16)
 #   05_cla_ablations      CLA3d options on Moving MNIST and Hippocampus
+# Second round (not in the default list; run with experiments/run_round2.sh):
+#   06_local_kernel       MHA / MHLA with CLA's 3x3x3 local branch
+#   07_seeds_video        seeds 1 and 2 of the main Moving MNIST runs
+#   08_seeds_spleen       seeds 1 and 2 of Spleen UNETR p8
+#   09_feature_maps       elu / relu / softmax / focused / performer for CLA and MHLA
+#   10_seeds_local        seeds 1 and 2 of MHA / MHLA with the local branch
+# Third round (run with experiments/run_round3.sh): FLICK in the four configurations of the diffusion runs
+#   11_flick              Moving MNIST 1,280 positions, Spleen and Hippocampus UNETR p8
+#   12_flick_seeds        seeds 1 and 2 on Moving MNIST and Spleen
+#   13_flick_fine         Moving MNIST, 10,240 positions
 #
 # Safe to stop and restart: finished runs (metrics.json present) are skipped, a run with last.pt but no
 # metrics.json is only evaluated, so a restart resumes with the first unfinished run (an interrupted training

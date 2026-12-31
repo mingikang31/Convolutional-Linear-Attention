@@ -1,0 +1,22 @@
+# FLICK, the four diffusion configurations
+mmnist|mha|--attention mha
+mmnist|mhla|--attention mhla
+mmnist|cla|--attention cla
+mmnist|flick_linear|--attention flick --attn-flick-readout sector --attn-flick-k 1
+mmnist|flick_regional2|--attention flick --attn-flick-readout sector --attn-flick-k 2
+mmnist|flick_conv3|--attention flick --attn-flick-readout conv --attn-flick-k 3 --attn-flick-reduction 8
+mmnist|flick_static3|--attention flick --attn-flick-readout static --attn-flick-k 3
+spleen|unetr_p8_mha|--model unetr --patch-size 8 --attention mha
+spleen|unetr_p8_mhla|--model unetr --patch-size 8 --attention mhla
+spleen|unetr_p8_cla|--model unetr --patch-size 8 --attention cla
+spleen|unetr_p8_flick_linear|--model unetr --patch-size 8 --attention flick --attn-flick-readout sector --attn-flick-k 1
+spleen|unetr_p8_flick_regional2|--model unetr --patch-size 8 --attention flick --attn-flick-readout sector --attn-flick-k 2
+spleen|unetr_p8_flick_conv3|--model unetr --patch-size 8 --attention flick --attn-flick-readout conv --attn-flick-k 3 --attn-flick-reduction 8
+spleen|unetr_p8_flick_static3|--model unetr --patch-size 8 --attention flick --attn-flick-readout static --attn-flick-k 3
+hippocampus|unetr_p8_mha|--model unetr --patch-size 8 --attention mha
+hippocampus|unetr_p8_mhla|--model unetr --patch-size 8 --attention mhla
+hippocampus|unetr_p8_cla|--model unetr --patch-size 8 --attention cla
+hippocampus|unetr_p8_flick_linear|--model unetr --patch-size 8 --attention flick --attn-flick-readout sector --attn-flick-k 1
+hippocampus|unetr_p8_flick_regional2|--model unetr --patch-size 8 --attention flick --attn-flick-readout sector --attn-flick-k 2
+hippocampus|unetr_p8_flick_conv3|--model unetr --patch-size 8 --attention flick --attn-flick-readout conv --attn-flick-k 3 --attn-flick-reduction 8
+hippocampus|unetr_p8_flick_static3|--model unetr --patch-size 8 --attention flick --attn-flick-readout static --attn-flick-k 3

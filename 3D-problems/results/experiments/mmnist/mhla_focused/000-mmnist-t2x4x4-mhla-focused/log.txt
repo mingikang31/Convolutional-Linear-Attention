@@ -1,0 +1,16 @@
+[[34m2026-12-27 07:36:58[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/mhla_focused/000-mmnist-t2x4x4-mhla-focused
+[[34m2026-12-27 07:36:58[0m] Args: {'data_root': '/home/exouser/3d_data', 'download': True, 'train_size': 10000, 'val_size': 1000, 'test_set': 'official', 'test_size': 10000, 'model': 'stt', 'dim': 256, 'depth': 8, 'tubelet': [2, 4, 4], 'drop_path': 0.0, 'attention': 'mhla', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'focused', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 200, 'batch_size': 16, 'lr': 0.001, 'weight_decay': 0.05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/mhla_focused', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-27 07:36:58[0m] Model: stt t2x4x4-mhla-focused, 6,664,961 parameters, token grid [5, 16, 16] (1,280 positions)
+[[34m2026-12-27 07:36:58[0m] Training 200 epochs x 625 steps = 125,000 steps
+[[34m2026-12-27 07:47:59[0m] epoch 20/200  loss 0.02831  val MSE 117.16  SSIM 0.3749  (33 s/epoch, peak 3.3 GiB)
+[[34m2026-12-27 07:58:55[0m] epoch 40/200  loss 0.02620  val MSE 106.47  SSIM 0.5990  (32 s/epoch, peak 3.3 GiB)
+[[34m2026-12-27 08:09:48[0m] epoch 60/200  loss 0.02434  val MSE 99.49  SSIM 0.6476  (32 s/epoch, peak 3.3 GiB)
+[[34m2026-12-27 08:20:38[0m] epoch 80/200  loss 0.02231  val MSE 90.08  SSIM 0.6822  (33 s/epoch, peak 3.3 GiB)
+[[34m2026-12-27 08:31:38[0m] epoch 100/200  loss 0.02084  val MSE 84.37  SSIM 0.7011  (33 s/epoch, peak 3.3 GiB)
+[[34m2026-12-27 08:42:39[0m] epoch 120/200  loss 0.01929  val MSE 77.93  SSIM 0.7351  (33 s/epoch, peak 3.3 GiB)
+[[34m2026-12-27 08:53:39[0m] epoch 140/200  loss 0.01787  val MSE 71.54  SSIM 0.7730  (33 s/epoch, peak 3.3 GiB)
+[[34m2026-12-27 09:04:41[0m] epoch 160/200  loss 0.01621  val MSE 66.31  SSIM 0.7821  (33 s/epoch, peak 3.3 GiB)
+[[34m2026-12-27 09:15:40[0m] epoch 180/200  loss 0.01512  val MSE 61.04  SSIM 0.8014  (33 s/epoch, peak 3.3 GiB)
+[[34m2026-12-27 09:26:41[0m] epoch 200/200  loss 0.01473  val MSE 59.55  SSIM 0.8071  (33 s/epoch, peak 3.3 GiB)
+[[34m2026-12-27 09:26:41[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/mhla_focused/000-mmnist-t2x4x4-mhla-focused/last.pt after 1.82 h of training
+[[34m2026-12-27 09:26:55[0m] Test (official, 10000 sequences): MSE 65.09  MAE 151.55  SSIM 0.7964  PSNR 18.32

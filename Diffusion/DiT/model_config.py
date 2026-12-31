@@ -8,6 +8,7 @@ Model registry and the attention command-line options shared by train.py, sample
                   convnn          ConvNN attention: top-k neighbors, then a conv        (DiT only)
                   convnn-sampled  ConvNN over a sampled subset of keys                  (DiT only)
                   convnn-fast     ConvNN with fused Triton kernels; needs triton + CUDA (DiT only)
+                  flick           FLICK (Module/FLICK.py) with pointwise projections    (DiT only)
 
     option                 applies to            default
     --attn-feature-map     mhla, cla             elu      phi: elu (elu+1) | relu | softmax | focused | performer
@@ -27,7 +28,13 @@ Model registry and the attention command-line options shared by train.py, sample
     --attn-num-samples     convnn-sampled        32       keys sampled per forward pass
     --attn-sampling        convnn-sampled        random   random | spatial
     --attn-sample-padding  convnn-sampled        0        spatial sampling: tokens skipped at both ends
-    --attn-init            cla, convnn*, FCDiT   fused    Q/K/V weight scale at the start of training: fused (that of
+    --attn-flick-readout   flick                 sector   sector (each query reads its own region) | conv (the summaries
+                                                          are a k x k conv kernel) | static (learned conv, control)
+    --attn-flick-k         flick                 1        regions per side, or kernel size of conv / static
+    --attn-flick-reduction flick                 0        pool K/V to this grid first (0 = none; for conv: k, rank-1)
+    --attn-flick-phi       flick                 elu1     feature map. relu_pow_norm, FLICK's own default, takes its norm
+                                                          over the whole batch: images in a batch affect each other
+    --attn-init            cla, convnn*, flick, FCDiT  fused    Q/K/V weight scale at the start of training: fused (that of
                                                           mha/mhla/kvt's single qkv layer) | legacy (runs before
                                                           2026-12-23, 1.15-1.41x larger). No effect on the others
 
@@ -41,7 +48,7 @@ from models import DiT_models
 from models_fcdit import FCDiT_models
 
 MODELS = {**DiT_models, **FCDiT_models}
-ATTENTIONS = ("mha", "mhla", "cla", "kvt", "convnn", "convnn-sampled", "convnn-fast")
+ATTENTIONS = ("mha", "mhla", "cla", "kvt", "convnn", "convnn-sampled", "convnn-fast", "flick")
 _CONVNN = ("convnn", "convnn-sampled", "convnn-fast")
 
 # argparse dest -> (default, attentions it applies to, constructor kwarg, argparse type/choices, help)
@@ -71,6 +78,13 @@ OPTIONS = {
                       "how keys are sampled"),
     "attn_sample_padding": (0, ("convnn-sampled",), "sample_padding", dict(type=int),
                             "spatial sampling: tokens skipped at both ends"),
+    "attn_flick_readout": ("sector", ("flick",), "readout", dict(choices=["sector", "conv", "static"]),
+                           "regional summaries, k x k dynamic conv, or a learned static conv (control)"),
+    "attn_flick_k": (1, ("flick",), "k", dict(type=int), "regions per side, or conv kernel size"),
+    "attn_flick_reduction": (0, ("flick",), "reduction", dict(type=int), "pool K/V to this grid size first (0 = FLICK's default)"),
+    "attn_flick_phi": ("elu1", ("flick",), "phi",
+                       dict(choices=["elu1", "relu", "relu2", "relu_l2", "identity", "relu_pow_norm"]),
+                       "feature map; relu_pow_norm mixes the images of a batch"),
 }
 
 

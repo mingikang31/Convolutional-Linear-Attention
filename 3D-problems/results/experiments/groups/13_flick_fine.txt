@@ -1,0 +1,8 @@
+# FLICK on 10,240 tokens (Moving MNIST 1x2x2)
+mmnist_fine|fine_mha|--attention mha
+mmnist_fine|fine_mhla|--attention mhla
+mmnist_fine|fine_cla|--attention cla
+mmnist_fine|fine_flick_linear|--attention flick --attn-flick-readout sector --attn-flick-k 1
+mmnist_fine|fine_flick_regional2|--attention flick --attn-flick-readout sector --attn-flick-k 2
+mmnist_fine|fine_flick_conv3|--attention flick --attn-flick-readout conv --attn-flick-k 3 --attn-flick-reduction 8
+mmnist_fine|fine_flick_static3|--attention flick --attn-flick-readout static --attn-flick-k 3

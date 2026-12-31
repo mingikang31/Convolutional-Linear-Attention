@@ -1,0 +1,18 @@
+# Hippocampus (MSD Task04): 3D U-Net and UNETR with attention swapped
+hippocampus|unet3d|--model unet3d --attention none
+hippocampus|unet3d_mha_lv3|--model unet3d --attention mha --attn-levels 3
+hippocampus|unet3d_mhla_lv3|--model unet3d --attention mhla --attn-levels 3
+hippocampus|unet3d_cla_lv3|--model unet3d --attention cla --attn-levels 3
+hippocampus|unet3d_rep_none_lv3|--model unet3d --attn-mode replace --attn-levels 3 --attention none
+hippocampus|unet3d_rep_mha_lv3|--model unet3d --attn-mode replace --attn-levels 3 --attention mha
+hippocampus|unet3d_rep_mhla_lv3|--model unet3d --attn-mode replace --attn-levels 3 --attention mhla
+hippocampus|unet3d_rep_cla_lv3|--model unet3d --attn-mode replace --attn-levels 3 --attention cla
+hippocampus|unetr_p16_mha|--model unetr --patch-size 16 --attention mha
+hippocampus|unetr_p16_cla|--model unetr --patch-size 16 --attention cla
+hippocampus|unetr_p8_mha|--model unetr --patch-size 8 --attention mha
+hippocampus|unetr_p8_mhla|--model unetr --patch-size 8 --attention mhla
+hippocampus|unetr_p8_cla|--model unetr --patch-size 8 --attention cla
+hippocampus|unetr_p8_kvt|--model unetr --patch-size 8 --attention kvt --attn-topk 64
+hippocampus|unetr_p4_mha|--model unetr --patch-size 4 --attention mha
+hippocampus|unetr_p4_mhla|--model unetr --patch-size 4 --attention mhla
+hippocampus|unetr_p4_cla|--model unetr --patch-size 4 --attention cla

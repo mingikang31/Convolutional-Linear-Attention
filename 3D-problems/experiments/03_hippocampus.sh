@@ -29,7 +29,6 @@ CONFIGS=(
   "$T|unetr_p8_mhla|$U --patch-size 8 --attention mhla"
   "$T|unetr_p8_cla|$U --patch-size 8 --attention cla"
   "$T|unetr_p8_kvt|$U --patch-size 8 --attention kvt --attn-topk 64"
-  "$T|unetr_p8_convnn|$U --patch-size 8 --attention convnn --attn-convnn-k 9"
   "$T|unetr_p4_mha|$U --patch-size 4 --attention mha"
   "$T|unetr_p4_mhla|$U --patch-size 4 --attention mhla"
   "$T|unetr_p4_cla|$U --patch-size 4 --attention cla"

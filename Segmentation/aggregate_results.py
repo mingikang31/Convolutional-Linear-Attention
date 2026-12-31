@@ -26,7 +26,10 @@ report.md sections:
     9. Pascal VOC per-class IoU
    10. Failed runs (from the experiment suite's failed.txt)
    11. Visualizations (vis_test.png of every run)
-Sections 4-6 use only runs with default attention options at the most common image size; variants are in 7-8.
+   12. FLICK next to softmax, MHLA and CLA in the same model
+   13. Mean and standard deviation over seeds (configuration X with X_s1, X_s2, ...)
+Sections 4-6 use only seed 0 runs with default attention options at the most common image size; variants are in 7-8,
+FLICK in 12.
 """
 
 import argparse
@@ -34,13 +37,14 @@ import csv
 import json
 import os
 import re
+import statistics
 import time
 from collections import Counter, defaultdict
 from glob import glob
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATASET_NAMES = {"cub": "CUB-200-2011", "pets": "Oxford-IIIT Pet", "voc": "Pascal VOC 2012 (val)"}
-ATTENTIONS = ["none", "mha", "mhla", "cla", "kvt", "convnn", "convnn-sampled", "convnn-fast"]
+ATTENTIONS = ["none", "mha", "mhla", "cla", "kvt", "convnn", "convnn-sampled", "convnn-fast", "flick"]
 # tag pieces that mark a non-default attention option (see models.describe)
 VARIANT = re.compile(r"-(relu|softmax|focused|blk\d+|loc\d+|convbk|hd\d+|d\d+|kv\d+)(?=-|$)")
 
@@ -107,7 +111,8 @@ def load_record(path, base):
 
     rec = {
         "suite": suite, "config": name, "dataset": dataset, "model": m.get("model"), "tag": tag,
-        "mode": mode, "attention": attention, "levels": levels, "variant": bool(VARIANT.search(tag)),
+        "mode": mode, "attention": attention, "levels": levels, "seed": args.get("seed", 0),
+        "variant": bool(VARIANT.search(tag)) or attention == "flick" or bool(args.get("seed", 0)),
         "image_size": m.get("image_size"), "epochs": args.get("epochs", m.get("epoch")),
         "batch_size": args.get("batch_size"), "split": m.get("split"), "num_images": m.get("num_images"),
         "miou": m["miou"], "fg_iou": m.get("fg_iou"), "fg_dice": m.get("fg_dice"), "mdice": m.get("mdice"),
@@ -339,7 +344,7 @@ def build_report(records, titles, member, failed, out_dir):
         rows = []
         for r in sorted(other, key=lambda r: (r["dataset"], r["model"], r["tag"])):
             base = [b for b in records if b["dataset"] == r["dataset"] and b["model"] == r["model"]
-                    and b["tag"] == r["tag"] and b["image_size"] == main_size]
+                    and b["tag"] == r["tag"] and b["image_size"] == main_size and not b["seed"]]
             b = newest(base)[-1] if base else None
             pair = lambda key, fmt: f"{fmt(b[key]) if b else '-'} -> {fmt(r[key])}"
             rows.append([r["dataset"], r["model"], r["tag"], f"{main_size} -> {r['image_size']}",
@@ -360,6 +365,37 @@ def build_report(records, titles, member, failed, out_dir):
     # 10. failures
     md += ["## 10. Failed runs", ""]
     md += (["```", *failed, "```", ""] if failed else ["None recorded.", ""])
+
+    # 12. FLICK, 13. seeds (numbered after the gallery's 11 so that the older section numbers stay valid)
+    place = lambda r: (r["model"], r["mode"], r["levels"] or 0, r["image_size"])
+    flick = {(r["dataset"],) + place(r) for r in records if r["attention"] == "flick"}
+    if flick:
+        md += ["## 12. FLICK", "", "FLICK configurations next to the default softmax, MHLA and CLA runs of the same model "
+               "and placement (seed 0). sector1 = one global summary, sector2 = 2x2 regions, conv3-r8 = 3x3 "
+               "input-dependent conv, static3 = learned 3x3 conv (control).", ""]
+        for d in datasets:
+            sel = [r for r in records if r["dataset"] == d and (d,) + place(r) in flick and not r["seed"]
+                   and (r["attention"] == "flick" or (r["attention"] in ("mha", "mhla", "cla") and not r["variant"]))]
+            sel.sort(key=lambda r: place(r) + (-r["miou"],))
+            rows = [[r["label"], r["model"], r["tag"], r["image_size"], f4(r["miou"]), f4(r["fg_iou"]),
+                     f1(r["params_m"]), f1(r["ms_per_image"]), f2(r["train_hours"]), f1(r["peak_mem_gib"])] for r in sel]
+            md += [f"### {DATASET_NAMES[d]}", "", md_table(["config", "model", "attention", "px", "mIoU", "fg IoU",
+                                                            "params (M)", "ms/img", "train h", "peak GiB"], rows)] if rows else []
+    seeds = defaultdict(dict)
+    for r in newest(records):
+        seeds[(r["dataset"], re.sub(r"_s\d+$", "", r["config"]))][r["seed"]] = r
+    seeds = {k: v for k, v in seeds.items() if len(v) > 1}
+    if seeds:
+        md += ["## 13. Seeds", "", "Test mIoU, mean and sample standard deviation over seeds.", ""]
+        for d in datasets:
+            rows = []
+            for (dd, config), runs in seeds.items():
+                if dd == d:
+                    v = [runs[s]["miou"] for s in sorted(runs)]
+                    rows.append((statistics.mean(v), [config, len(v), f"{statistics.mean(v):.4f} ± {statistics.stdev(v):.4f}",
+                                                      ", ".join(f4(x) for x in v)]))
+            md += [f"### {DATASET_NAMES[d]}", "", md_table(["config", "seeds", "mIoU", "per seed"],
+                                                           [r for _, r in sorted(rows, key=lambda x: -x[0])])] if rows else []
 
     # 11. gallery
     md += ["## 11. Visualizations", "", "Columns: test images. Rows: image, prediction, ground truth.", ""]

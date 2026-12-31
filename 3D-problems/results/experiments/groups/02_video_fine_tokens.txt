@@ -1,0 +1,7 @@
+# Moving MNIST, tubelet 1x2x2 (10,240 positions): attention at fine resolution
+mmnist_fine|fine_mha|--attention mha
+mmnist_fine|fine_mha_divided|--attention mha --attn-pattern divided
+mmnist_fine|fine_mhla|--attention mhla
+mmnist_fine|fine_cla|--attention cla
+mmnist_fine|fine_cla_divided|--attention cla --attn-pattern divided
+mmnist_fine|fine_cla_blk2_loc3|--attention cla --attn-num-blocks 2 --attn-local-kernel 3

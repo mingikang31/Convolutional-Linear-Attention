@@ -23,6 +23,7 @@ DATA_ROOT=${DATA_ROOT:-$HOME/3d_data}             # MNIST, MovingMNIST, Task04_H
 DEVICE=${DEVICE:-cuda}
 NUM_WORKERS=${NUM_WORKERS:-8}
 SAVE_VIS=${SAVE_VIS:-6}
+HALF_CKPT=${HALF_CKPT:-0}                         # 1: after its evaluation, store a new run's last.pt in fp16
 EXTRA_ARGS=${EXTRA_ARGS:-}                        # added to every training call, e.g. "--eval-every 50"
 VIDEO_ARGS=${VIDEO_ARGS:-}                        # added to train_video.py calls, e.g. "--val-size 500"
 SEG_ARGS=${SEG_ARGS:-}                            # added to train_seg.py calls, e.g. "--sw-overlap 0.25"
@@ -61,16 +62,7 @@ try:
     print("nibabel found")
 except ImportError:
     print("nibabel not found: the built-in NIfTI-1 reader is used")
-try:
-    import triton  # noqa: F401
-    print("triton found: convnn-fast runs are included")
-except ImportError:
-    print("triton not found: convnn-fast runs are skipped")
 EOF
-}
-
-have_triton() {
-  [ "$DEVICE" = cuda ] && "$PY" -c "import triton" 2>/dev/null
 }
 
 latest_run() {  # newest run folder of a configuration that has last.pt, or nothing
@@ -103,11 +95,12 @@ run_one() {
   [ "$script" = train_video.py ] && eval_extra=(--test-set "$TEST_SET")
   read -r -a extra <<< "$flags $EXTRA_ARGS"
 
-  run_dir=$(latest_run "$results_dir")
-  if [ -n "$run_dir" ] && [ -f "$run_dir/metrics.json" ]; then
+  run_dir=$(ls -d "$results_dir"/*/metrics.json 2>/dev/null | sort | tail -n 1 | sed 's|/metrics.json$||' || true)
+  if [ -n "$run_dir" ]; then      # evaluated: done, even if its last.pt was deleted to save disk
     echo "=== [$group] $task $name: done ($run_dir)"
     return 0
   fi
+  run_dir=$(latest_run "$results_dir")
   if [ -z "$run_dir" ]; then
     echo "=== [$group] $task $name: training $flags - $(date '+%H:%M:%S')"
     if ! "$PY" "${base[@]}" \
@@ -130,6 +123,9 @@ run_one() {
       record_failure "$group $task $name: evaluation"
       return 1
     fi
+  fi
+  if [ "$HALF_CKPT" = 1 ]; then      # finished runs returned above, so this only touches the run just evaluated
+    "$PY" "$REPO/Segmentation/experiments/halve_ckpt.py" "$run_dir/last.pt" || echo "could not halve $run_dir/last.pt (kept as is)"
   fi
 }
 

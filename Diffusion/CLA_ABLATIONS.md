@@ -1,7 +1,7 @@
 # CLA ablations in DiT: ideas, runs and results
 
 What we tried, what is running and what we have not done. Update the status table whenever a run starts or finishes.
-Last update: 2026-12-31.
+Last update: 2026-12-31. **Nothing is running on any node** (paused to sync the nodes and reboot Torch 4).
 
 **Question:** plain CLA is far behind softmax attention in DiT-B/2 (FID 97.5 vs. 36.3). Which change to CLA closes the gap?
 
@@ -10,35 +10,52 @@ the new init: elu+1, stride 1, 1x1 dynamic kernel) with **one** change. Scripts:
 
 ## Status
 
-Status: `RUNNING`, `QUEUED`, `DONE`, `FAILED`, `NOT RUN`.
+Status: `RUNNING`, `QUEUED`, `DONE`, `FAILED`, `NOT RUN`, `CANCELLED`.
 
 | Run | Change from 11 | Status | Est. training | FID | Notes |
 |---|---|---|---|---|---|
-| 11 `dit_b2_cla_sameinit` | baseline | RUNNING (another node) | 63 h | | compare every row below with this |
-| 19 `dit_b2_cla_dynkernel3` | 3x3 dynamic kernel | DONE (Torch 4) | 73 h (measured) | 44.37 | finished 2026-12-26; needs run 11 to separate kernel size from the new init |
-| 18 `dit_b2_cla_dynkernel2` | 2x2 dynamic kernel | DONE (Torch 4) | 67 h (measured) | 51.32 | finished 2026-12-29 |
-| 14 `dit_b2_cla_focused` | focused feature map | **RUNNING** (Torch 4) | 73 h | | started 2026-12-29 |
-| 12 `dit_b2_cla_relu` | ReLU feature map | NOT RUN | 63 h | | |
-| 13 `dit_b2_cla_softmax` | softmax feature map | NOT RUN | 65 h | | |
-| 15 `dit_b2_cla_performer` | Performer feature map | NOT RUN | 67 h | | low priority, see below |
-| 16 `dit_b2_cla_kvstride2` | K/V stride 2 | NOT RUN | 63 h | | |
-| 17 `dit_b2_cla_kvstride4` | K/V stride 4 | NOT RUN | 63 h | | |
+| 11 `dit_b2_cla_sameinit` | baseline | DONE | 63 h | 92.80 | compare every row below with this |
+| 19 `dit_b2_cla_dynkernel3` | 3x3 dynamic kernel | DONE | 73 h | 44.37 | best CLA so far |
+| 18 `dit_b2_cla_dynkernel2` | 2x2 dynamic kernel | DONE | 67 h | 51.32 | |
+| 14 `dit_b2_cla_focused` | focused feature map | **CANCELLED** | 73 h | | stopped 2026-12-31 at step 324,000 of 441,000 for a driver reboot; no checkpoint, must start over |
+| 12 `dit_b2_cla_relu` | ReLU feature map | DONE | 60 h | 183.69 | worst run; final loss 0.175 vs. 0.125 for run 11 |
+| 13 `dit_b2_cla_softmax` | softmax feature map | DONE | 63 h | 79.73 | best feature map so far |
+| 15 `dit_b2_cla_performer` | Performer feature map | DONE | 67 h | 112.04 | worse than 11 by 19.2; training took 65 h |
+| 16 `dit_b2_cla_kvstride2` | K/V stride 2 | DONE | 59 h | 77.31 | |
+| 17 `dit_b2_cla_kvstride4` | K/V stride 4 | DONE | 59 h | 117.15 | |
 
-Each run also needs about 3 h for samples and metrics. Estimates: run 03's 63 h, scaled by a short speed test.
+Each run also needs about 3 h for samples and metrics. Times of finished runs are measured; the others are run
+03's 63 h, scaled by a short speed test.
 
-### The queue (19, 18, 14)
+### FLICK (20-23)
 
-Runs in tmux session `cla_queue`, one after the other. About 9.5 days in total: expected to end around 2027-01-02.
-If one run fails, the next one still starts.
+`Module/FLICK.py` in DiT-B/2 (`--attention flick`), with elu+1, pointwise projections and the matched init. They were
+started on two nodes: 22 then 21 on `a100-torch-3-of-4`, 23 then 20 on `a100-torch-7-of-7`.
+
+| Run | FLICK setting | Status | Est. training | FID | Notes |
+|---|---|---|---|---|---|
+| 22 `dit_b2_flick_conv3` | 3x3 conv readout, K/V pooled to 8x8 | not finished (3-of-4) | 86 h | | started 2026-12-26, stopped by 2026-12-31. FLICK's original operator |
+| 21 `dit_b2_flick_regional2` | 2x2 regional summaries | NOT RUN | 92 h | | |
+| 23 `dit_b2_flick_static3` | learned 3x3 conv | trained, not scored (7-of-7) | 60 h | | finished training 2026-12-31, no metrics in the repo yet. Control for 22; 121M parameters |
+| 20 `dit_b2_flick_linear` | one global summary | NOT RUN | 90 h | | baseline for 21 and 22; compare with 11 |
+
+- 20-22 have 137M parameters instead of 130M: FLICK's squeeze-excite bias adds 7M.
+- FLICK's default feature map (`relu_pow_norm`) is not used: its norm runs over the whole batch, so the images in a batch,
+  which have different noise levels, would affect each other.
+- 3x3 Q/K/V projections, the best FLICK setting on CIFAR-10, are left out: the model would grow to 307M parameters.
+
+### Running a queue
 
 ```bash
+tmux new -d -s cla_queue 'bash ~/Convolutional-Linear-Attention/Diffusion/DiT/experiments/run_queue.sh <script name> ...'
 cat ~/dit_queue.log                               # start, end or failure of each run
-tail -f ~/dit_19_dit_b2_cla_dynkernel3.log        # output of one run
+tail -f ~/dit_<script name>.log                   # output of one run
 ```
 
-- **Do not edit or pull `Module/` or `Diffusion/DiT/` on this node while it runs.** Each run loads the code when it starts.
-- Only the final checkpoint is saved and `train.py` cannot resume: a crash loses that run's training.
-- To restart after a reboot, use the command at the top of `DiT/experiments/run_queue.sh`. Finished runs are skipped.
+- If one run fails, the next one still starts. Finished runs are skipped when the same command is run again.
+- **Do not edit or pull `Module/` or `Diffusion/DiT/` on a node until its queue has ended.** Training loads the code when it
+  starts, and scoring loads it again.
+- Only the final checkpoint is saved and `train.py` cannot resume: a crash or reboot loses that run's training.
 
 ## Results so far
 
@@ -53,9 +70,15 @@ Finished runs, sorted by FID. Full table: `DiT/eval/dit_eval_1/summary.md`. One 
 | 19 DiT | CLA, 3x3 dynamic kernel | fused | 44.37 | 55.89 | 0.349 | 0.257 |
 | 06 FCDiT | CLA + 2x2 blocks + 3x3 local branch | legacy | 44.88 | 55.74 | 0.359 | 0.285 |
 | 18 DiT | CLA, 2x2 dynamic kernel | fused | 51.32 | 57.22 | 0.305 | 0.237 |
+| 16 DiT | CLA, K/V stride 2 | fused | 77.31 | 63.98 | 0.207 | 0.231 |
+| 13 DiT | CLA, softmax map | fused | 79.73 | 63.50 | 0.201 | 0.209 |
 | 02 DiT | MHLA | same either way | 91.85 | 67.31 | 0.169 | 0.217 |
+| 11 DiT | CLA | fused | 92.80 | 68.01 | 0.166 | 0.223 |
 | 04 FCDiT | CLA | legacy | 97.21 | 70.18 | 0.157 | 0.216 |
 | 03 DiT | CLA | legacy | 97.50 | 69.14 | 0.157 | 0.234 |
+| 15 DiT | CLA, Performer | fused | 112.04 | 73.11 | 0.132 | 0.269 |
+| 17 DiT | CLA, K/V stride 4 | fused | 117.15 | 76.95 | 0.121 | 0.229 |
+| 12 DiT | CLA, ReLU | fused | 183.69 | 81.27 | 0.047 | 0.277 |
 
 ## The ideas
 
@@ -83,6 +106,8 @@ All earlier CLA and MHLA runs use elu(x) + 1, which is never close to zero and s
 - **Focused (14):** relu(x)^3 with the norm kept, sharper attention (FLatten).
 - **Performer (15), new code:** random features that approximate softmax attention. With 64 features per head the approximation is
   rough (relative error above 1 on unit-variance inputs), hence the low priority.
+  **Result:** FID 112.04 vs. 92.80 for run 11, the worst run so far. Recall is higher (0.269 vs. 0.223), precision lower
+  (0.132 vs. 0.166). The rough approximation may be the reason; more random features would test that.
 
 ### Strided K/V projection (16, 17): new option in DiT
 K and V come from an 8x8 (stride 2) or 4x4 (stride 4) grid instead of 16x16. Q keeps its resolution, which sets the output's.
@@ -92,7 +117,8 @@ K and V come from an 8x8 (stride 2) or 4x4 (stride 4) grid instead of 16x16. Q k
 
 ## Not done yet
 
-- [ ] Run 12, 13, 15, 16, 17.
+- [ ] Run 14 again from the start.
+- [ ] FLICK: score 23, then 22, 21 and 20.
 - [ ] Run 08-10 with the new init: `08_dit_b2_convnn_init.sh`, `09_dit_b2_convnn_sampled_init.sh`, `10_dit_b2_convnn_fast_init.sh`.
 - [ ] **Split run 06:** only the local branch (`--attn-local-kernel 3`) and only block mixing (`--attn-num-blocks 2`), with the new
       init. Together they gave 97.2 -> 44.9, and we do not know which one matters. No scripts yet.
@@ -105,5 +131,6 @@ K and V come from an 8x8 (stride 2) or 4x4 (stride 4) grid instead of 16x16. Q k
 - **2026-12-23:** corrected run 08's record (legacy init). Added the Performer map, depthwise K/V stride, K x K dynamic kernel and
   scripts 12-19. Checked against explicit N x N references (`python -m Module.test_attention`); existing CLA models give identical
   outputs. `summarize.py` now keeps loss and speed of runs whose log is on another machine. Started the queue 19 -> 18 -> 14.
-- **2026-12-26:** run 19 finished: FID 44.37 (plain CLA with the legacy init: 97.50). Run 18 started.
-- **2026-12-29:** run 18 finished: FID 51.32. Run 14 started.
+- **2026-12-28:** run 15 (Performer) finished on `a100-torch-7-of-7`: FID 112.04. Started 23 -> 20 on the same node.
+- **2026-12-31:** 12, 13, 16, 17, 18 and 19 are done. Run 14 was cancelled at step 324,000 because an automatic NVIDIA update broke
+  `nvidia-smi` on Torch 4 until a reboot. All nodes paused and synced.

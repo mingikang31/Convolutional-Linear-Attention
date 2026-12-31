@@ -1,0 +1,17 @@
+# FLICK, seeds 1 and 2 (Moving MNIST 2x4x4, Spleen UNETR p8)
+mmnist|flick_linear_s1|--attention flick --attn-flick-readout sector --attn-flick-k 1 --seed 1
+mmnist|flick_regional2_s1|--attention flick --attn-flick-readout sector --attn-flick-k 2 --seed 1
+mmnist|flick_conv3_s1|--attention flick --attn-flick-readout conv --attn-flick-k 3 --attn-flick-reduction 8 --seed 1
+mmnist|flick_static3_s1|--attention flick --attn-flick-readout static --attn-flick-k 3 --seed 1
+spleen|unetr_p8_flick_linear_s1|--model unetr --patch-size 8 --attention flick --attn-flick-readout sector --attn-flick-k 1 --seed 1
+spleen|unetr_p8_flick_regional2_s1|--model unetr --patch-size 8 --attention flick --attn-flick-readout sector --attn-flick-k 2 --seed 1
+spleen|unetr_p8_flick_conv3_s1|--model unetr --patch-size 8 --attention flick --attn-flick-readout conv --attn-flick-k 3 --attn-flick-reduction 8 --seed 1
+spleen|unetr_p8_flick_static3_s1|--model unetr --patch-size 8 --attention flick --attn-flick-readout static --attn-flick-k 3 --seed 1
+mmnist|flick_linear_s2|--attention flick --attn-flick-readout sector --attn-flick-k 1 --seed 2
+mmnist|flick_regional2_s2|--attention flick --attn-flick-readout sector --attn-flick-k 2 --seed 2
+mmnist|flick_conv3_s2|--attention flick --attn-flick-readout conv --attn-flick-k 3 --attn-flick-reduction 8 --seed 2
+mmnist|flick_static3_s2|--attention flick --attn-flick-readout static --attn-flick-k 3 --seed 2
+spleen|unetr_p8_flick_linear_s2|--model unetr --patch-size 8 --attention flick --attn-flick-readout sector --attn-flick-k 1 --seed 2
+spleen|unetr_p8_flick_regional2_s2|--model unetr --patch-size 8 --attention flick --attn-flick-readout sector --attn-flick-k 2 --seed 2
+spleen|unetr_p8_flick_conv3_s2|--model unetr --patch-size 8 --attention flick --attn-flick-readout conv --attn-flick-k 3 --attn-flick-reduction 8 --seed 2
+spleen|unetr_p8_flick_static3_s2|--model unetr --patch-size 8 --attention flick --attn-flick-readout static --attn-flick-k 3 --seed 2

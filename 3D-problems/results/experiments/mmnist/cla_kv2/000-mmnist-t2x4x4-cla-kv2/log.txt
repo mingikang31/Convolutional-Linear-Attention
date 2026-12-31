@@ -1,0 +1,16 @@
+[[34m2026-12-25 16:15:59[0m] Run directory: /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_kv2/000-mmnist-t2x4x4-cla-kv2
+[[34m2026-12-25 16:15:59[0m] Args: {'data_root': '/home/exouser/3d_data', 'download': True, 'train_size': 10000, 'val_size': 1000, 'test_set': 'official', 'test_size': 10000, 'model': 'stt', 'dim': 256, 'depth': 8, 'tubelet': [2, 4, 4], 'drop_path': 0.0, 'attention': 'cla', 'attn_pattern': 'joint', 'attn_mode': 'insert', 'attn_levels': 1, 'attn_depth': None, 'attn_head_dim': 64, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': [], 'attn_local_kernel': 0, 'attn_qkv_kernel': 1, 'attn_kv_stride': 2, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'epochs': 200, 'batch_size': 16, 'lr': 0.001, 'weight_decay': 0.05, 'warmup_epochs': 5, 'grad_clip': 1.0, 'amp': 'bf16', 'eval_every': 0, 'num_workers': 8, 'device': 'cuda', 'seed': 0, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_kv2', 'save_vis': 6, 'max_steps': 0, 'eval_only': False, 'ckpt': None}
+[[34m2026-12-25 16:15:59[0m] Model: stt t2x4x4-cla-kv2, 14,002,945 parameters, token grid [5, 16, 16] (1,280 positions)
+[[34m2026-12-25 16:15:59[0m] Training 200 epochs x 625 steps = 125,000 steps
+[[34m2026-12-25 16:23:25[0m] epoch 20/200  loss 0.02965  val MSE 121.15  SSIM 0.4560  (23 s/epoch, peak 2.1 GiB)
+[[34m2026-12-25 16:31:00[0m] epoch 40/200  loss 0.02730  val MSE 111.80  SSIM 0.5394  (22 s/epoch, peak 2.1 GiB)
+[[34m2026-12-25 16:38:16[0m] epoch 60/200  loss 0.02605  val MSE 106.97  SSIM 0.4911  (21 s/epoch, peak 2.1 GiB)
+[[34m2026-12-25 16:45:34[0m] epoch 80/200  loss 0.02496  val MSE 102.70  SSIM 0.6263  (23 s/epoch, peak 2.1 GiB)
+[[34m2026-12-25 16:52:57[0m] epoch 100/200  loss 0.02389  val MSE 97.61  SSIM 0.6340  (23 s/epoch, peak 2.1 GiB)
+[[34m2026-12-25 17:00:13[0m] epoch 120/200  loss 0.02277  val MSE 93.15  SSIM 0.6768  (22 s/epoch, peak 2.1 GiB)
+[[34m2026-12-25 17:07:35[0m] epoch 140/200  loss 0.02149  val MSE 87.30  SSIM 0.6953  (22 s/epoch, peak 2.1 GiB)
+[[34m2026-12-25 17:14:52[0m] epoch 160/200  loss 0.02036  val MSE 82.28  SSIM 0.7242  (21 s/epoch, peak 2.1 GiB)
+[[34m2026-12-25 17:22:07[0m] epoch 180/200  loss 0.01927  val MSE 78.48  SSIM 0.7344  (21 s/epoch, peak 2.1 GiB)
+[[34m2026-12-25 17:29:18[0m] epoch 200/200  loss 0.01905  val MSE 77.44  SSIM 0.7428  (21 s/epoch, peak 2.1 GiB)
+[[34m2026-12-25 17:29:18[0m] Saved /home/exouser/Convolutional-Linear-Attention/3D-problems/results/experiments/mmnist/cla_kv2/000-mmnist-t2x4x4-cla-kv2/last.pt after 1.22 h of training
+[[34m2026-12-25 17:29:30[0m] Test (official, 10000 sequences): MSE 82.29  MAE 186.32  SSIM 0.7345  PSNR 17.17

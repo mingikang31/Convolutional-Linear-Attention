@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # 02 - Moving MNIST with fine tubelets 1x2x2: a 10 x 32 x 32 grid, 10,240 positions per clip (8x 01's).
 # Where flattening hurts: softmax attention over 10,240 tokens costs 64x the score FLOPs of 01, while linear
-# attention (mhla) and CLA3d grow linearly. kvt / convnn build the full N x N scores (16 x 10,240^2 x heads
-# floats per layer) and do not fit, so they are left out. VIDEO_EPOCHS_FINE epochs (default 100).
+# attention (mhla) and CLA3d grow linearly. kvt builds the full N x N scores (16 x 10,240^2 x heads
+# floats per layer) and does not fit, so it is left out. VIDEO_EPOCHS_FINE epochs (default 100).
 # Run alone:  bash experiments/02_video_fine_tokens.sh    (settings: see common.sh)
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"

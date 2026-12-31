@@ -1,0 +1,21 @@
+# CLA3d ablations (Moving MNIST 2x4x4, Hippocampus UNETR p8)
+mmnist|cla|--attention cla
+mmnist|cla_relu|--attention cla --attn-feature-map relu
+mmnist|cla_softmax|--attention cla --attn-feature-map softmax
+mmnist|cla_focused|--attention cla --attn-feature-map focused
+mmnist|cla_blk1x2x2|--attention cla --attn-num-blocks 1 2 2
+mmnist|cla_loc3|--attention cla --attn-local-kernel 3
+mmnist|cla_blk1x2x2_loc3|--attention cla --attn-num-blocks 1 2 2 --attn-local-kernel 3
+mmnist|cla_qkv3|--attention cla --attn-qkv-kernel 3
+mmnist|cla_kv2|--attention cla --attn-kv-stride 2
+mmnist|cla_hd32|--attention cla --attn-head-dim 32
+mmnist|cla_divided|--attention cla --attn-pattern divided
+mmnist|cla_convbk|--attention cla --attn-backend conv
+hippocampus|unetr_p8_cla|--model unetr --patch-size 8 --attention cla
+hippocampus|unetr_p8_cla_relu|--model unetr --patch-size 8 --attention cla --attn-feature-map relu
+hippocampus|unetr_p8_cla_focused|--model unetr --patch-size 8 --attention cla --attn-feature-map focused
+hippocampus|unetr_p8_cla_blk2|--model unetr --patch-size 8 --attention cla --attn-num-blocks 2
+hippocampus|unetr_p8_cla_loc3|--model unetr --patch-size 8 --attention cla --attn-local-kernel 3
+hippocampus|unetr_p8_cla_blk2_loc3|--model unetr --patch-size 8 --attention cla --attn-num-blocks 2 --attn-local-kernel 3
+hippocampus|unetr_p8_cla_qkv3|--model unetr --patch-size 8 --attention cla --attn-qkv-kernel 3
+hippocampus|unetr_p8_cla_kv2|--model unetr --patch-size 8 --attention cla --attn-kv-stride 2

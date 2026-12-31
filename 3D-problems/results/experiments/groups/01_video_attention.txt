@@ -1,0 +1,12 @@
+# Moving MNIST, tubelet 2x4x4 (1,280 positions): attention compared
+mmnist|none|--attention none
+mmnist|mha|--attention mha
+mmnist|mha_divided|--attention mha --attn-pattern divided
+mmnist|mhla|--attention mhla
+mmnist|cla|--attention cla
+mmnist|cla_divided|--attention cla --attn-pattern divided
+mmnist|cla_blk1x2x2_loc3|--attention cla --attn-num-blocks 1 2 2 --attn-local-kernel 3
+mmnist|kvt|--attention kvt --attn-topk 64
+mmnist|convnn|--attention convnn --attn-convnn-k 9
+mmnist|convnn_sampled|--attention convnn-sampled --attn-convnn-k 9 --attn-num-samples 64
+mmnist|convnn_fast|--attention convnn-fast --attn-convnn-k 9

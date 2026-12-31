@@ -1,0 +1,11 @@
+# Seeds 1 and 2 (Moving MNIST 2x4x4)
+mmnist|mha_s1|--attention mha --seed 1
+mmnist|mhla_s1|--attention mhla --seed 1
+mmnist|cla_s1|--attention cla --seed 1
+mmnist|cla_loc3_s1|--attention cla --attn-local-kernel 3 --seed 1
+mmnist|mha_divided_s1|--attention mha --attn-pattern divided --seed 1
+mmnist|mha_s2|--attention mha --seed 2
+mmnist|mhla_s2|--attention mhla --seed 2
+mmnist|cla_s2|--attention cla --seed 2
+mmnist|cla_loc3_s2|--attention cla --attn-local-kernel 3 --seed 2
+mmnist|mha_divided_s2|--attention mha --attn-pattern divided --seed 2

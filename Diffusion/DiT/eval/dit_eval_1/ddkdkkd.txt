@@ -1,0 +1,7 @@
+12_dit_b2_cla_relu_3000ep_ema_cfg1.5,DiT-B/2,cla feature_map=relu backend=einsum num_blocks=None local_kernel_size=0 qkv_kernel_size=1 kv_stride=1 kv_stride_type=depthwise dynamic_kernel_size=1 init=fused,183.68869605863756,81.26746719054029,9.830907821655273,0.0474,0.27679797233076353,129.752096,0.17489,2.03,60.15222222222222
+
+
+13_dit_b2_cla_softmax_3000ep_ema_cfg1.5,DiT-B/2,cla feature_map=softmax backend=einsum num_blocks=None local_kernel_size=0 qkv_kernel_size=1 kv_stride=1 kv_stride_type=depthwise dynamic_kernel_size=1 init=fused,79.72780344740875,63.49695381308834,13.985275268554688,0.2014,0.20857535114584433,129.752096,0.12729,1.95,62.69083333333333
+
+
+

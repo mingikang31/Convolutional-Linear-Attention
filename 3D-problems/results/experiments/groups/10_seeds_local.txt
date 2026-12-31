@@ -1,0 +1,5 @@
+# Seeds 1 and 2 with the local branch (Moving MNIST 2x4x4)
+mmnist|mha_loc3_s1|--attention mha --attn-local-kernel 3 --seed 1
+mmnist|mhla_loc3_s1|--attention mhla --attn-local-kernel 3 --seed 1
+mmnist|mha_loc3_s2|--attention mha --attn-local-kernel 3 --seed 2
+mmnist|mhla_loc3_s2|--attention mhla --attn-local-kernel 3 --seed 2

@@ -1,0 +1,208 @@
+[[34m2026-12-26 18:24:33[0m] Experiment directory: /home/exouser/Convolutional-Linear-Attention/Segmentation/results_sameinit/voc/pspnet_mha/000-voc-pspnet-mha
+[[34m2026-12-26 18:24:33[0m] Args: {'dataset': 'voc', 'data_root': '/home/exouser/seg_data', 'download': True, 'image_size': 256, 'val_fraction': 0.1, 'model': 'pspnet', 'backbone': 'resnet50', 'pretrained_backbone': True, 'attention': 'mha', 'attn_same_init': True, 'attn_mode': 'insert', 'attn_head_dim': 64, 'attn_depth': None, 'attn_levels': 1, 'attn_feature_map': 'elu', 'attn_backend': 'einsum', 'attn_num_blocks': 0, 'attn_local_kernel': 0, 'attn_kv_stride': 1, 'attn_topk': 100, 'attn_convnn_k': 9, 'attn_convnn_type': 'depthwise', 'attn_num_samples': 32, 'attn_sampling': 'random', 'attn_sample_padding': 0, 'epochs': 100, 'batch_size': 16, 'lr': 0.0003, 'backbone_lr_mult': 0.1, 'weight_decay': 0.01, 'warmup_epochs': 2, 'dice_weight': 0.0, 'grad_clip': 1.0, 'amp': 'bf16', 'grad_checkpoint': False, 'results_dir': '/home/exouser/Convolutional-Linear-Attention/Segmentation/results_sameinit/voc/pspnet_mha', 'eval_every': 5, 'save_best': False, 'log_every': 100, 'num_workers': 8, 'seed': 0, 'device': 'cuda'}
+[[34m2026-12-26 18:25:05[0m] voc: 1318 train / 146 val images, 21 classes
+[[34m2026-12-26 18:25:06[0m] Model: pspnet, attention: mha, parameters: 49,765,461
+[[34m2026-12-26 18:25:06[0m] Training for 100 epochs (8,200 steps)...
+[[34m2026-12-26 18:25:21[0m] Epoch 1/100: loss 1.0992, 15s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:25:23[0m] (step=0000100) loss 0.4444, lr 1.83e-04
+[[34m2026-12-26 18:25:30[0m] Epoch 2/100: loss 0.4610, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:25:33[0m] (step=0000200) loss 0.3977, lr 2.99e-04
+[[34m2026-12-26 18:25:38[0m] Epoch 3/100: loss 0.3730, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:25:43[0m] (step=0000300) loss 0.2888, lr 2.95e-04
+[[34m2026-12-26 18:25:46[0m] Epoch 4/100: loss 0.2932, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:25:53[0m] (step=0000400) loss 0.2423, lr 2.92e-04
+[[34m2026-12-26 18:25:54[0m] Epoch 5/100: loss 0.2434, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:26:01[0m] Val epoch 5: mIoU 0.6164, pixel acc 0.9180
+[[34m2026-12-26 18:26:09[0m] Epoch 6/100: loss 0.2129, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:26:10[0m] (step=0000500) loss 0.2126, lr 2.89e-04
+[[34m2026-12-26 18:26:17[0m] Epoch 7/100: loss 0.1865, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:26:20[0m] (step=0000600) loss 0.1667, lr 2.85e-04
+[[34m2026-12-26 18:26:26[0m] Epoch 8/100: loss 0.1693, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:26:30[0m] (step=0000700) loss 0.1543, lr 2.82e-04
+[[34m2026-12-26 18:26:34[0m] Epoch 9/100: loss 0.1584, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:26:40[0m] (step=0000800) loss 0.1345, lr 2.79e-04
+[[34m2026-12-26 18:26:42[0m] Epoch 10/100: loss 0.1318, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:26:47[0m] Val epoch 10: mIoU 0.6547, pixel acc 0.9282
+[[34m2026-12-26 18:26:55[0m] (step=0000900) loss 0.1229, lr 2.75e-04
+[[34m2026-12-26 18:26:55[0m] Epoch 11/100: loss 0.1231, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:27:04[0m] Epoch 12/100: loss 0.1166, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:27:06[0m] (step=0001000) loss 0.1203, lr 2.72e-04
+[[34m2026-12-26 18:27:12[0m] Epoch 13/100: loss 0.1137, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:27:16[0m] (step=0001100) loss 0.1055, lr 2.68e-04
+[[34m2026-12-26 18:27:20[0m] Epoch 14/100: loss 0.1117, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:27:26[0m] (step=0001200) loss 0.0990, lr 2.65e-04
+[[34m2026-12-26 18:27:29[0m] Epoch 15/100: loss 0.1012, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:27:34[0m] Val epoch 15: mIoU 0.6782, pixel acc 0.9353
+[[34m2026-12-26 18:27:41[0m] (step=0001300) loss 0.0900, lr 2.62e-04
+[[34m2026-12-26 18:27:42[0m] Epoch 16/100: loss 0.0912, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:27:51[0m] Epoch 17/100: loss 0.0946, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:27:51[0m] (step=0001400) loss 0.1024, lr 2.58e-04
+[[34m2026-12-26 18:27:59[0m] Epoch 18/100: loss 0.0936, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:28:02[0m] (step=0001500) loss 0.0804, lr 2.55e-04
+[[34m2026-12-26 18:28:07[0m] Epoch 19/100: loss 0.0816, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:28:12[0m] (step=0001600) loss 0.0984, lr 2.51e-04
+[[34m2026-12-26 18:28:15[0m] Epoch 20/100: loss 0.0950, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:28:21[0m] Val epoch 20: mIoU 0.6821, pixel acc 0.9345
+[[34m2026-12-26 18:28:27[0m] (step=0001700) loss 0.0755, lr 2.48e-04
+[[34m2026-12-26 18:28:29[0m] Epoch 21/100: loss 0.0741, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:28:37[0m] (step=0001800) loss 0.0747, lr 2.44e-04
+[[34m2026-12-26 18:28:37[0m] Epoch 22/100: loss 0.0741, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:28:46[0m] Epoch 23/100: loss 0.0756, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:28:47[0m] (step=0001900) loss 0.0735, lr 2.41e-04
+[[34m2026-12-26 18:28:54[0m] Epoch 24/100: loss 0.0698, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:28:57[0m] (step=0002000) loss 0.0723, lr 2.38e-04
+[[34m2026-12-26 18:29:02[0m] Epoch 25/100: loss 0.0698, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:29:07[0m] Val epoch 25: mIoU 0.6962, pixel acc 0.9403
+[[34m2026-12-26 18:29:12[0m] (step=0002100) loss 0.0611, lr 2.34e-04
+[[34m2026-12-26 18:29:16[0m] Epoch 26/100: loss 0.0605, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:29:23[0m] (step=0002200) loss 0.0600, lr 2.31e-04
+[[34m2026-12-26 18:29:24[0m] Epoch 27/100: loss 0.0587, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:29:32[0m] Epoch 28/100: loss 0.0627, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:29:33[0m] (step=0002300) loss 0.0538, lr 2.27e-04
+[[34m2026-12-26 18:29:40[0m] Epoch 29/100: loss 0.0567, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:29:43[0m] (step=0002400) loss 0.0536, lr 2.24e-04
+[[34m2026-12-26 18:29:49[0m] Epoch 30/100: loss 0.0578, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:29:54[0m] Val epoch 30: mIoU 0.6970, pixel acc 0.9427
+[[34m2026-12-26 18:29:58[0m] (step=0002500) loss 0.0530, lr 2.20e-04
+[[34m2026-12-26 18:30:02[0m] Epoch 31/100: loss 0.0529, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:30:08[0m] (step=0002600) loss 0.0528, lr 2.17e-04
+[[34m2026-12-26 18:30:11[0m] Epoch 32/100: loss 0.0529, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:30:18[0m] (step=0002700) loss 0.0520, lr 2.13e-04
+[[34m2026-12-26 18:30:19[0m] Epoch 33/100: loss 0.0532, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:30:27[0m] Epoch 34/100: loss 0.0588, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:30:29[0m] (step=0002800) loss 0.0544, lr 2.10e-04
+[[34m2026-12-26 18:30:36[0m] Epoch 35/100: loss 0.0530, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:30:41[0m] Val epoch 35: mIoU 0.7093, pixel acc 0.9435
+[[34m2026-12-26 18:30:44[0m] (step=0002900) loss 0.0463, lr 2.06e-04
+[[34m2026-12-26 18:30:49[0m] Epoch 36/100: loss 0.0470, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:30:54[0m] (step=0003000) loss 0.0480, lr 2.03e-04
+[[34m2026-12-26 18:30:57[0m] Epoch 37/100: loss 0.0499, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:31:04[0m] (step=0003100) loss 0.0433, lr 1.99e-04
+[[34m2026-12-26 18:31:06[0m] Epoch 38/100: loss 0.0438, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:31:14[0m] Epoch 39/100: loss 0.0470, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:31:14[0m] (step=0003200) loss 0.0467, lr 1.96e-04
+[[34m2026-12-26 18:31:22[0m] Epoch 40/100: loss 0.0462, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:31:27[0m] Val epoch 40: mIoU 0.6829, pixel acc 0.9388
+[[34m2026-12-26 18:31:29[0m] (step=0003300) loss 0.0480, lr 1.92e-04
+[[34m2026-12-26 18:31:35[0m] Epoch 41/100: loss 0.0434, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:31:39[0m] (step=0003400) loss 0.0414, lr 1.89e-04
+[[34m2026-12-26 18:31:43[0m] Epoch 42/100: loss 0.0437, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:31:49[0m] (step=0003500) loss 0.0412, lr 1.85e-04
+[[34m2026-12-26 18:31:52[0m] Epoch 43/100: loss 0.0398, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:31:59[0m] (step=0003600) loss 0.0424, lr 1.82e-04
+[[34m2026-12-26 18:32:00[0m] Epoch 44/100: loss 0.0412, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:32:08[0m] Epoch 45/100: loss 0.0423, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:32:13[0m] Val epoch 45: mIoU 0.7211, pixel acc 0.9425
+[[34m2026-12-26 18:32:14[0m] (step=0003700) loss 0.0410, lr 1.78e-04
+[[34m2026-12-26 18:32:21[0m] Epoch 46/100: loss 0.0430, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:32:25[0m] (step=0003800) loss 0.0406, lr 1.74e-04
+[[34m2026-12-26 18:32:30[0m] Epoch 47/100: loss 0.0392, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:32:34[0m] (step=0003900) loss 0.0375, lr 1.71e-04
+[[34m2026-12-26 18:32:38[0m] Epoch 48/100: loss 0.0400, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:32:45[0m] (step=0004000) loss 0.0367, lr 1.67e-04
+[[34m2026-12-26 18:32:46[0m] Epoch 49/100: loss 0.0359, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:32:55[0m] (step=0004100) loss 0.0371, lr 1.64e-04
+[[34m2026-12-26 18:32:55[0m] Epoch 50/100: loss 0.0371, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:33:00[0m] Val epoch 50: mIoU 0.7303, pixel acc 0.9451
+[[34m2026-12-26 18:33:08[0m] Epoch 51/100: loss 0.0371, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:33:10[0m] (step=0004200) loss 0.0371, lr 1.60e-04
+[[34m2026-12-26 18:33:16[0m] Epoch 52/100: loss 0.0360, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:33:20[0m] (step=0004300) loss 0.0372, lr 1.57e-04
+[[34m2026-12-26 18:33:25[0m] Epoch 53/100: loss 0.0361, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:33:30[0m] (step=0004400) loss 0.0362, lr 1.53e-04
+[[34m2026-12-26 18:33:33[0m] Epoch 54/100: loss 0.0367, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:33:40[0m] (step=0004500) loss 0.0372, lr 1.49e-04
+[[34m2026-12-26 18:33:41[0m] Epoch 55/100: loss 0.0374, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:33:46[0m] Val epoch 55: mIoU 0.7064, pixel acc 0.9418
+[[34m2026-12-26 18:33:55[0m] Epoch 56/100: loss 0.0371, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:33:56[0m] (step=0004600) loss 0.0354, lr 1.46e-04
+[[34m2026-12-26 18:34:03[0m] Epoch 57/100: loss 0.0336, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:34:06[0m] (step=0004700) loss 0.0314, lr 1.42e-04
+[[34m2026-12-26 18:34:11[0m] Epoch 58/100: loss 0.0329, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:34:16[0m] (step=0004800) loss 0.0307, lr 1.38e-04
+[[34m2026-12-26 18:34:20[0m] Epoch 59/100: loss 0.0308, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:34:26[0m] (step=0004900) loss 0.0317, lr 1.35e-04
+[[34m2026-12-26 18:34:28[0m] Epoch 60/100: loss 0.0317, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:34:34[0m] Val epoch 60: mIoU 0.7225, pixel acc 0.9450
+[[34m2026-12-26 18:34:42[0m] (step=0005000) loss 0.0343, lr 1.31e-04
+[[34m2026-12-26 18:34:42[0m] Epoch 61/100: loss 0.0343, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:34:51[0m] Epoch 62/100: loss 0.0296, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:34:53[0m] (step=0005100) loss 0.0298, lr 1.27e-04
+[[34m2026-12-26 18:34:59[0m] Epoch 63/100: loss 0.0309, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:35:03[0m] (step=0005200) loss 0.0302, lr 1.24e-04
+[[34m2026-12-26 18:35:07[0m] Epoch 64/100: loss 0.0312, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:35:13[0m] (step=0005300) loss 0.0295, lr 1.20e-04
+[[34m2026-12-26 18:35:16[0m] Epoch 65/100: loss 0.0301, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:35:21[0m] Val epoch 65: mIoU 0.7235, pixel acc 0.9463
+[[34m2026-12-26 18:35:28[0m] (step=0005400) loss 0.0312, lr 1.16e-04
+[[34m2026-12-26 18:35:29[0m] Epoch 66/100: loss 0.0306, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:35:37[0m] Epoch 67/100: loss 0.0281, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:35:38[0m] (step=0005500) loss 0.0219, lr 1.12e-04
+[[34m2026-12-26 18:35:45[0m] Epoch 68/100: loss 0.0265, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:35:48[0m] (step=0005600) loss 0.0285, lr 1.09e-04
+[[34m2026-12-26 18:35:54[0m] Epoch 69/100: loss 0.0269, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:35:58[0m] (step=0005700) loss 0.0267, lr 1.05e-04
+[[34m2026-12-26 18:36:02[0m] Epoch 70/100: loss 0.0264, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:36:07[0m] Val epoch 70: mIoU 0.7046, pixel acc 0.9419
+[[34m2026-12-26 18:36:13[0m] (step=0005800) loss 0.0266, lr 1.01e-04
+[[34m2026-12-26 18:36:15[0m] Epoch 71/100: loss 0.0276, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:36:23[0m] (step=0005900) loss 0.0268, lr 9.73e-05
+[[34m2026-12-26 18:36:23[0m] Epoch 72/100: loss 0.0267, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:36:32[0m] Epoch 73/100: loss 0.0257, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:36:33[0m] (step=0006000) loss 0.0292, lr 9.35e-05
+[[34m2026-12-26 18:36:40[0m] Epoch 74/100: loss 0.0272, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:36:43[0m] (step=0006100) loss 0.0253, lr 8.97e-05
+[[34m2026-12-26 18:36:48[0m] Epoch 75/100: loss 0.0253, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:36:53[0m] Val epoch 75: mIoU 0.6995, pixel acc 0.9428
+[[34m2026-12-26 18:36:58[0m] (step=0006200) loss 0.0238, lr 8.58e-05
+[[34m2026-12-26 18:37:01[0m] Epoch 76/100: loss 0.0242, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:37:08[0m] (step=0006300) loss 0.0241, lr 8.20e-05
+[[34m2026-12-26 18:37:09[0m] Epoch 77/100: loss 0.0242, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:37:18[0m] Epoch 78/100: loss 0.0251, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:37:18[0m] (step=0006400) loss 0.0243, lr 7.81e-05
+[[34m2026-12-26 18:37:26[0m] Epoch 79/100: loss 0.0236, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:37:28[0m] (step=0006500) loss 0.0221, lr 7.42e-05
+[[34m2026-12-26 18:37:34[0m] Epoch 80/100: loss 0.0218, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:37:39[0m] Val epoch 80: mIoU 0.7088, pixel acc 0.9449
+[[34m2026-12-26 18:37:44[0m] (step=0006600) loss 0.0226, lr 7.02e-05
+[[34m2026-12-26 18:37:48[0m] Epoch 81/100: loss 0.0224, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:37:54[0m] (step=0006700) loss 0.0220, lr 6.63e-05
+[[34m2026-12-26 18:37:56[0m] Epoch 82/100: loss 0.0215, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:38:04[0m] (step=0006800) loss 0.0219, lr 6.23e-05
+[[34m2026-12-26 18:38:04[0m] Epoch 83/100: loss 0.0218, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:38:12[0m] Epoch 84/100: loss 0.0222, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:38:14[0m] (step=0006900) loss 0.0219, lr 5.83e-05
+[[34m2026-12-26 18:38:21[0m] Epoch 85/100: loss 0.0226, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:38:26[0m] Val epoch 85: mIoU 0.7003, pixel acc 0.9431
+[[34m2026-12-26 18:38:29[0m] (step=0007000) loss 0.0209, lr 5.42e-05
+[[34m2026-12-26 18:38:34[0m] Epoch 86/100: loss 0.0218, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:38:39[0m] (step=0007100) loss 0.0220, lr 5.01e-05
+[[34m2026-12-26 18:38:42[0m] Epoch 87/100: loss 0.0229, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:38:49[0m] (step=0007200) loss 0.0215, lr 4.60e-05
+[[34m2026-12-26 18:38:51[0m] Epoch 88/100: loss 0.0220, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:38:59[0m] Epoch 89/100: loss 0.0202, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:39:00[0m] (step=0007300) loss 0.0211, lr 4.19e-05
+[[34m2026-12-26 18:39:07[0m] Epoch 90/100: loss 0.0216, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:39:12[0m] Val epoch 90: mIoU 0.7032, pixel acc 0.9436
+[[34m2026-12-26 18:39:14[0m] (step=0007400) loss 0.0191, lr 3.77e-05
+[[34m2026-12-26 18:39:20[0m] Epoch 91/100: loss 0.0202, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:39:24[0m] (step=0007500) loss 0.0211, lr 3.34e-05
+[[34m2026-12-26 18:39:29[0m] Epoch 92/100: loss 0.0202, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:39:34[0m] (step=0007600) loss 0.0205, lr 2.91e-05
+[[34m2026-12-26 18:39:37[0m] Epoch 93/100: loss 0.0205, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:39:45[0m] (step=0007700) loss 0.0206, lr 2.47e-05
+[[34m2026-12-26 18:39:45[0m] Epoch 94/100: loss 0.0206, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:39:54[0m] Epoch 95/100: loss 0.0208, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:39:59[0m] Val epoch 95: mIoU 0.7045, pixel acc 0.9435
+[[34m2026-12-26 18:40:00[0m] (step=0007800) loss 0.0196, lr 2.02e-05
+[[34m2026-12-26 18:40:07[0m] Epoch 96/100: loss 0.0204, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:40:10[0m] (step=0007900) loss 0.0199, lr 1.56e-05
+[[34m2026-12-26 18:40:15[0m] Epoch 97/100: loss 0.0203, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:40:20[0m] (step=0008000) loss 0.0199, lr 1.09e-05
+[[34m2026-12-26 18:40:24[0m] Epoch 98/100: loss 0.0201, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:40:30[0m] (step=0008100) loss 0.0198, lr 5.84e-06
+[[34m2026-12-26 18:40:32[0m] Epoch 99/100: loss 0.0228, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:40:40[0m] (step=0008200) loss 0.0190, lr 9.17e-08
+[[34m2026-12-26 18:40:40[0m] Epoch 100/100: loss 0.0190, 8s, peak GPU memory 3.5 GiB
+[[34m2026-12-26 18:40:45[0m] Val epoch 100: mIoU 0.7092, pixel acc 0.9444
+[[34m2026-12-26 18:40:45[0m] Done. Best val mIoU 0.7303 (epoch 50), final val mIoU 0.7092. Checkpoints in /home/exouser/Convolutional-Linear-Attention/Segmentation/results_sameinit/voc/pspnet_mha/000-voc-pspnet-mha
