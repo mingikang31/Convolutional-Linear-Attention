@@ -1,7 +1,7 @@
 # CLA ablations in DiT: ideas, runs and results
 
 What we tried, what is running and what we have not done. Update the status table whenever a run starts or finishes.
-Last update: 2026-12-26.
+Last update: 2026-12-28.
 
 **Question:** plain CLA is far behind softmax attention in DiT-B/2 (FID 97.5 vs. 36.3). Which change to CLA closes the gap?
 
@@ -20,7 +20,7 @@ Status: `RUNNING`, `QUEUED`, `DONE`, `FAILED`, `NOT RUN`.
 | 14 `dit_b2_cla_focused` | focused feature map | **QUEUED** (this node, 3rd) | 73 h | | |
 | 12 `dit_b2_cla_relu` | ReLU feature map | NOT RUN | 63 h | | |
 | 13 `dit_b2_cla_softmax` | softmax feature map | NOT RUN | 65 h | | |
-| 15 `dit_b2_cla_performer` | Performer feature map | NOT RUN | 67 h | | low priority, see below |
+| 15 `dit_b2_cla_performer` | Performer feature map | DONE | 67 h | 112.04 | worse than 11 by 19.2; training took 65 h |
 | 16 `dit_b2_cla_kvstride2` | K/V stride 2 | NOT RUN | 63 h | | |
 | 17 `dit_b2_cla_kvstride4` | K/V stride 4 | NOT RUN | 63 h | | |
 
@@ -28,15 +28,15 @@ Each run also needs about 3 h for samples and metrics. Estimates: run 03's 63 h,
 
 ### FLICK (20-23)
 
-`Module/FLICK.py` in DiT-B/2 (`--attention flick`), with elu+1, pointwise projections and the matched init. These run on
-`a100-torch-3-of-4`, in the order 22, 21, 23, 20 (tmux session `flick_queue`).
+`Module/FLICK.py` in DiT-B/2 (`--attention flick`), with elu+1, pointwise projections and the matched init. They run on two
+nodes, in tmux session `flick_queue`: 22 then 21 on `a100-torch-3-of-4`, 23 then 20 on `a100-torch-7-of-7`.
 
 | Run | FLICK setting | Status | Est. training | FID | Notes |
 |---|---|---|---|---|---|
-| 22 `dit_b2_flick_conv3` | 3x3 conv readout, K/V pooled to 8x8 | **RUNNING** | 86 h | | started 2026-12-26. FLICK's original operator |
-| 21 `dit_b2_flick_regional2` | 2x2 regional summaries | QUEUED (2nd) | 92 h | | |
-| 23 `dit_b2_flick_static3` | learned 3x3 conv | QUEUED (3rd) | 60 h | | control for 22; 121M parameters |
-| 20 `dit_b2_flick_linear` | one global summary | QUEUED (4th) | 90 h | | baseline for 21 and 22; compare with 11 |
+| 22 `dit_b2_flick_conv3` | 3x3 conv readout, K/V pooled to 8x8 | **RUNNING** (3-of-4) | 86 h | | started 2026-12-26. FLICK's original operator |
+| 21 `dit_b2_flick_regional2` | 2x2 regional summaries | QUEUED (3-of-4, 2nd) | 92 h | | |
+| 23 `dit_b2_flick_static3` | learned 3x3 conv | **RUNNING** (7-of-7) | 60 h | | started 2026-12-28. Control for 22; 121M parameters |
+| 20 `dit_b2_flick_linear` | one global summary | QUEUED (7-of-7, 2nd) | 90 h | | baseline for 21 and 22; compare with 11 |
 
 - 20-22 have 137M parameters instead of 130M: FLICK's squeeze-excite bias adds 7M.
 - FLICK's default feature map (`relu_pow_norm`) is not used: its norm runs over the whole batch, so the images in a batch,
@@ -72,6 +72,7 @@ Finished runs, sorted by FID. Full table: `DiT/eval/dit_eval_1/summary.md`. One 
 | 11 DiT | CLA | fused | 92.80 | 68.01 | 0.166 | 0.223 |
 | 04 FCDiT | CLA | legacy | 97.21 | 70.18 | 0.157 | 0.216 |
 | 03 DiT | CLA | legacy | 97.50 | 69.14 | 0.157 | 0.234 |
+| 15 DiT | CLA, Performer | fused | 112.04 | 73.11 | 0.132 | 0.269 |
 
 ## The ideas
 
@@ -99,6 +100,8 @@ All earlier CLA and MHLA runs use elu(x) + 1, which is never close to zero and s
 - **Focused (14):** relu(x)^3 with the norm kept, sharper attention (FLatten).
 - **Performer (15), new code:** random features that approximate softmax attention. With 64 features per head the approximation is
   rough (relative error above 1 on unit-variance inputs), hence the low priority.
+  **Result:** FID 112.04 vs. 92.80 for run 11, the worst run so far. Recall is higher (0.269 vs. 0.223), precision lower
+  (0.132 vs. 0.166). The rough approximation may be the reason; more random features would test that.
 
 ### Strided K/V projection (16, 17): new option in DiT
 K and V come from an 8x8 (stride 2) or 4x4 (stride 4) grid instead of 16x16. Q keeps its resolution, which sets the output's.
@@ -108,7 +111,7 @@ K and V come from an 8x8 (stride 2) or 4x4 (stride 4) grid instead of 16x16. Q k
 
 ## Not done yet
 
-- [ ] Run 12, 13, 15, 16, 17.
+- [ ] Run 12, 13, 16, 17.
 - [ ] Run 08-10 with the new init: `08_dit_b2_convnn_init.sh`, `09_dit_b2_convnn_sampled_init.sh`, `10_dit_b2_convnn_fast_init.sh`.
 - [ ] **Split run 06:** only the local branch (`--attn-local-kernel 3`) and only block mixing (`--attn-num-blocks 2`), with the new
       init. Together they gave 97.2 -> 44.9, and we do not know which one matters. No scripts yet.
@@ -121,3 +124,4 @@ K and V come from an 8x8 (stride 2) or 4x4 (stride 4) grid instead of 16x16. Q k
 - **2026-12-23:** corrected run 08's record (legacy init). Added the Performer map, depthwise K/V stride, K x K dynamic kernel and
   scripts 12-19. Checked against explicit N x N references (`python -m Module.test_attention`); existing CLA models give identical
   outputs. `summarize.py` now keeps loss and speed of runs whose log is on another machine. Started the queue 19 -> 18 -> 14.
+- **2026-12-28:** run 15 (Performer) finished on `a100-torch-7-of-7`: FID 112.04. Started 23 -> 20 on the same node.
